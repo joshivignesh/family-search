@@ -1,0 +1,115 @@
+{
+  "project": "family-search",
+  "phase": "4_qa_verified",
+  "runs": [
+    {
+      "run_id": "phase_b_20261221",
+      "phase_name": "1_orchestrator",
+      "key_findings": [
+        "project_memory.json written as immutable baseline",
+        "Phase 2 dispatched to product_privacy, data_storage and infra_installer with disjoint write paths",
+        "No Docker daemon, VPN, service or cron mutation authorized in this pass"
+      ],
+      "resolved_blockers": [],
+      "next_phase_dependencies": [
+        "2_design_parallel"
+      ],
+      "quality_score": null
+    },
+    {
+      "run_id": "phase2_verified",
+      "phase_name": "2_design_parallel",
+      "key_findings": [
+        "3 specialists completed; all contracts returned confidence 0.85-0.90, zero blockers",
+        "Parent verified: 6 JSON files parse, bash -n on install.sh and setup-tailscale.sh, YAML compose parse, secret scan clean",
+        "7 Postgres tables with RLS on user_id, HNSW vector and GIN topics indexes",
+        "Aggregator fixed Dockerfile curl dependency and .env.example/compose DATABASE_URL password mismatch",
+        "Verified delegation model metadata: thinkingmachines/inkling-2-mini for all three Phase 2 workers"
+      ],
+      "resolved_blockers": [
+        "docker-compose healthcheck curl missing in aspnet:10.0 base image - added curl install in Dockerfile",
+        "DATABASE_URL password placeholder mismatch between .env.example and POSTGRES_PASSWORD - aligned to dev value"
+      ],
+      "next_phase_dependencies": [
+        "3_build_parallel"
+      ],
+      "quality_score": 0.88
+    },
+    {
+      "run_id": "phase3_parallel_complete",
+      "phase_name": "3_build_parallel",
+      "key_findings": [
+        "Backend: 9 files under src/, net10.0 build 0 warnings/errors, all 8 API endpoints implemented, JSON history fallback + Npgsql/RLS + AGE mirror coded",
+        "Frontend: 4 files under wwwroot/, responsive workspace, top-10 model picker, provider toggles, results with score breakdown and domain rules, history panel with replay/note/rating, OpenSearch descriptor",
+        "Integrator fixed 8 integration defects and ran full E2E HTTP + browser verification"
+      ],
+      "quality_score": 0.87
+    },
+    {
+      "run_id": "phase4_qa_verification_v1",
+      "phase_name": "4_qa_integration",
+      "key_findings": [
+        "src/Program.cs: added UseDefaultFiles + UseStaticFiles (UI was 404)",
+        "src/Program.cs + src/Providers.cs: mapped UI provider aliases perplexity-fast/perplexity-standard to registered providers with per-request search_type (fast/web)",
+        "src/ModelCatalog.cs: guaranteed Best value / Cheapest / Newest / Premium archetypes are included and badged inside the displayed top 10",
+        "wwwroot/app.js: fixed 1e6 price inflation; models.dev cost is already USD per 1M tokens",
+        "Dockerfile: installed curl in aspnet:10.0 runtime for healthcheck",
+        "docker-compose.yml: mounted db/schema.sql and db/seed.sql into Postgres initdb, added appdata volume for .data, aligned DATABASE_URL dev password",
+        ".env.example: aligned DATABASE_URL dev password",
+        ".gitignore: ignore .data/ and src/.data/",
+        "Full E2E smoke PASS including browser UI render and history isolation"
+      ],
+      "resolved_blockers": [
+        "Static files returned 404 - added UseDefaultFiles/UseStaticFiles",
+        "Frontend provider IDs mismatch backend - alias mapping + per-request search_type",
+        "Badges missing from top10 - guaranteed archetypes included",
+        "Price per 1M inflated 1e6x in UI - corrected"
+      ],
+      "next_phase_dependencies": [
+        "5_live_credentials_and_minipc_install"
+      ],
+      "quality_score": 0.87
+    }
+  ],
+  "verified_artifacts": [
+    ".env.example",
+    ".gitattributes",
+    ".gitignore",
+    "Dockerfile",
+    "README.md",
+    "artifacts/phase_2/data_storage_v1.json",
+    "artifacts/phase_2/infra_installer_v1.json",
+    "artifacts/phase_2/product_privacy_v1.json",
+    "artifacts/phase_3/backend_dotnet_v1.json",
+    "artifacts/phase_3/frontend_ui_v1.json",
+    "artifacts/phase_4/qa_verification_v1.json",
+    "config/family-policy.example.json",
+    "db/schema.sql",
+    "db/seed.sql",
+    "docker-compose.yml",
+    "docs/PRIVACY.md",
+    "docs/STORAGE.md",
+    "docs/USER_STORIES.md",
+    "install.ps1",
+    "install.sh",
+    "project_memory.json",
+    "scripts/setup-tailscale.sh",
+    "src/AgeMirror.cs",
+    "src/FamilySearch.csproj",
+    "src/IdentityResolver.cs",
+    "src/ModelCatalog.cs",
+    "src/Models.cs",
+    "src/Program.cs",
+    "src/Providers.cs",
+    "src/Ranker.cs",
+    "src/Storage.cs",
+    "wwwroot/app.js",
+    "wwwroot/index.html",
+    "wwwroot/opensearch.xml",
+    "wwwroot/style.css"
+  ],
+  "model_routing": {
+    "phase_2": "inherited configured cheap delegation route; live metadata to be verified from child transcripts"
+  },
+  "rollback_path": "No system changes applied; remove family-search/ folder if needed"
+}

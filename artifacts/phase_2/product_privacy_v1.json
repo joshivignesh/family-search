@@ -1,0 +1,35 @@
+{
+  "task_id": "phase2_product_privacy_v1",
+  "phase": "2_design_parallel",
+  "agent": "product_privacy",
+  "status": "complete",
+  "timestamp": "2026-12-25T20:30:00Z",
+  "source_baseline": "project_memory.json (baseline_commit 6228e25, version 0.2.0)",
+  "assumptions": [
+    "Family-only single-host deployment; no public service.",
+    "Roles limited to admin/member/child as specified; no other roles.",
+    "Placeholder emails only (@family.example / @family.local); no secrets in files.",
+    "Identity header X-Forwarded-Email retained as source of identity; RLS standard unchanged.",
+    "Demo mode uses demo@family.local; offline demo must run with zero keys.",
+    "Admins see aggregate counts only, never private query contents (per user_isolation_contract)."
+  ],
+  "output": {
+    "files": [
+      "docs/PRIVACY.md",
+      "docs/USER_STORIES.md",
+      "config/family-policy.example.json",
+      "artifacts/phase_2/product_privacy_v1.json"
+    ],
+    "family_roles": ["admin", "member", "child"],
+    "email_allowlist_format": "config/family-policy.example.json -> email_allowlist[] of {email, role, display_name}",
+    "consent_rules": "Family vault sharing explicit opt-in only; default OFF; revocable; children cannot opt in; admin sees aggregate counts only.",
+    "parental_control": "Child role restricted to allowlisted providers/models; aggregates visible to parents; child private contents not visible to other children.",
+    "retention_rules": "Default 180d (admin/member) / 90d (child); auto-purge; admin deletion allowed; user deletes own events.",
+    "deletion_rules": "Delete removes event + memory scope entries + notes; tombstoned aggregates kept only for vault-shared events.",
+    "user_stories": 10,
+    "user_story_ids": ["US-01","US-02","US-03","US-04","US-05","US-06","US-07","US-08","US-09","US-10"],
+    "aligned_with": ["api_contracts", "user_isolation_contract"]
+  },
+  "confidence": 0.9,
+  "blockers": []
+}

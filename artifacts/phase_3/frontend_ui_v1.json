@@ -1,0 +1,47 @@
+{
+  "task_id": "phase3_frontend_ui_v1",
+  "status": "complete",
+  "assumptions": [
+    "API contract from project_memory.json: POST /api/search {query, modelId, providerIds}; GET /api/models returns {top10[]}; GET /api/identity returns {userId, email, role}; GET /api/history?userId=&from=&to=&topic=&q=&limit= returns {events[]}; PATCH /api/history/{eventId} accepts {clickedUrl, note, rating, topics}; GET/POST/DELETE /api/preferences for domain rules.",
+    "Provider ids sent to /api/search: 'serper', 'perplexity-fast', 'perplexity-standard' (Google via Serper and Perplexity Fast/standard as three toggles). The contract does not define these ids; health response lists providers as ['serper','perplexity'] — if the backend only accepts those two, fast/standard need backend mapping (see blockers).",
+    "Model price display: costInput/costOutput appear to be per-token prices (contract shows costInput: 0); UI renders price per 1M tokens as cost * 1e6. Badges shown from the server's badges array (Best value / Cheapest / Newest / Premium).",
+    "opensearch.xml URL template points at http://127.0.0.1:5080/?q={searchTerms}; it should be updated to the Tailscale Serve URL (https://<host>.<tailnet>.ts.net:5080) in the real deployment.",
+    "Preferences API shape taken from the meta-search-spike reference (POST /api/preferences {domain, action, weight}; DELETE /api/preferences/{domain}; GET returns a list of rule objects). None of this is in the contract; defensive parsing tolerates array or {rules|preferences|items} payloads.",
+    "History replay re-runs the original query (a NEW event) rather than loading stored results, per US-04: replay creates a new event and the original is not overwritten.",
+    "DEMO FIXTURES label shown whenever /api/health or /api/search returns mode='demo'.",
+    "No backend smoke run was possible: no server is running in this workspace and /api/* endpoints were not exercised against a live backend. JS/HTML verified statically only (node --check, HTML parse, static serve, resource 200s)."
+  ],
+  "output": {
+    "files": [
+      "wwwroot/index.html",
+      "wwwroot/style.css",
+      "wwwroot/app.js",
+      "wwwroot/opensearch.xml"
+    ],
+    "features": [
+      "Search box POSTing /api/search with query + modelId + selected providerIds; query pre-fill from ?q= URL param (matches opensearch template)",
+      "Model picker from GET /api/models listing top 10 with labels, available/retired state, badges (Best value / Cheapest / Newest / Premium) and price per 1M tokens",
+      "Provider toggles: Google via Serper, Perplexity Fast, Perplexity Standard",
+      "Results list: title, URL, snippet, domain, source-tag badges (seenIn), score breakdown (src + text + date + pref), Boost / Demote / Pin / Block buttons (POST /api/preferences)",
+      "Preferences panel: GET /api/preferences, remove rules (DELETE /api/preferences/{domain}), refresh; auto-re-search after rule changes",
+      "Identity banner from GET /api/identity (userId, email, role)",
+      "History panel: GET /api/history with date range (from/to), topic and q filters; event click or Replay button re-runs the stored query as a new event; note + rating saved via PATCH /api/history/{eventId}",
+      "DEMO FIXTURES banner and footer plus per-result demo badge when mode is demo (live mode shows LIVE instead)",
+      "Responsive layout: single column on mobile, two-column prefs/history grid on >=880px",
+      "Theme variables var(--foreground), var(--muted-foreground), var(--accent), var(--border), var(--card) with @media (prefers-color-scheme: dark) and color-scheme light dark",
+      "opensearch.xml with rel=search autodiscovery link and {searchTerms} URL template"
+    ],
+    "verification": {
+      "node_check_app_js": "pass (JS_OK)",
+      "html_parse": "pass (no mismatched tags, stack balanced)",
+      "xml_parse_opensearch": "pass (XML_OK)",
+      "static_serve": "GET / /style.css /app.js /opensearch.xml all 200 via python3 -m http.server"
+    }
+  },
+  "confidence": "high for static quality and layout; medium for live API behaviour (untested against a running backend)",
+  "blockers": [
+    "Provider ids 'perplexity-fast' / 'perplexity-standard' are an assumption; the contract/backend may only accept 'serper' and 'perplexity'. Backend needs to map these ids (or the toggles need to send 'perplexity' plus a searchType).",
+    "opensearch.xml points to 127.0.0.1:5080; replace with the actual Tailscale Serve URL before deployment.",
+    "No live backend exists in this workspace; end-to-end behaviour (search, preferences, history PATCH, replay) was not verified against a running server. A smoke run of GET /api/health, GET /api/models, POST /api/search, GET /api/history is recommended once the backend ships."
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "project": {
+    "id": "family-search",
+    "name": "Family Meta-Search and Search Memory Ledger",
+    "version": "0.2.0",
+    "last_updated": "2026-12-21",
+    "baseline_commit": "6228e25"
+  },
+  "scope": {
+    "mission": "Single-folder, one-click-installable Kagi-style family search app with a private per-user Search Memory Ledger",
+    "target_users": "Vignesh plus family (3-4 desktops/laptops, 3-4 phones)",
+    "constraints": [
+      "API keys only in app; no local Ollama inference in the app",
+      "No owned domain; Tailscale Serve --bg 5080 on always-on Linux host",
+      "No custom browser; OpenSearch descriptor + browser configuration",
+      "No secrets in repo; no Docker/VPN mutation without explicit separate confirmation",
+      "Offline demo mode must run and be verifiable with zero keys"
+    ]
+  },
+  "accepted_decisions": [
+    {
+      "id": "DEC-001",
+      "title": "Postgres + pgvector for structured events, RLS for tenant isolation",
+      "status": "approved"
+    },
+    {
+      "id": "DEC-002",
+      "title": "AGE memory API mirror with scope family-search/u/<userId>",
+      "status": "approved"
+    },
+    {
+      "id": "DEC-003",
+      "title": "Google Search via Serper API (no official open Google SERP API)",
+      "status": "approved"
+    },
+    {
+      "id": "DEC-004",
+      "title": "Perplexity Search Fast default ($1/1k), standard ($5/1k) optional",
+      "status": "approved"
+    },
+    {
+      "id": "DEC-005",
+      "title": "Dynamic top-10 model catalog from models.dev + Ollama tags + retirement list; never hardcode model IDs",
+      "status": "approved"
+    },
+    {
+      "id": "DEC-006",
+      "title": "Single family-search/ folder with install.sh, install.ps1, docker-compose.yml, .env.example",
+      "status": "approved"
+    },
+    {
+      "id": "DEC-007",
+      "title": "Router -> Orchestrator -> Specialists -> Aggregator with 5-layer memory",
+      "status": "approved"
+    },
+    "UI provider aliases perplexity-fast / perplexity-standard map to Perplexity provider with per-request search_type fast / web",
+    "Model top 10 always includes and badges the best-value, cheapest, newest and premium archetypes from live models.dev + ollama.com data",
+    "models.dev cost.input / cost.output are already USD per 1M tokens; display directly without scaling",
+    "Compose initializes Postgres from db/schema.sql and db/seed.sql via docker-entrypoint-initdb.d and persists app .data via named volume"
+  ],
+  "rejected_options": [
+    {
+      "idea": "Custom browser fork on Chromium/Firefox",
+      "reason": "Permanent rebase/signing/update burden, no mobile, security regresses"
+    },
+    {
+      "idea": "Local Ollama weights inside app",
+      "reason": "HY4 Flash needs ~139GB weights / ~157GB RAM; incompatible with 16GB mini PC"
+    },
+    {
+      "idea": "Public Tailscale Funnel as default",
+      "reason": "Anyone with URL reaches app; requires app-level auth"
+    }
+  ],
+  "api_contracts": [
+    {
+      "name": "Health",
+      "method": "GET",
+      "path": "/api/health",
+      "response": {
+        "ok": true,
+        "mode": "demo|live",
+        "providers": [
+          "serper",
+          "perplexity"
+        ],
+        "catalogUpdatedAt": "ISO-8601"
+      }
+    },
+    {
+      "name": "Model catalog",
+      "method": "GET",
+      "path": "/api/models",
+      "response": {
+        "top10": [
+          {
+            "id": "",
+            "provider": "",
+            "label": "",
+            "costInput": 0,
+            "costOutput": 0,
+            "releasedAt": "",
+            "badges": [],
+            "available": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "Search",
+      "method": "POST",
+      "path": "/api/search",
+      "request": {
+        "query": "",
+        "modelId": "",
+        "providerIds": []
+      },
+      "response": {
+        "query": "",
+        "mode": "",
+        "elapsedMs": 0,
+        "eventId": "",
+        "results": [
+          {
+            "title": "",
+            "url": "",
+            "snippet": "",
+            "domain": "",
+            "score": 0,
+            "parts": {},
+            "seenIn": [],
+            "date": ""
+          }
+        ],
+        "providers": []
+      }
+    },
+    {
+      "name": "History",
+      "method": "GET",
+      "path": "/api/history",
+      "query": "userId, from, to, topic, q, limit",
+      "response": {
+        "events": [
+          {
+            "eventId": "",
+            "userId": "",
+            "query": "",
+            "createdAt": "",
+            "topics": [],
+            "clickedUrl": "",
+            "resultCount": 0,
+            "providers": [],
+            "modelId": "",
+            "notes": "",
+            "rating": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "History update",
+      "method": "PATCH",
+      "path": "/api/history/{eventId}",
+      "request": {
+        "clickedUrl": "",
+        "note": "",
+        "rating": 0,
+        "topics": []
+      }
+    },
+    {
+      "name": "Preferences",
+      "method": "GET|POST|DELETE",
+      "path": "/api/preferences",
+      "note": "domain rules boost|demote|pin|block"
+    },
+    {
+      "name": "Identity",
+      "method": "GET",
+      "path": "/api/identity",
+      "response": {
+        "userId": "",
+        "email": "",
+        "role": "member|admin"
+      }
+    }
+  ],
+  "user_isolation_contract": {
+    "identity_source": "X-Forwarded-Email header from Tailscale/authenticator; demo default 'demo@family.local'",
+    "scope": "family-search/u/<user-id>",
+    "db_rule": "user_id on every table + Postgres RLS policy USING (user_id = current_setting('app.user_id', true))",
+    "age_rule": "Every AGE memory write and search passes scope=family-search/u/<user-id>; never cross-scope reads",
+    "sharing": "Explicit opt-in 'share to family vault' only; admin sees aggregate counts, not private query contents"
+  },
+  "quality_standards": {
+    "build": "dotnet build -c Release must succeed with 0 warnings, 0 errors",
+    "smoke": "GET /api/health, GET /api/models, POST /api/search, GET /api/history must return 200 with valid JSON",
+    "isolation": "History query for user A must never return user B events",
+    "secrets": "No key values in files; grep scan must be empty; .env.example placeholders only",
+    "installer": "install.sh and install.ps1 syntax-check clean; no Docker or VPN daemon mutation during implementation"
+  },
+  "specialist_agents": [
+    {
+      "id": "product_privacy",
+      "writes": [
+        "docs/PRIVACY.md",
+        "docs/USER_STORIES.md",
+        "config/family-policy.example.json",
+        "artifacts/phase_2/product_privacy_v1.json"
+      ]
+    },
+    {
+      "id": "data_storage",
+      "writes": [
+        "db/schema.sql",
+        "db/seed.sql",
+        "docs/STORAGE.md",
+        "artifacts/phase_2/data_storage_v1.json"
+      ]
+    },
+    {
+      "id": "infra_installer",
+      "writes": [
+        "Dockerfile",
+        "docker-compose.yml",
+        "install.sh",
+        "install.ps1",
+        ".env.example",
+        ".gitignore",
+        ".gitattributes",
+        "scripts/setup-tailscale.sh",
+        "README.md",
+        "artifacts/phase_2/infra_installer_v1.json"
+      ]
+    },
+    {
+      "id": "backend_dotnet",
+      "writes": [
+        "src/",
+        "artifacts/phase_3/backend_dotnet_v1.json"
+      ]
+    },
+    {
+      "id": "frontend_ui",
+      "writes": [
+        "wwwroot/",
+        "artifacts/phase_3/frontend_ui_v1.json"
+      ]
+    }
+  ],
+  "execution_flows": {
+    "phase_b_foundation": {
+      "sequence": [
+        {
+          "phase": "1_orchestrator",
+          "parallel": []
+        },
+        {
+          "phase": "2_design_parallel",
+          "parallel": [
+            "product_privacy",
+            "data_storage",
+            "infra_installer"
+          ]
+        },
+        {
+          "phase": "3_build_parallel",
+          "parallel": [
+            "backend_dotnet",
+            "frontend_ui"
+          ],
+          "dependencies": [
+            "2_design_parallel"
+          ]
+        },
+        {
+          "phase": "4_qa_aggregate",
+          "parallel": []
+        }
+      ]
+    }
+  },
+  "agent_contract": "{task_id, assumptions, output, confidence, blockers}"
+}

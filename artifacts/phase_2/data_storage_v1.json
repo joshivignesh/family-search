@@ -1,0 +1,30 @@
+{
+  "task_id": "phase2_data_storage_v1",
+  "assumptions": [
+    "PostgreSQL >= 14 with pgvector >= 0.5 (HNSW supported); pgcrypto required for gen_random_uuid on PG < 13",
+    "Embeddings are 1536-dim vectors (vector(1536)); embedding is nullable so events without embeddings are valid",
+    "Identity comes from X-Forwarded-Email resolved to a user_id; app sets SET LOCAL app.user_id per request so RLS policies filter rows",
+    "AGE mirror writes use scope family-search/u/<user-id>; forget semantics mirror the ledger cascade plus scope-level AGE delete",
+    "No real PII in seed — demo users use .example.local placeholder emails",
+    "family_shares is opt-in only; sharing never grants cross-scope reads of private query contents"
+  ],
+  "output": {
+    "schema": "db/schema.sql",
+    "seed": "db/seed.sql",
+    "docs": "docs/STORAGE.md",
+    "tables": ["users", "search_events", "result_snapshots", "topic_clusters", "domain_preferences", "model_catalog_cache", "family_shares"],
+    "indexes": ["user_id+created_at composite", "GIN on topics", "HNSW on search_events.embedding", "HNSW on topic_clusters.centroid"],
+    "rls": "enabled on all tables; policies via current_setting('app.user_id', true)",
+    "storage_contract": "Every ledger event maps to AGE scope family-search/u/<user-id>; Postgres rows are the source of truth"
+  },
+  "confidence": 0.85,
+  "blockers": [
+    "No live Postgres instance was provisioned in this read-only phase; schema/seed syntax was verified for balance but not executed against a live engine"
+  ],
+  "files_written": [
+    "db/schema.sql",
+    "db/seed.sql",
+    "docs/STORAGE.md",
+    "artifacts/phase_2/data_storage_v1.json"
+  ]
+}

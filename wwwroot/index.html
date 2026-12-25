@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="Family Search">
+<title>Family Search — Meta-Search Workspace</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="container">
+  <header class="topbar">
+    <div>
+      <h1>Family Search</h1>
+      <p class="tagline">Multi-source fan-out &rarr; dedupe &rarr; rank fusion &rarr; personal domain rules</p>
+    </div>
+    <div id="identity" class="identity-banner empty" aria-live="polite">Loading identity…</div>
+  </header>
+
+  <div id="modeBanner" class="mode-banner" hidden></div>
+
+  <section class="panel search-panel" aria-labelledby="searchHeading">
+    <h2 id="searchHeading" class="sr-only">Search</h2>
+    <form id="searchForm" autocomplete="off">
+      <div class="search-row">
+        <input id="q" type="search" placeholder="Search the family ledger…" aria-label="Search query" value="">
+        <button class="primary" type="submit">Search</button>
+      </div>
+      <div class="controls-row">
+        <label class="select-wrap">
+          <span class="label">Model</span>
+          <select id="modelPicker" aria-label="Model">
+            <option value="">Loading models…</option>
+          </select>
+        </label>
+        <fieldset class="toggles">
+          <legend class="label">Providers</legend>
+          <label><input type="checkbox" id="prov-serper" checked> Google via Serper</label>
+          <label><input type="checkbox" id="prov-perplexity-fast" checked> Perplexity Fast</label>
+          <label><input type="checkbox" id="prov-perplexity-standard"> Perplexity Standard</label>
+        </fieldset>
+      </div>
+    </form>
+  </section>
+
+  <div id="error" class="error" role="alert" aria-live="assertive"></div>
+  <div id="status" class="status" aria-live="polite"></div>
+
+  <section class="results" id="results" aria-label="Search results">
+    <div class="empty">Run a search to see results.</div>
+  </section>
+
+  <div class="columns">
+    <section class="panel" aria-labelledby="prefsHeading">
+      <div class="panel-head">
+        <h2 id="prefsHeading">Domain rules</h2>
+        <button id="refreshPrefs" type="button" class="ghost">Refresh</button>
+      </div>
+      <div id="prefs" class="empty">No preferences loaded yet.</div>
+    </section>
+
+    <section class="panel" aria-labelledby="historyHeading">
+      <div class="panel-head">
+        <h2 id="historyHeading">History</h2>
+        <button id="refreshHistory" type="button" class="ghost">Refresh</button>
+      </div>
+      <form id="historyFilters" class="filters" autocomplete="off">
+        <input id="histQ" type="search" placeholder="Filter text…" aria-label="Filter history by text">
+        <input id="histTopic" type="text" placeholder="Topic…" aria-label="Filter history by topic">
+        <div class="date-row">
+          <label>From <input id="histFrom" type="date" aria-label="From date"></label>
+          <label>To <input id="histTo" type="date" aria-label="To date"></label>
+        </div>
+        <button type="submit" class="primary small">Apply filters</button>
+      </form>
+      <div id="history" class="empty">Loading history…</div>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <span id="footerMode">Mode: unknown</span>
+    <span>Family Search · no external services beyond configured providers</span>
+  </footer>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

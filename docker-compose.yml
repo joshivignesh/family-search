@@ -1,0 +1,63 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: family-search:latest
+    container_name: family-search-app
+    restart: unless-stopped
+    ports:
+      - "5080:5080"
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_URLS: http://+:5080
+      SERPER_API_KEY: ${SERPER_API_KEY:-}
+      PERPLEXITY_API_KEY: ${PERPLEXITY_API_KEY:-}
+      PERPLEXITY_SEARCH_TYPE: ${PERPLEXITY_SEARCH_TYPE:-fast}
+      AGE_MIRROR_URL: ${AGE_MIRROR_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-postgres://familysearch:familysearch@postgres:5432/familysearch}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - family-search-appdata:/app/.data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5080/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - family-search
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: family-search-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-familysearch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-familysearch}
+      POSTGRES_DB: ${POSTGRES_DB:-familysearch}
+    ports:
+      - "5432:5432"
+    volumes:
+      - family-search-pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/002-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-familysearch} -d ${POSTGRES_DB:-familysearch}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - family-search
+
+volumes:
+  family-search-pgdata:
+  family-search-appdata:
+
+networks:
+  family-search:
+    driver: bridge

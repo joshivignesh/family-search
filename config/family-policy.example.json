@@ -1,0 +1,81 @@
+{
+  "version": "0.2.0",
+  "family_name": "Example Family",
+  "identity": {
+    "identity_source": "X-Forwarded-Email header from Tailscale/authenticator",
+    "demo_default_email": "demo@family.local",
+    "scope_template": "family-search/u/<user-id>"
+  },
+  "roles": {
+    "admin": {
+      "description": "Family owner; full access incl. aggregates, retention, deletion",
+      "can_view_private_contents": true,
+      "can_view_aggregates_all_users": true,
+      "can_delete_any_user_data": true,
+      "history_retention_days": 180
+    },
+    "member": {
+      "description": "Adult family member; full access to own data",
+      "can_view_private_contents": true,
+      "can_view_aggregates_all_users": false,
+      "can_delete_any_user_data": false,
+      "history_retention_days": 180
+    },
+    "child": {
+      "description": "Minor; restricted providers/models; parents see aggregate counts",
+      "can_view_private_contents": true,
+      "can_view_aggregates_all_users": false,
+      "can_delete_any_user_data": false,
+      "can_share_to_family_vault": false,
+      "history_retention_days": 90
+    }
+  },
+  "email_allowlist": [
+    {
+      "email": "admin@family.example",
+      "role": "admin",
+      "display_name": "Example Admin"
+    },
+    {
+      "email": "member@family.example",
+      "role": "member",
+      "display_name": "Example Member"
+    },
+    {
+      "email": "child@family.example",
+      "role": "child",
+      "display_name": "Example Child"
+    }
+  ],
+  "providers": {
+    "allowed": ["serper", "perplexity"],
+    "child_allowed": ["serper"]
+  },
+  "models": {
+    "catalog_source": "models.dev + Ollama tags + retirement list",
+    "top10_size": 10,
+    "never_hardcode_model_ids": true,
+    "child_allowed": []
+  },
+  "consent": {
+    "family_vault_sharing_default": false,
+    "family_vault_sharing_requires_explicit_opt_in": true,
+    "family_vault_sharing_revocable": true,
+    "family_vault_sharing_allowed_roles": ["admin", "member"],
+    "admin_view": "aggregate_counts_only_never_private_contents"
+  },
+  "retention": {
+    "default_days": 180,
+    "per_role_days": {
+      "admin": 180,
+      "member": 180,
+      "child": 90
+    },
+    "auto_purge_enabled": true
+  },
+  "deletion": {
+    "user_delete_own_events_allowed": true,
+    "admin_delete_any_user_data_allowed": true,
+    "tombstone_aggregates_on_deleted_vault_shared_events": true
+  }
+}

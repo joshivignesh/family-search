@@ -1,0 +1,22 @@
+# Secrets
+.env
+*.env.local
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build output
+bin/
+obj/
+artifacts/**/tmp/
+
+# Runtime local data (search history, preferences, cached model catalog)
+.data/
+src/.data/
+
+# Docker
+*.log

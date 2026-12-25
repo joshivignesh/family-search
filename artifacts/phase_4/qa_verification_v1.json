@@ -1,0 +1,74 @@
+{
+  "task_id": "phase4_qa_verification_v1",
+  "phase": "4_qa_integration",
+  "verified_at": "2026-12-25",
+  "build": {
+    "command": "/home/vignesh/.dotnet/dotnet build src/FamilySearch.csproj -c Release",
+    "exit_code": 0,
+    "warnings": 0,
+    "errors": 0
+  },
+  "static_checks": {
+    "bash_n_install_sh": "pass",
+    "bash_n_setup_tailscale_sh": "pass",
+    "node_check_app_js": "pass",
+    "json_parse_all": "pass",
+    "opensearch_xml_parse": "pass",
+    "yaml_compose_parse": "pass",
+    "secret_scan": "clean"
+  },
+  "e2e_smoke": {
+    "mode": "demo (zero keys, labelled DEMO FIXTURES)",
+    "url": "http://127.0.0.1:5080",
+    "root_200": true,
+    "opensearch_200": true,
+    "app_js_200": true,
+    "style_css_200": true,
+    "health_ok": true,
+    "models_live_source": "models.dev+ollama.com",
+    "top10_count": 10,
+    "badges_present": [
+      "Best value",
+      "Cheapest",
+      "Newest",
+      "Premium"
+    ],
+    "search_ui_provider_aliases": [
+      "serper",
+      "perplexity-fast",
+      "perplexity-standard"
+    ],
+    "search_results": 5,
+    "history_isolation_alice_vs_bob": "pass",
+    "cross_user_patch_status": 404,
+    "owner_patch_status": 200,
+    "history_topic_and_q_filters": "pass",
+    "preferences_post_get_delete": "pass",
+    "browser_ui_render": "pass (5 results, score breakdown, badges, prices)"
+  },
+  "integrator_fixes": [
+    "src/Program.cs: added UseDefaultFiles + UseStaticFiles (UI was 404)",
+    "src/Program.cs + src/Providers.cs: mapped UI provider aliases perplexity-fast/perplexity-standard to registered providers with per-request search_type (fast/web)",
+    "src/ModelCatalog.cs: guaranteed Best value / Cheapest / Newest / Premium archetypes are included and badged inside the displayed top 10",
+    "wwwroot/app.js: fixed 1e6 price inflation; models.dev cost is already USD per 1M tokens",
+    "Dockerfile: installed curl in aspnet:10.0 runtime for healthcheck",
+    "docker-compose.yml: mounted db/schema.sql and db/seed.sql into Postgres initdb, added appdata volume for .data, aligned DATABASE_URL dev password",
+    ".env.example: aligned DATABASE_URL dev password",
+    ".gitignore: ignore .data/ and src/.data/"
+  ],
+  "remaining_unverified": [
+    "Live Serper/Perplexity API calls with valid keys (no valid key in runtime env; Perplexity key returned 401)",
+    "Npgsql/RLS path against live Postgres (DATABASE_URL unset in smoke; Docker daemon not exercised)",
+    "AGE mirror POST /memories against live AGE service (AGE_MIRROR_URL unset)",
+    "Docker build and container healthcheck (no Docker daemon commands run)"
+  ],
+  "quality_scores": {
+    "functional_correctness": 0.9,
+    "security_isolation": 0.88,
+    "integration_completeness": 0.86,
+    "documentation_and_handoff": 0.85,
+    "overall": 0.87
+  },
+  "confidence": 0.9,
+  "blockers": []
+}

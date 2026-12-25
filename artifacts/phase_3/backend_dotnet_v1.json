@@ -1,0 +1,72 @@
+{
+  "task_id": "phase3_backend_dotnet_v1",
+  "agent": "backend_dotnet",
+  "phase": "3_build_parallel",
+  "status": "completed",
+  "build_exit_code": 0,
+  "build": {
+    "command": "/home/vignesh/.dotnet/dotnet build -c Release",
+    "working_dir": "src/",
+    "result": "Build succeeded: 0 warnings, 0 errors",
+    "framework": "net10.0",
+    "sdk": ".NET 10 (/home/vignesh/.dotnet)"
+  },
+  "assumptions": [
+    "Identity is X-Forwarded-Email from Tailscale/authenticator; demo default is demo@family.local (per contract). role=admin when email is in ADMIN_EMAILS (comma-separated); otherwise member.",
+    "userId is a deterministic deterministic hash (sha256 of email, first 12 hex) so userId never echoes email; email is stored only as resolved identity, never written to disk in logs.",
+    "Every history and preferences call is scoped to the caller's userId; a ?userId= override is intentionally ignored (never cross-user reads).",
+    "Demo mode (no SERPER_API_KEY and no PERPLEXITY_API_KEY) serves clearly labelled fixture providers demo-serper/demo-perplexity with Mode=demo; ranking is deterministic (same input -> identical results modulo volatile fields eventId/elapsedMs); history events still recorded.",
+    "Providers: Serper Google Search API via X-API-KEY; Perplexity Search API with search_type=fast default (env PERPLEXITY_SEARCH_TYPE overrides). Neither is used when keys are absent.",
+    "Rank fusion ported from meta-search-spike (RRF + lexical + recency + per-user domain weights) with boost/demote/pin/block rules; block hides results.",
+    "History store: JSON file fallback under src/.data/ for offline demo. When DATABASE_URL is set, Npgsql is used against db/schema.sql with SET LOCAL app.user_id per transaction so RLS policies filter rows (users/search_events/domain_preferences tables).",
+    "ModelCatalog: refreshed daily (24h window) from models.dev/api.json (authoritative pricing/availability) and ollama.com/api/tags (availability/capabilities) merged with a retirement-alias map; scored on availability/cost/recency/capability; return top 10 with badges Best value, Cheapest, Newest, Premium; models are deduplicated across providers by normalized label; curated fallback list clearly labelled source=curated-fallback when both sources are unreachable.",
+    "AGE mirror: only when AGE_MIRROR_URL is set; best-effort POST /memories with scope family-search/u/<userId> and source_type=search-event; failures are logged to console, never fail the request.",
+    "No keys are read from files; SERPER_API_KEY / PERPLEXITY_API_KEY / ADMIN_EMAILS / DATABASE_URL / AGE_MIRROR_URL are env-only."
+  ],
+  "output": {
+    "files_written": [
+      "src/FamilySearch.csproj",
+      "src/Program.cs",
+      "src/Models.cs",
+      "src/IdentityResolver.cs",
+      "src/Ranker.cs",
+      "src/Providers.cs",
+      "src/Storage.cs",
+      "src/ModelCatalog.cs",
+      "src/AgeMirror.cs",
+      "src/.data/ (created at runtime, not committed)"
+    ],
+    "endpoints_implemented": [
+      "GET /api/health",
+      "GET /api/models",
+      "POST /api/search",
+      "GET /api/history",
+      "PATCH /api/history/{eventId}",
+      "GET /api/preferences",
+      "POST /api/preferences",
+      "DELETE /api/preferences/{domain}",
+      "DELETE /api/preferences (body { domain })",
+      "GET /api/identity"
+    ],
+    "verified_runtime": {
+      "mode": "demo",
+      "health": "200 ok, providers [demo-serper, demo-perplexity]",
+      "identity": "200, userId u_4e55d7d323f7 for alice@family.local, role=member",
+      "models": "200, source=models.dev+ollama.com, dedupe, top10 with badges",
+      "search": "200, eventId returned, 5 results, demo providers labelled, deterministic",
+      "history_isolation": "alice sees her events, bob sees none (cross-user block confirmed)",
+      "patch": "alice PATCH updates event; bob PATCH returns 404 (isolation confirmed)",
+      "preferences": "alice POST upserts, GET returns rules, bob sees empty rules",
+      "preferences_delete": "DELETE /api/preferences/github.com returns removed",
+      "filters_from_to_topic_q": "verified; topic=family filter on patched event returns expected count"
+    },
+    "runtime_mode": "standalone, no Postgres, no Docker, no Tailscale"
+  },
+  "confidence": 0.85,
+  "blockers": [
+    "Npgsql/RLS path is coded but NOT verified against a live Postgres instance (DATABASE_URL was unset in this environment; schema applies via db/schema.sql and app.user_id IS set inside a transaction). Live verification requires a Postgres instance with pgvector and db/schema.sql applied.",
+    "AGE mirror (POST /memories) is coded but NOT verified against a live AGE service (AGE_MIRROR_URL was unset); best-effort path is exercised only in the disabled state.",
+    "Catalog badge 'Premium' is assigned to the highest-cost entry; 'Cheapest' to the lowest-cost entry; both may land on free entries when all candidates are free (which is the observed models.dev/ollama shape).",
+    "Demo providers return static fixtures (not live results) by design; deterministic within a process run."
+  ]
+}

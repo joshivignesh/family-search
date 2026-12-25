@@ -1,0 +1,40 @@
+{
+  "task_id": "phase2_infra_installer_v1",
+  "phase": "2_design_parallel",
+  "agent": "infra_installer",
+  "status": "completed",
+  "assumptions": [
+    "App project is expected at src/FamilySearch.csproj (per backend_dotnet contract); Dockerfile builds from that path. No src/ exists yet (phase 3).",
+    "docker-compose targets a Linux host (always-on mini PC); Tailscale Serve is configured on the host, not in the compose stack.",
+    "Health endpoint /api/health is assumed (per project_memory api_contracts).",
+    "PostgreSQL credentials default to familysearch/familysearch in compose; DATABASE_URL points at the postgres service hostname.",
+    "Windows installer supports build/start + .env generation; Tailscale Serve itself remains a Linux-host task.",
+    "Dockerfile healthcheck uses curl; the aspnet:10.0 image may not ship curl — installer should fall back or add curl in a layer before production use."
+  ],
+  "output": {
+    "files": [
+      "Dockerfile",
+      "docker-compose.yml",
+      "install.sh",
+      "install.ps1",
+      ".env.example",
+      ".gitignore",
+      ".gitattributes",
+      "scripts/setup-tailscale.sh",
+      "README.md"
+    ],
+    "verified": [
+      "bash -n install.sh",
+      "bash -n scripts/setup-tailscale.sh",
+      "YAML parse docker-compose.yml",
+      ".env.example contains only placeholder values",
+      "no .env present (no secrets in repo)"
+    ]
+  },
+  "confidence": 0.9,
+  "blockers": [
+    "src/FamilySearch.csproj does not exist yet — Docker build and smoke test unverified (phase 3 deliverable).",
+    "Docker image build not run (guardrail: no Docker daemon commands) — Dockerfile/compose validated statically only.",
+    "curl not guaranteed in aspnet:10.0 runtime image; HEALTHCHECK/app healthcheck may fail until curl is added or switched to a shell-native probe."
+  ]
+}

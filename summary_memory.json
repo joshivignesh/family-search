@@ -136,5 +136,15 @@
   "model_routing": {
     "phase_2": "inherited configured cheap delegation route; live metadata to be verified from child transcripts"
   },
-  "rollback_path": "No system changes applied; remove family-search/ folder if needed"
+  "rollback_path": "No system changes applied; remove family-search/ folder if needed",
+  "handoff": {
+    "date": "2026-12-25",
+    "resume": "2026-12-26",
+    "verified_state": "Phase 5 improvement loop complete, quality 0.87 -> 0.92, commit c3a7c07 pushed to github.com/joshivignesh/family-search, demo live on http://127.0.0.1:5080 with zero keys",
+    "exact_next_step": "Create config/family-policy.json with real family email allowlist; run install.sh with real SERPER_API_KEY and PERPLEXITY_API_KEY (never commit); verify live provider calls, Postgres/RLS/result_snapshots/retention purge, AGE mirror, Docker build + healthcheck on mini PC",
+    "deferred_with_acceptance_criteria": "artifacts/phase_5/improvement_loop_v1.json#deferred",
+    "unverified_ledger": "artifacts/phase_5/improvement_loop_v1.json#unverified_ledger",
+    "user_confirmed": "Keep agentic-orchestration as global approach with mandatory improvement loop; add API keys later",
+    "careeros_resume": "AGE scope careeros 2026-12-25 Daily Companion Rate limiting & throttling; learning-dashboard uncommitted rebuild; facts.json keys careeros_resume_2026_12_25, family_search_state_2026_12_25, global_orchestration_2026_12_25"
+  }
 }

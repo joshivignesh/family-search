@@ -127,3 +127,25 @@ button.remove-rule:hover { border-color: var(--danger); color: var(--danger); }
   .date-row { grid-column: 1; }
   .actions { margin-left: 0; width: 100%; }
 }
+
+/* Phase 5 additions */
+.model-note { display: block; margin-top: 6px; font-size: 11px; color: var(--muted-foreground); font-style: italic; }
+.select-wrap #modelFilter { margin-top: 6px; padding: 6px 9px; font-size: 13px; }
+.history-item .delete { border-color: var(--border); color: var(--muted-foreground); }
+.history-item .delete:hover { border-color: var(--danger); color: var(--danger); }
+.snapshot { border-top: 1px solid var(--border); margin-top: 9px; padding-top: 9px; display: grid; gap: 8px; }
+.snapshot-empty { color: var(--muted-foreground); font-size: 12px; font-style: italic; }
+.snap-result { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.snap-result h3 { font-size: 13.5px; margin: 0 0 3px; font-weight: 600; line-height: 1.35; }
+.snap-result h3 a { color: var(--accent); text-decoration: none; }
+.snap-result h3 a:hover { text-decoration: underline; }
+.snap-result .url { font-size: 11px; margin-bottom: 4px; }
+.snap-result .snippet { font-size: 12.5px; margin: 0; }
+.admin-panel { border-color: var(--accent); }
+.admin-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 880px) { .admin-grid { grid-template-columns: repeat(3, 1fr); } }
+.agg-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground); margin: 0 0 6px; }
+.agg-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.agg-row:last-child { border-bottom: 0; }
+.agg-key { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agg-count { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }

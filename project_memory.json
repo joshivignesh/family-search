@@ -277,8 +277,38 @@
         {
           "phase": "4_qa_aggregate",
           "parallel": []
+        },
+        {
+          "phase": "5_improvement_loop",
+          "parallel": [
+            "critic_gaps",
+            "critic_security"
+          ],
+          "dependencies": [
+            "4_qa_aggregate"
+          ],
+          "repeat_max": 2,
+          "protocol": "agentic-orchestration/references/improvement-loop.md"
         }
       ]
+    },
+    "continuous_improvement": {
+      "trigger": "after every QA pass or material feature slice",
+      "sequence": [
+        {
+          "phase": "critics_readonly_parallel",
+          "parallel": [
+            "critic_gaps",
+            "critic_security"
+          ]
+        },
+        {
+          "phase": "aggregator_triage_patch_rerun",
+          "parallel": []
+        }
+      ],
+      "stop_condition": "no High/Critical findings and overall >= 0.88, or 2 cycles",
+      "artifact": "artifacts/phase_N/improvement_loop_vN.json"
     }
   },
   "agent_contract": "{task_id, assumptions, output, confidence, blockers}"

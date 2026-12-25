@@ -3,12 +3,24 @@ using FamilySearch;
 
 namespace FamilySearch;
 
+internal static class FileModes
+{
+    public static void Set(string path, UnixFileMode mode)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        try { File.SetUnixFileMode(path, mode); } catch { /* ignore */ }
+    }
+}
+
 public interface IHistoryStore
 {
     Task EnsureUserAsync(string userId, string email, string role, CancellationToken ct);
     Task AddAsync(HistoryEvent ev, string email, string role, CancellationToken ct);
     Task<List<HistoryEvent>> ListAsync(string userId, string email, string role, DateTimeOffset? from, DateTimeOffset? to, string? topic, string? q, int limit, CancellationToken ct);
     Task<HistoryEvent?> PatchAsync(string userId, string email, string role, string eventId, string? clickedUrl, string? note, int? rating, List<string>? topics, CancellationToken ct);
+    Task<bool> DeleteAsync(string userId, string email, string role, string eventId, bool admin, CancellationToken ct);
+    Task PurgeAsync(string userId, string email, string role, int retentionDays, CancellationToken ct);
+    Task<List<HistoryEvent>> ListAllAsync(string userId, string email, string role, CancellationToken ct);
 }
 
 public interface IPreferencesStore
@@ -29,6 +41,12 @@ public sealed class JsonHistoryStore : IHistoryStore
     {
         _path = path;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        FileModes.Set(Path.GetDirectoryName(path)!, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+
+    private void SetFilePermissions()
+    {
+        FileModes.Set(_path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
     private List<HistoryEvent> Load()
@@ -47,6 +65,7 @@ public sealed class JsonHistoryStore : IHistoryStore
     {
         var doc = new Dict { Events = events };
         File.WriteAllText(_path, JsonSerializer.Serialize(doc, _opts));
+        SetFilePermissions();
     }
 
     private sealed class Dict { public List<HistoryEvent> Events { get; set; } = new(); }
@@ -57,6 +76,7 @@ public sealed class JsonHistoryStore : IHistoryStore
     {
         lock (_lock)
         {
+            ev.Results = ev.Results.Take(10).ToList();
             var events = Load();
             events.Add(ev);
             Save(events);
@@ -74,6 +94,39 @@ public sealed class JsonHistoryStore : IHistoryStore
             if (!string.IsNullOrWhiteSpace(topic)) events = events.Where(e => e.Topics.Contains(topic, StringComparer.OrdinalIgnoreCase));
             if (!string.IsNullOrWhiteSpace(q)) events = events.Where(e => e.Query.Contains(q, StringComparison.OrdinalIgnoreCase));
             return Task.FromResult(events.OrderByDescending(e => e.CreatedAt).Take(Math.Clamp(limit, 1, 200)).ToList());
+        }
+    }
+
+    public Task<bool> DeleteAsync(string userId, string email, string role, string eventId, bool admin, CancellationToken ct)
+    {
+        lock (_lock)
+        {
+            var events = Load();
+            var ev = events.FirstOrDefault(e => e.EventId == eventId && (admin || e.UserId == userId));
+            if (ev is null) return Task.FromResult(false);
+            events.Remove(ev);
+            Save(events);
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task PurgeAsync(string userId, string email, string role, int retentionDays, CancellationToken ct)
+    {
+        lock (_lock)
+        {
+            var events = Load();
+            var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(1, retentionDays));
+            var kept = events.Where(e => e.UserId != userId || e.CreatedAt >= cutoff).ToList();
+            if (kept.Count != events.Count) Save(kept);
+            return Task.CompletedTask;
+        }
+    }
+
+    public Task<List<HistoryEvent>> ListAllAsync(string userId, string email, string role, CancellationToken ct)
+    {
+        lock (_lock)
+        {
+            return Task.FromResult(Load());
         }
     }
 
@@ -122,7 +175,14 @@ public sealed class JsonPreferencesStore : IPreferencesStore
         catch { return new Dict(); }
     }
 
-    private void Save(Dict dict) => File.WriteAllText(_path, JsonSerializer.Serialize(dict, _opts));
+    private void Save(Dict dict)
+    {
+        File.WriteAllText(_path, JsonSerializer.Serialize(dict, _opts));
+        FileModes.Set(_path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        var dir = Path.GetDirectoryName(_path);
+        if (dir != null)
+            FileModes.Set(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
 
     public Task<List<PrefRule>> GetAllAsync(string userId, string email, string role, CancellationToken ct)
     {
@@ -227,6 +287,7 @@ public sealed class PgHistoryStore : IHistoryStore
 
     public Task AddAsync(HistoryEvent ev, string email, string role, CancellationToken ct)
     {
+        ev.Results = ev.Results.Take(10).ToList();
         return _pg.WithUserAsync(ev.UserId, email, role, async (conn, tx) =>
         {
             await using var cmd = new Npgsql.NpgsqlCommand(
@@ -243,6 +304,24 @@ public sealed class PgHistoryStore : IHistoryStore
             cmd.Parameters.AddWithValue("@rt", ev.Rating <= 0 ? DBNull.Value : ev.Rating);
             cmd.Parameters.AddWithValue("@t", ev.Topics.ToArray());
             await cmd.ExecuteNonQueryAsync(ct);
+
+            // Persist up to 10 result snapshots (payload is the full hit JSON).
+            foreach (var hit in ev.Results.Take(10))
+            {
+                var provider = hit.SeenIn.FirstOrDefault() ?? ev.Providers.FirstOrDefault() ?? "unknown";
+                await using var snap = new Npgsql.NpgsqlCommand(
+                    "INSERT INTO result_snapshots(user_id,event_id,provider,title,url,snippet,domain,score,payload) VALUES(@u,@e,@p,@t,@url,@s,@d,@sc,@payload)", conn, tx);
+                snap.Parameters.AddWithValue("@u", ev.UserId);
+                snap.Parameters.AddWithValue("@e", Guid.Parse(ev.EventId));
+                snap.Parameters.AddWithValue("@p", provider);
+                snap.Parameters.AddWithValue("@t", hit.Title);
+                snap.Parameters.AddWithValue("@url", hit.Url);
+                snap.Parameters.AddWithValue("@s", hit.Snippet);
+                snap.Parameters.AddWithValue("@d", hit.Domain);
+                snap.Parameters.AddWithValue("@sc", hit.Score);
+                snap.Parameters.AddWithValue("@payload", System.Text.Json.JsonSerializer.Serialize(hit));
+                await snap.ExecuteNonQueryAsync(ct);
+            }
         }, ct);
     }
 
@@ -279,16 +358,101 @@ public sealed class PgHistoryStore : IHistoryStore
                     Topics = reader[10] is string[] tp ? tp.ToList() : new()
                 });
             }
+            await reader.CloseAsync();
+            await LoadSnapshotsAsync(conn, tx, list, ct);
             return list;
         }, ct);
     }
 
-    public Task<HistoryEvent?> PatchAsync(string userId, string email, string role, string eventId, string? clickedUrl, string? note, int? rating, List<string>? topics, CancellationToken ct)
+    private static async Task LoadSnapshotsAsync(Npgsql.NpgsqlConnection conn, Npgsql.NpgsqlTransaction tx, List<HistoryEvent> events, CancellationToken ct)
+    {
+        if (events.Count == 0) return;
+        var eventIds = events.Select(e => Guid.Parse(e.EventId)).ToArray();
+        await using var cmd = new Npgsql.NpgsqlCommand(
+            "SELECT event_id, payload FROM result_snapshots WHERE event_id = ANY(@ids) ORDER BY created_at", conn, tx);
+        cmd.Parameters.AddWithValue("@ids", eventIds);
+        var payloads = new Dictionary<Guid, List<string>>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            var id = reader.GetGuid(0);
+            var payload = reader.GetString(1);
+            if (!payloads.TryGetValue(id, out var list)) { list = new List<string>(); payloads[id] = list; }
+            if (list.Count < 10) list.Add(payload);
+        }
+        foreach (var ev in events)
+        {
+            if (Guid.TryParse(ev.EventId, out var id) && payloads.TryGetValue(id, out var items))
+            {
+                ev.Results = items.Select(p => System.Text.Json.JsonSerializer.Deserialize<SearchHit>(p)).Where(h => h is not null).Select(h => h!).Take(10).ToList();
+            }
+        }
+    }
+
+    public Task<bool> DeleteAsync(string userId, string email, string role, string eventId, bool admin, CancellationToken ct)
+    {
+        if (!Guid.TryParse(eventId, out var gid)) return Task.FromResult(false);
+        return _pg.WithUserAsync(userId, email, role, async (conn, tx) =>
+        {
+            // Admin deletion against another user's event is blocked by RLS (expected); owner delete works.
+            await using var cmd = new Npgsql.NpgsqlCommand(
+                "DELETE FROM search_events WHERE event_id = @e", conn, tx);
+            cmd.Parameters.AddWithValue("@e", gid);
+            var n = await cmd.ExecuteNonQueryAsync(ct);
+            return n > 0;
+        }, ct);
+    }
+
+    public Task PurgeAsync(string userId, string email, string role, int retentionDays, CancellationToken ct)
     {
         return _pg.WithUserAsync(userId, email, role, async (conn, tx) =>
         {
+            var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(1, retentionDays));
+            await using var cmd = new Npgsql.NpgsqlCommand(
+                "DELETE FROM search_events WHERE created_at < @cutoff", conn, tx);
+            cmd.Parameters.AddWithValue("@cutoff", cutoff);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }, ct);
+    }
+
+    public Task<List<HistoryEvent>> ListAllAsync(string userId, string email, string role, CancellationToken ct)
+    {
+        // Admin aggregate visibility. NOTE: RLS means cross-user aggregates are only possible for
+        // rows the admin can read (its own); cross-user aggregation requires a db/ RLS relaxation
+        // which is out of scope here.
+        return _pg.WithUserAsync(userId, email, role, async (conn, tx) =>
+        {
+            await using var cmd = new Npgsql.NpgsqlCommand(
+                "SELECT event_id,user_id,query,created_at,providers,model_id,result_count,clicked_url,note,rating,topics FROM search_events ORDER BY created_at DESC LIMIT 5000", conn, tx);
+            var list = new List<HistoryEvent>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                list.Add(new HistoryEvent
+                {
+                    EventId = reader.GetGuid(0).ToString(),
+                    UserId = reader.GetString(1),
+                    Query = reader.GetString(2),
+                    CreatedAt = reader.GetFieldValue<DateTimeOffset>(3),
+                    Providers = reader[4] is string[] pa ? pa.ToList() : new(),
+                    ModelId = reader[5] is string m ? m : "",
+                    ResultCount = reader.GetInt32(6),
+                    ClickedUrl = reader[7] is string cu ? cu : "",
+                    Notes = reader[8] is string n ? n : "",
+                    Rating = reader[9] is int r ? r : 0,
+                    Topics = reader[10] is string[] tp ? tp.ToList() : new()
+                });
+            }
+            return list;
+        }, ct);
+    }
+
+    public Task<HistoryEvent?> PatchAsync(string userId, string email, string role, string eventId, string? clickedUrl, string? note, int? rating, List<string>? topics, CancellationToken ct) {
+        return _pg.WithUserAsync(userId, email, role, async (conn, tx) =>
+        {
+            if (!Guid.TryParse(eventId, out var parsedId)) throw new ArgumentException("eventId must be a valid GUID");
             var sets = new List<string>();
-            var ps = new List<Npgsql.NpgsqlParameter> { new("@u", userId), new("@e", Guid.Parse(eventId)) };
+            var ps = new List<Npgsql.NpgsqlParameter> { new("@u", userId), new("@e", parsedId) };
             if (clickedUrl is not null) { sets.Add("clicked_url = @cl"); ps.Add(new("@cl", clickedUrl)); }
             if (note is not null) { sets.Add("note = @n"); ps.Add(new("@n", note)); }
             if (rating.HasValue) { sets.Add("rating = @rt"); ps.Add(new("@rt", rating.Value)); }

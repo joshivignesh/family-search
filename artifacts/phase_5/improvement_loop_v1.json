@@ -1,0 +1,127 @@
+{
+  "task_id": "phase5_improvement_loop_v1",
+  "framework": "agentic-orchestration/references/improvement-loop.md",
+  "model_routing": {
+    "role": "leaf",
+    "provider": "thinkingmachines/inkling-2-mini",
+    "critics": 2,
+    "implementers": 2,
+    "aggregator": "parent"
+  },
+  "raw_findings": {
+    "critic_gaps": 15,
+    "critic_security": 15,
+    "deduplicated_groups": 14
+  },
+  "applied": [
+    {
+      "id": "F01/F08/SEC-01/SEC-15",
+      "area": "allowlist + fail-closed identity + child role",
+      "implemented": "src/FamilyPolicy.cs, src/IdentityResolver.cs, config/family-policy.example.json; live mode with no policy file fails closed (403 all API except health); unknown email 403; child role + child_allowed provider enforcement; demo@family.local added as admin placeholder"
+    },
+    {
+      "id": "F02",
+      "area": "full model catalog in UI",
+      "implemented": "GET /api/models + POST /api/models/refresh return {top10, all(2000)}; full dedup list cached; UI #modelPicker from all + #modelFilter; top10 badges preserved"
+    },
+    {
+      "id": "F03",
+      "area": "admin aggregate counts",
+      "implemented": "GET /api/admin/aggregates admin-only, counts by user/topic/provider only; admin panel in UI"
+    },
+    {
+      "id": "F04/SEC-03/SEC-10",
+      "area": "retention purge + delete + file perms",
+      "implemented": "startup + pre-read/add purge (180d/90d); DELETE /api/history/{eventId}; JSON files 0600 in 0700 dir"
+    },
+    {
+      "id": "F05",
+      "area": "result snapshots",
+      "implemented": "HistoryEvent.Results (cap 10) persisted on search; GET /api/history returns results; UI 'View results' renders stored snapshot without re-running providers"
+    },
+    {
+      "id": "F09/SEC-12",
+      "area": "dynamic OpenSearch URL + Tailscale URL output",
+      "implemented": "GET /opensearch.xml generated from APP_BASE_URL or X-Forwarded-Proto/Host; static hardcoded descriptor deleted; setup-tailscale.sh prints https://<dnsname>"
+    },
+    {
+      "id": "F13",
+      "area": "model picker honesty",
+      "implemented": "UI note: model choice is informational, recorded in ledger, does not route provider calls"
+    },
+    {
+      "id": "F15",
+      "area": "catalog refresh trigger",
+      "implemented": "POST /api/models/refresh"
+    },
+    {
+      "id": "SEC-02/SEC-09",
+      "area": "network + container hardening",
+      "implemented": "compose app bound 127.0.0.1:5080, postgres no host publish (expose 5432), Dockerfile USER app, .dockerignore"
+    },
+    {
+      "id": "SEC-04/SEC-06/SEC-11/SEC-13",
+      "area": "validation, error sanitization, security headers",
+      "implemented": "security headers on all responses (+HSTS on https), CSP, query<=500/note<=1000/topics<=50, 30 searches/min per user -> 429 + Retry-After:60, provider errors sanitized to 'provider unavailable', PATCH malformed id/rating 400"
+    },
+    {
+      "id": "AGGREGATOR-01",
+      "area": "UI freshness",
+      "implemented": "parent fix: search() now refreshes history + admin aggregates after each search"
+    }
+  ],
+  "deferred": [
+    {
+      "id": "F06/F07",
+      "area": "child parental aggregates + family vault opt-in sharing API",
+      "reason": "large feature; child provider restrictions and 90d retention applied now",
+      "acceptance_criterion": "Explicit opt-in endpoint copies only opted-in events to vault scope, revocable, children blocked; parents see child aggregate counts without contents"
+    },
+    {
+      "id": "F10/F11",
+      "area": "semantic topics + embeddings/pgvector",
+      "reason": "requires embedding provider/key and live Postgres",
+      "acceptance_criterion": "Populate search_events.embedding and topic_clusters.centroid, or mark columns reserved in docs/STORAGE.md"
+    },
+    {
+      "id": "F12",
+      "area": "Postgres domain_preferences.weight column",
+      "reason": "schema change requires live Postgres verification",
+      "acceptance_criterion": "Add weight column to db/schema.sql and round-trip weight in PgPreferencesStore"
+    },
+    {
+      "id": "F14/SEC-07",
+      "area": "AGE read/delete paths + await/retry mirror",
+      "reason": "requires live AGE service",
+      "acceptance_criterion": "AGE mirror writes, reads and scope-level deletes verified; lost events detectable"
+    },
+    {
+      "id": "SEC-05",
+      "area": "Postgres admin cross-user aggregates/deletes",
+      "reason": "db/schema.sql RLS policies are owner-only; JSON fallback supports admin",
+      "acceptance_criterion": "Decide and implement explicit admin RLS policy or document admin aggregates as JSON-fallback-only"
+    },
+    {
+      "id": "SEC-08-note",
+      "area": "masked *** claim in audit",
+      "reason": "audit artifact of tool-output secret masking; verified actual .env.example and compose DATABASE_URL password matches POSTGRES_PASSWORD"
+    }
+  ],
+  "unverified_ledger": [
+    "Live Serper/Perplexity API calls with valid keys (runtime key returned 401 in earlier spike; no valid key present)",
+    "Npgsql/RLS, result_snapshots inserts, retention purge against live Postgres (DATABASE_URL unset)",
+    "AGE mirror POST /memories against live AGE service (AGE_MIRROR_URL unset)",
+    "Docker build and container healthcheck (no Docker daemon commands run)",
+    "Tailscale Serve TLS flow on actual mini PC (hardware not acquired)"
+  ],
+  "verification": {
+    "build": "dotnet build src/FamilySearch.csproj -c Release -> exit 0, 0 warnings, 0 errors",
+    "static": "bash -n install.sh/setup-tailscale.sh OK; node --check app.js OK; 19 JSON files parse; YAML compose parse; secret scan clean",
+    "http_contracts": "health, dynamic opensearch (https template + HSTS), identity roles, 403 unknown email, models top10=10/all=2000 + all 4 badges, POST /api/models/refresh, search + result snapshot persistence, admin aggregates 200/403, history isolation, PATCH 400s, DELETE owner 200 / cross-user 404, child serper 200 / perplexity 400, long query 400, retention purge, rate limit 429 + Retry-After:60, fail-closed live mode 403, .data 0700/0600",
+    "browser_ui": "2000 model options + #modelFilter (hy4 -> 21 visible), informational model note, admin aggregates panel, auto-refresh history after search, View results renders stored snapshot, no console errors"
+  },
+  "quality_before": 0.87,
+  "quality_after": 0.92,
+  "confidence": 0.92,
+  "blockers": []
+}

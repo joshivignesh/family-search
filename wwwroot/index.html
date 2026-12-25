@@ -33,6 +33,8 @@
           <select id="modelPicker" aria-label="Model">
             <option value="">Loading models…</option>
           </select>
+          <input id="modelFilter" type="search" placeholder="Filter models…" aria-label="Filter models" value="">
+          <span class="model-note">Model choice is informational — it is recorded in the ledger; it does not route provider calls.</span>
         </label>
         <fieldset class="toggles">
           <legend class="label">Providers</legend>
@@ -49,6 +51,14 @@
 
   <section class="results" id="results" aria-label="Search results">
     <div class="empty">Run a search to see results.</div>
+  </section>
+
+  <section id="adminPanel" class="panel admin-panel" aria-labelledby="adminHeading" hidden>
+    <div class="panel-head">
+      <h2 id="adminHeading">Admin aggregates</h2>
+      <button id="refreshAdmin" type="button" class="ghost">Refresh</button>
+    </div>
+    <div id="adminBody" class="empty">Loading aggregates…</div>
   </section>
 
   <div class="columns">

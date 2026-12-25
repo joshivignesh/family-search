@@ -49,11 +49,10 @@ docker compose build
 docker compose up -d
 
 echo
-URL="http://localhost:5080"
-LAN_IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
-echo "Local URL:   ${URL}"
-if [ -n "${LAN_IP}" ]; then echo "LAN URL:     http://${LAN_IP}:5080"; fi
+URL="http://127.0.0.1:5080"
+echo "Local URL:   ${URL} (loopback only — host port is not exposed beyond localhost)"
 echo "Health:      ${URL}/api/health"
+echo "NOTE: the app port stays loopback-only; do NOT port-forward it on the host or expose it on LAN."
 
 # --- Optional Tailscale ---
 read -rp "Set up Tailscale Serve now? [y/N]: " TS_REPLY

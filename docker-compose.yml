@@ -7,7 +7,7 @@ services:
     container_name: family-search-app
     restart: unless-stopped
     ports:
-      - "5080:5080"
+      - "127.0.0.1:5080:5080"
     env_file:
       - .env
     environment:
@@ -17,6 +17,8 @@ services:
       PERPLEXITY_SEARCH_TYPE: ${PERPLEXITY_SEARCH_TYPE:-fast}
       AGE_MIRROR_URL: ${AGE_MIRROR_URL:-}
       DATABASE_URL: ${DATABASE_URL:-postgres://familysearch:familysearch@postgres:5432/familysearch}
+      APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:5080}
+      FAMILY_POLICY_PATH: ${FAMILY_POLICY_PATH:-config/family-policy.json}
     depends_on:
       postgres:
         condition: service_healthy
@@ -39,8 +41,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-familysearch}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-familysearch}
       POSTGRES_DB: ${POSTGRES_DB:-familysearch}
-    ports:
-      - "5432:5432"
+    expose:
+      - "5432"
     volumes:
       - family-search-pgdata:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro

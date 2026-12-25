@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": "4_qa_verified",
+  "phase": "5_improvement_loop_verified",
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -69,9 +69,32 @@
         "5_live_credentials_and_minipc_install"
       ],
       "quality_score": 0.87
+    },
+    {
+      "run_id": "phase5_improvement_loop_v1",
+      "phase_name": "5_improvement_loop",
+      "key_findings": [
+        "2 read-only critics (gaps + security) returned 30 findings",
+        "2 disjoint implementers + parent central fix applied 11 grouped improvements",
+        "Full build/HTTP/browser/security verification PASS; quality 0.87 -> 0.92"
+      ],
+      "resolved_blockers": [
+        "allowlist fail-closed",
+        "full model catalog UI",
+        "admin aggregates",
+        "retention/delete",
+        "result snapshots",
+        "dynamic OpenSearch",
+        "LAN exposure"
+      ],
+      "next_phase_dependencies": [
+        "5_live_credentials_and_minipc_install"
+      ],
+      "quality_score": 0.92
     }
   ],
   "verified_artifacts": [
+    ".dockerignore",
     ".env.example",
     ".gitattributes",
     ".gitignore",
@@ -83,6 +106,7 @@
     "artifacts/phase_3/backend_dotnet_v1.json",
     "artifacts/phase_3/frontend_ui_v1.json",
     "artifacts/phase_4/qa_verification_v1.json",
+    "artifacts/phase_5/improvement_loop_v1.json",
     "config/family-policy.example.json",
     "db/schema.sql",
     "db/seed.sql",
@@ -95,6 +119,7 @@
     "project_memory.json",
     "scripts/setup-tailscale.sh",
     "src/AgeMirror.cs",
+    "src/FamilyPolicy.cs",
     "src/FamilySearch.csproj",
     "src/IdentityResolver.cs",
     "src/ModelCatalog.cs",

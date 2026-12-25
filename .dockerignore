@@ -1,0 +1,27 @@
+# VCS
+.git
+.gitignore
+.gitattributes
+
+# Secrets / local env
+.env
+*.env.local
+
+# Build output
+bin/
+obj/
+**/bin/
+**/obj/
+
+# Runtime local data
+.data/
+**/.data/
+src/.data/
+
+# Artifacts / logs
+artifacts/
+*.log
+
+# Docs / installer scripts not needed in image
+docs/
+*.md

@@ -38,7 +38,18 @@ public sealed class ModelCatalog
 
     private void SaveDiskCache(Cache c)
     {
-        try { File.WriteAllText(_cacheFile, JsonSerializer.Serialize(c)); } catch { /* ignore */ }
+        try
+        {
+            var dir = Path.GetDirectoryName(_cacheFile);
+            if (dir != null)
+            {
+                Directory.CreateDirectory(dir);
+                FileModes.Set(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+            File.WriteAllText(_cacheFile, JsonSerializer.Serialize(c));
+            FileModes.Set(_cacheFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        catch { /* ignore */ }
     }
 
     public async Task<CatalogResponse> GetTop10Async(bool forceRefresh = false, CancellationToken ct = default)
@@ -167,7 +178,58 @@ public sealed class ModelCatalog
             m.Score = Score(m);
         }
 
-        // Build top 10 starting with the four headline archetypes so all badges are always visible.
+        // Store the full deduplicated available list (sorted by score desc, cap 2000).
+        var sorted = models
+            .OrderByDescending(m => m.Score).ThenBy(m => m.Id)
+            .Take(2000)
+            .ToList();
+
+        var topSource = sources.Count > 0 ? string.Join("+", sources.Distinct()) : "curated-fallback";
+        var cache = new Cache
+        {
+            UpdatedAt = DateTimeOffset.UtcNow,
+            Models = sorted,
+            Source = topSource
+        };
+        lock (_lock)
+        {
+            _cache = cache;
+            SaveDiskCache(cache);
+        }
+        return Build(cache);
+    }
+
+    private static CatalogResponse Build(Cache c)
+    {
+        var all = c.Models.Select(CloneModel).ToList();
+        var top10 = SelectTop10(all);
+        return new CatalogResponse
+        {
+            Top10 = top10,
+            All = all,
+            UpdatedAt = c.UpdatedAt.ToString("o"),
+            Source = c.Source
+        };
+    }
+
+    private static ModelEntry CloneModel(ModelEntry m) => new ModelEntry
+    {
+        Id = m.Id,
+        Provider = m.Provider,
+        Label = m.Label,
+        CostInput = m.CostInput,
+        CostOutput = m.CostOutput,
+        ReleasedAt = m.ReleasedAt,
+        Badges = m.Badges.ToList(),
+        Available = m.Available,
+        Score = m.Score,
+        Source = m.Source,
+        Capability = m.Capability
+    };
+
+    // Top 10 = guaranteed badge archetypes + top-by-score fill (subset of all).
+    private static List<ModelEntry> SelectTop10(List<ModelEntry> models)
+    {
         var availableAll = models.Where(m => m.Available).ToList();
         var best = availableAll.OrderByDescending(m => m.Score).ThenBy(m => m.Id).FirstOrDefault();
         var cheapest = availableAll.OrderBy(m => m.CostInput).ThenByDescending(m => m.Capability).ThenBy(m => m.Id).FirstOrDefault();
@@ -199,31 +261,8 @@ public sealed class ModelCatalog
         cheapest?.Badges.Add("Cheapest");
         newest?.Badges.Add("Newest");
         premium?.Badges.Add("Premium");
-
-        // note: Ollama entries always look cheap (cost=0) and may crowd out paid models
-        var topSource = sources.Count > 0 ? string.Join("+", sources.Distinct()) : "curated-fallback";
-        var cache = new Cache
-        {
-            UpdatedAt = DateTimeOffset.UtcNow,
-            Models = top10.Concat(models.Where(m => !top10.Contains(m))).ToList(),
-            Source = topSource
-        };
-        // keep only top 10 for display but also persist the larger list for caching; simple approach: persist top10
-        cache.Models = top10;
-        lock (_lock)
-        {
-            _cache = cache;
-            SaveDiskCache(cache);
-        }
-        return Build(cache);
+        return top10;
     }
-
-    private static CatalogResponse Build(Cache c) => new CatalogResponse
-    {
-        Top10 = c.Models,
-        UpdatedAt = c.UpdatedAt.ToString("o"),
-        Source = c.Source
-    };
 
     private static string DedupKey(string label)
     {

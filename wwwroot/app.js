@@ -1,9 +1,13 @@
 /* Family Search — results & history workspace.
- * Plain JS, no framework. API contract from project_memory.json.
- * Provider ids sent to /api/search: "serper", "perplexity-fast", "perplexity-standard".
- * (Perplexity fast/standard is a sub-toggle; the backend maps them to its single
- * "perplexity" provider with the search type. If the backend only accepts "serper"
- * and "perplexity", see open blockers in artifacts/phase_3/frontend_ui_v1.json.)
+ * Plain JS, no framework. API contract:
+ *   GET  /api/identity   -> {userId,email,role,display_name?}
+ *   GET  /api/models     -> {top10, all, updatedAt, source}
+ *   POST /api/search     -> {mode, providers, results[], ...}
+ *   GET  /api/history    -> {events:[{eventId, query, createdAt, topics[], resultCount, modelId, results[]?, ...}]}
+ *   PATCH /api/history/{eventId}  (note/rating/topics)
+ *   DELETE /api/history/{eventId}
+ *   GET  /api/admin/aggregates  (admin only) -> {byUser?, byTopic?, byProvider?} counts
+ *   GET  /api/preferences / POST /api/preferences / DELETE /api/preferences/{domain}
  */
 'use strict';
 
@@ -19,7 +23,15 @@ const badgeClass = b => {
   return '';
 };
 
+class ApiError extends Error {
+  constructor(msg, status) { super(msg); this.status = status; }
+}
+
 let lastSearch = null; // last successful search payload
+let currentIdentity = null;
+let allModels = [];
+let top10Ids = new Set();
+let historyCache = [];
 
 async function api(path, opts) {
   const res = await fetch(path, Object.assign({ headers: { 'Accept': 'application/json' } }, opts));
@@ -28,9 +40,21 @@ async function api(path, opts) {
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
   if (!res.ok) {
     const msg = data && (data.error || data.message) ? (data.error || data.message) : 'HTTP ' + res.status;
-    throw new Error(msg);
+    throw new ApiError(msg, res.status);
   }
   return data;
+}
+
+function friendlyError(e) {
+  if (e instanceof ApiError || (e && e.status)) {
+    const status = e.status;
+    if (status === 403) return 'Access denied (403): you do not have permission to do that.';
+    if (status === 429) return 'Rate limited (429): too many requests — please wait and retry.';
+    if (status === 404) return 'Not found (404): the requested resource does not exist.';
+    if (status === 401) return 'Unauthorized (401): authentication required.';
+  }
+  const raw = e && e.message ? e.message : 'Unknown error';
+  return raw.replace(/^HTTP\s*/, '');
 }
 
 function setMode(mode) {
@@ -50,19 +74,24 @@ function setMode(mode) {
   return isDemo;
 }
 
+function showError(msg) { $('error').textContent = msg || ''; }
+
 async function loadIdentity() {
   try {
     const id = await api('/api/identity');
+    currentIdentity = id;
     const role = id.role || 'member';
+    const name = id.display_name || id.displayName || id.email || '—';
     $('identity').className = 'identity-banner';
     $('identity').innerHTML =
       '<span class="role">' + esc(role) + '</span>' +
-      '<span>' + esc(id.email || id.userId || '—') + '</span>' +
+      '<span>' + esc(name) + '</span>' +
       '<span class="badge">' + esc(id.userId || '') + '</span>';
     return id;
   } catch (e) {
+    currentIdentity = null;
     $('identity').className = 'identity-banner empty';
-    $('identity').textContent = 'Identity unavailable (' + e.message + ')';
+    $('identity').textContent = 'Identity unavailable (' + friendlyError(e) + ')';
     return null;
   }
 }
@@ -78,23 +107,67 @@ async function loadHealth() {
   }
 }
 
+function modelOptionLabel(m, isTop10) {
+  const label = (m.label || m.id || '') + (m.provider ? ' — ' + m.provider : '');
+  const price = m.costInput || m.costOutput ? ' · in ' + fmtUsdPer1M(m.costInput) + '/1M · out ' + fmtUsdPer1M(m.costOutput) + '/1M' : '';
+  const badges = (m.badges || []).map(b => ' ' + b).join(' ').trim();
+  const topFlag = isTop10 ? ' ★ top 10' : '';
+  const mid = [badges, topFlag].filter(Boolean).join(' · ');
+  return label + (mid ? ' — ' + mid : '') + price;
+}
+
 async function loadModels() {
   const sel = $('modelPicker');
   try {
     const data = await api('/api/models');
-    const top = (data && data.top10) || [];
-    if (!top.length) { sel.innerHTML = '<option value="">(no models available)</option>'; return; }
-    sel.innerHTML = top.map(m => {
-      const label = esc(m.label || m.id) + (m.provider ? ' — ' + esc(m.provider) : '');
-      const price = m.costInput || m.costOutput ? ' · in ' + fmtUsdPer1M(m.costInput) + '/1M in, out ' + fmtUsdPer1M(m.costOutput) + '/1M' : '';
-      const badges = (m.badges || []).map(b => ' ' + b).join(' ');
-      return '<option value="' + esc(m.id) + '"' + (m.available === false ? ' disabled' : '') + '>' +
-        label + (m.available === false ? ' (retired)' : '') + ' — ' + (badges || '—') + price + '</option>';
-    }).join('');
-    return top;
+    const all = (data && Array.isArray(data.all) && data.all.length) ? data.all
+      : (data && Array.isArray(data.top10)) ? data.top10 : [];
+    const top = (data && Array.isArray(data.top10)) ? data.top10 : [];
+    top10Ids = new Set(top.map(m => m.id || m.Id));
+    allModels = all;
+    sel.innerHTML = '';
+    if (!all.length) {
+      sel.innerHTML = '<option value="">(no models available)</option>';
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const m of all) {
+      const id = m.id || m.Id || '';
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = modelOptionLabel(m, top10Ids.has(id)) + (m.available === false ? ' (retired)' : '');
+      opt.disabled = m.available === false;
+      opt.dataset.modelId = id;
+      opt.dataset.label = (m.label || m.id || '').toLowerCase();
+      opt.dataset.provider = (m.provider || '').toLowerCase();
+      opt.dataset.badges = ((m.badges || []).join(' ')).toLowerCase();
+      frag.appendChild(opt);
+    }
+    sel.appendChild(frag);
+    applyModelFilter();
+    return all;
   } catch (e) {
-    sel.innerHTML = '<option value="">(models unavailable: ' + esc(e.message) + ')</option>';
+    sel.innerHTML = '<option value="">(models unavailable: ' + esc(friendlyError(e)) + ')</option>';
     return [];
+  }
+}
+
+function applyModelFilter() {
+  const sel = $('modelPicker');
+  const q = ($('modelFilter').value || '').trim().toLowerCase();
+  let visible = 0;
+  for (const opt of sel.options) {
+    if (!opt.value) { opt.hidden = true; continue; }
+    const hay = (opt.dataset.label || '') + ' ' + (opt.dataset.provider || '') + ' ' + (opt.dataset.badges || '') + ' ' + (opt.value || '').toLowerCase();
+    const show = !q || hay.includes(q);
+    opt.hidden = !show;
+    if (show) visible++;
+  }
+  // Keep selection valid: if current option is hidden, clear it
+  if (sel.selectedIndex >= 0 && sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].hidden) {
+    sel.value = '';
+  }
+  if (!visible && q) { /* no matches — leave empty selection; note in filter placeholder */
   }
 }
 
@@ -109,21 +182,22 @@ function currentProviderIds() {
 async function search(opts) {
   opts = opts || {};
   const q = opts.query !== undefined ? opts.query : $('q').value.trim();
-  if (!q) { $('error').textContent = 'Enter a query.'; return; }
-  $('error').textContent = '';
+  if (!q) { showError('Enter a query.'); return; }
+  showError('');
   $('results').innerHTML = '<div class="empty">Searching…</div>';
   $('status').innerHTML = '';
   const body = { query: q, modelId: $('modelPicker').value || '', providerIds: currentProviderIds() };
-  if (!body.providerIds.length) { $('error').textContent = 'Select at least one provider.'; return; }
+  if (!body.providerIds.length) { showError('Select at least one provider.'); return; }
   try {
     const data = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     lastSearch = data;
     const isDemo = String(data.mode || '').toLowerCase() === 'demo';
     setMode(data.mode || (isDemo ? 'demo' : 'live'));
     renderSearch(data);
+    await Promise.all([loadHistory(), loadAdmin()]);
   } catch (e) {
     $('results').innerHTML = '';
-    $('error').textContent = 'Search failed: ' + e.message;
+    showError('Search failed: ' + friendlyError(e));
   }
 }
 
@@ -165,13 +239,13 @@ function renderSearch(data) {
   document.querySelectorAll('.actions button').forEach(btn => {
     btn.addEventListener('click', async () => {
       const domain = btn.closest('.result').dataset.domain;
-      if (!domain) { $('error').textContent = 'Result has no domain.'; return; }
+      if (!domain) { showError('Result has no domain.'); return; }
       try {
         await api('/api/preferences', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domain, action: btn.dataset.action, weight: 1 }) });
-        $('error').textContent = '';
+        showError('');
         await loadPrefs();
         await search({ query: data.query });
-      } catch (e) { $('error').textContent = 'Rule failed: ' + e.message; }
+      } catch (e) { showError('Rule failed: ' + friendlyError(e)); }
     });
   });
 
@@ -192,17 +266,15 @@ async function loadPrefs() {
           await api('/api/preferences/' + encodeURIComponent(btn.dataset.remove), { method: 'DELETE' });
           await loadPrefs();
           if (lastSearch && lastSearch.query) await search({ query: lastSearch.query });
-        } catch (e) { $('error').textContent = 'Remove failed: ' + e.message; }
+        } catch (e) { showError('Remove failed: ' + friendlyError(e)); }
       });
     });
-  } catch (e) { $('prefs').className = 'empty'; $('prefs').textContent = 'Preferences unavailable: ' + e.message; }
+  } catch (e) { $('prefs').className = 'empty'; $('prefs').textContent = 'Preferences unavailable: ' + friendlyError(e); }
 }
 
 async function loadHistory() {
   const params = new URLSearchParams();
   const from = $('histFrom').value, to = $('histTo').value, q = $('histQ').value.trim(), topic = $('histTopic').value.trim();
-  const id = await getIdentityUserId();
-  if (id) params.set('userId', id);
   if (from) params.set('from', from);
   if (to) params.set('to', to);
   if (topic) params.set('topic', topic);
@@ -211,12 +283,32 @@ async function loadHistory() {
   try {
     const data = await api('/api/history?' + params.toString());
     const events = (data && data.events) || [];
+    historyCache = events;
     renderHistory(events);
-  } catch (e) { $('history').className = 'empty'; $('history').textContent = 'History unavailable: ' + e.message; }
+  } catch (e) { $('history').className = 'empty'; $('history').textContent = 'History unavailable: ' + friendlyError(e); }
 }
 
 async function getIdentityUserId() {
   try { const id = await api('/api/identity'); return id.userId || ''; } catch (e) { return ''; }
+}
+
+function snapshotBlock(ev) {
+  const results = Array.isArray(ev.results) ? ev.results : [];
+  if (!results.length) {
+    return '<div class="snapshot"><div class="snapshot-empty">No snapshot stored for this event.</div></div>';
+  }
+  const rows = results.map(r => {
+    const title = (r && (r.title || r.url)) || '(untitled)';
+    const url = (r && r.url) || '';
+    const snippet = (r && (r.snippet ?? r.text)) || '';
+    const domain = (r && r.domain) || '';
+    const source = (r && (r.source ?? r.origin)) || '';
+    return '<article class="snap-result"><h3>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a>' : esc(title)) + '</h3>' +
+      '<div class="url">' + esc(url) + (domain ? ' · ' + esc(domain) : '') + (source ? ' · ' + esc(source) : '') + '</div>' +
+      (snippet ? '<p class="snippet">' + esc(snippet) + '</p>' : '') +
+      '</article>';
+  }).join('');
+  return '<div class="snapshot">' + rows + '</div>';
 }
 
 function renderHistory(events) {
@@ -227,6 +319,7 @@ function renderHistory(events) {
     const date = ev.createdAt ? new Date(ev.createdAt).toLocaleString() : '—';
     const topics = (ev.topics || []).map(t => '<span class="badge">' + esc(t) + '</span>').join('');
     const rating = typeof ev.rating === 'number' && ev.rating > 0 ? ev.rating : '';
+    const hasSnapshot = Array.isArray(ev.results) && ev.results.length > 0;
     return '<div class="history-item" data-event-id="' + esc(ev.eventId) + '">' +
       '<div class="h-query">' + esc(ev.query || '(untitled)') + '</div>' +
       '<div class="h-meta"><span>' + esc(date) + '</span><span>' + esc(ev.resultCount ?? 0) + ' results</span><span>model ' + esc(ev.modelId || '—') + '</span>' + (ev.clickedUrl ? '<span>clicked ' + esc(ev.clickedUrl) + '</span>' : '') + '</div>' +
@@ -238,8 +331,12 @@ function renderHistory(events) {
         '</select>' +
         '<button class="save-note">Save</button>' +
       '</div>' +
-      '<div class="h-actions"><button class="replay" data-event-id="' + esc(ev.eventId) + '">Replay</button>' +
-        '<button class="view" data-event-id="' + esc(ev.eventId) + '">View results</button></div>' +
+      '<div class="h-actions">' +
+        '<button class="view" data-event-id="' + esc(ev.eventId) + '">View results</button>' +
+        '<button class="replay" data-event-id="' + esc(ev.eventId) + '">Replay</button>' +
+        '<button class="delete" data-event-id="' + esc(ev.eventId) + '">Delete</button>' +
+      '</div>' +
+      '<div class="snapshot-slot" data-event-id="' + esc(ev.eventId) + '" hidden></div>' +
       '</div>';
   }).join('');
 
@@ -254,13 +351,12 @@ function renderHistory(events) {
         btn.textContent = 'Saved ✓';
         setTimeout(() => { btn.textContent = 'Save'; }, 1500);
         await loadHistory();
-      } catch (e) { $('error').textContent = 'Save failed: ' + e.message; }
+      } catch (e) { showError('Save failed: ' + friendlyError(e)); }
     });
   });
   document.querySelectorAll('.history-item .replay').forEach(btn => {
     btn.addEventListener('click', async () => {
       const item = btn.closest('.history-item');
-      const eventId = item.dataset.eventId;
       const q = item.querySelector('.h-query').textContent;
       $('q').value = q;
       await search({ query: q });
@@ -270,12 +366,68 @@ function renderHistory(events) {
   document.querySelectorAll('.history-item .view').forEach(btn => {
     btn.addEventListener('click', () => {
       const item = btn.closest('.history-item');
-      const q = item.querySelector('.h-query').textContent;
-      $('q').value = q;
-      search({ query: q });
-      $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const eventId = item.dataset.eventId;
+      const slot = item.querySelector('.snapshot-slot');
+      const ev = historyCache.find(e => String(e.eventId) === String(eventId));
+      if (!ev) { slot.hidden = false; slot.innerHTML = '<div class="snapshot-empty">Snapshot unavailable.</div>'; return; }
+      if (slot.hidden) {
+        slot.innerHTML = snapshotBlock(ev);
+        slot.hidden = false;
+        btn.textContent = 'Hide results';
+      } else {
+        slot.hidden = true;
+        slot.innerHTML = '';
+        btn.textContent = 'View results';
+      }
     });
   });
+  document.querySelectorAll('.history-item .delete').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const item = btn.closest('.history-item');
+      const eventId = item.dataset.eventId;
+      const q = item.querySelector('.h-query').textContent;
+      if (!window.confirm('Delete this history event? "' + q + '"')) return;
+      try {
+        await api('/api/history/' + encodeURIComponent(eventId), { method: 'DELETE' });
+        await loadHistory();
+      } catch (e) { showError('Delete failed: ' + friendlyError(e)); }
+    });
+  });
+}
+
+function renderAggregates(data) {
+  const el = $('adminBody');
+  const groups = [
+    ['By user', data && (data.byUser || data.by_user || data.users)],
+    ['By topic', data && (data.byTopic || data.by_topic || data.topics)],
+    ['By provider', data && (data.byProvider || data.by_provider || data.providers)],
+  ];
+  const sections = groups.map(([title, arr]) => {
+    if (!Array.isArray(arr) || !arr.length) return '';
+    const rows = arr.map(r => {
+      const key = (r && (r.key ?? r.name ?? r.userId ?? r.topic ?? r.provider ?? r.label)) ?? '—';
+      const count = (r && (r.count ?? r.total ?? r.events ?? 0)) ?? 0;
+      return '<div class="agg-row"><span class="agg-key">' + esc(key) + '</span><span class="agg-count">' + esc(count) + '</span></div>';
+    }).join('');
+    return '<h3 class="agg-title">' + esc(title) + '</h3>' + rows;
+  }).filter(Boolean).join('');
+  if (!sections) { el.className = 'empty'; el.textContent = 'No aggregates reported.'; return; }
+  el.className = '';
+  el.innerHTML = '<div class="admin-grid">' + sections + '</div>';
+}
+
+async function loadAdmin() {
+  const panel = $('adminPanel');
+  const role = (currentIdentity && currentIdentity.role) || '';
+  if (String(role).toLowerCase() !== 'admin') { panel.hidden = true; return; }
+  panel.hidden = false;
+  try {
+    const data = await api('/api/admin/aggregates');
+    renderAggregates(data);
+  } catch (e) {
+    $('adminBody').className = 'empty';
+    $('adminBody').textContent = 'Aggregates unavailable: ' + friendlyError(e);
+  }
 }
 
 function init() {
@@ -286,15 +438,15 @@ function init() {
   $('refreshPrefs').addEventListener('click', loadPrefs);
   $('refreshHistory').addEventListener('click', loadHistory);
   $('historyFilters').addEventListener('submit', e => { e.preventDefault(); loadHistory(); });
-  $('history').addEventListener('click', e => {
-    // event pips are clickable too: any click on the query text replays
-  });
+  $('refreshAdmin').addEventListener('click', loadAdmin);
+  $('modelFilter').addEventListener('input', applyModelFilter);
 
   (async () => {
     await Promise.all([loadIdentity(), loadHealth()]);
     await loadModels();
     await loadPrefs();
     await loadHistory();
+    await loadAdmin();
     if (initialQ) search({ query: initialQ });
   })();
 }

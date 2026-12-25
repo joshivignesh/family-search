@@ -37,19 +37,29 @@
       "display_name": "Example Admin"
     },
     {
-      "email": "member@family.example",
-      "role": "member",
-      "display_name": "Example Member"
+      "email": "demo@family.local",
+      "role": "admin",
+      "display_name": "Demo User"
     },
     {
       "email": "child@family.example",
       "role": "child",
       "display_name": "Example Child"
+    },
+    {
+      "email": "member@family.example",
+      "role": "member",
+      "display_name": "Example Member"
     }
   ],
   "providers": {
-    "allowed": ["serper", "perplexity"],
-    "child_allowed": ["serper"]
+    "allowed": [
+      "serper",
+      "perplexity"
+    ],
+    "child_allowed": [
+      "serper"
+    ]
   },
   "models": {
     "catalog_source": "models.dev + Ollama tags + retirement list",
@@ -61,7 +71,10 @@
     "family_vault_sharing_default": false,
     "family_vault_sharing_requires_explicit_opt_in": true,
     "family_vault_sharing_revocable": true,
-    "family_vault_sharing_allowed_roles": ["admin", "member"],
+    "family_vault_sharing_allowed_roles": [
+      "admin",
+      "member"
+    ],
     "admin_view": "aggregate_counts_only_never_private_contents"
   },
   "retention": {

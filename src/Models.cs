@@ -60,6 +60,7 @@ public sealed class HistoryEvent
     public string ModelId { get; set; } = "";
     public string Notes { get; set; } = "";
     public int Rating { get; set; }
+    public List<SearchHit> Results { get; set; } = new();
 }
 
 public sealed class Identity
@@ -67,6 +68,7 @@ public sealed class Identity
     public string UserId { get; set; } = "";
     public string Email { get; set; } = "";
     public string Role { get; set; } = "member";
+    public string DisplayName { get; set; } = "";
 }
 
 public sealed class ModelEntry
@@ -87,6 +89,7 @@ public sealed class ModelEntry
 public sealed class CatalogResponse
 {
     public List<ModelEntry> Top10 { get; set; } = new();
+    public List<ModelEntry> All { get; set; } = new();
     public string UpdatedAt { get; set; } = "";
     public string Source { get; set; } = "";
 }

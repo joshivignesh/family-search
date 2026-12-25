@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using FamilySearch;
 using Microsoft.AspNetCore.Mvc;
@@ -12,12 +13,17 @@ var perplexityKey = Environment.GetEnvironmentVariable("PERPLEXITY_API_KEY");
 var perplexitySearchType = Environment.GetEnvironmentVariable("PERPLEXITY_SEARCH_TYPE") ?? "fast";
 var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
 var ageMirrorUrl = Environment.GetEnvironmentVariable("AGE_MIRROR_URL");
+var appBaseUrl = Environment.GetEnvironmentVariable("APP_BASE_URL");
 var dataDir = Path.Combine(builder.Environment.ContentRootPath, ".data");
 Directory.CreateDirectory(dataDir);
 var mode = (string.IsNullOrWhiteSpace(serperKey) && string.IsNullOrWhiteSpace(perplexityKey)) ? "demo" : "live";
 var adminEmails = (Environment.GetEnvironmentVariable("ADMIN_EMAILS") ?? "")
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .Select(s => s.ToLowerInvariant()).ToArray();
+
+var policyPath = Environment.GetEnvironmentVariable("FAMILY_POLICY_PATH");
+if (string.IsNullOrWhiteSpace(policyPath)) policyPath = Path.Combine(builder.Environment.ContentRootPath, "config", "family-policy.json");
+var policy = FamilyPolicy.Load(policyPath, demoMode: mode == "demo", builder.Environment.ContentRootPath);
 
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<IHistoryStore>(sp =>
@@ -50,19 +56,50 @@ builder.Services.AddSingleton<ISearchProvider>(sp =>
         ? new DemoProvider("demo-perplexity", 1.1, true)
         : new PerplexityProvider(factory.CreateClient("perplexity"), perplexityKey!, perplexitySearchType);
 });
-builder.Services.AddSingleton<AppConfig>(new AppConfig(mode, serperKey, perplexityKey, perplexitySearchType, databaseUrl, ageMirrorUrl, adminEmails, dataDir));
+builder.Services.AddSingleton<AppConfig>(new AppConfig(mode, serperKey, perplexityKey, perplexitySearchType, databaseUrl, ageMirrorUrl, appBaseUrl, adminEmails, dataDir));
+builder.Services.AddSingleton<RateLimiter>();
+builder.Services.AddSingleton<FamilyPolicy>(_ => policy);
+builder.Services.AddSingleton(new PolicyHolder(policy));
 
 var app = builder.Build();
+
+// Security headers on every response (including static files and errors)
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["Referrer-Policy"] = "no-referrer";
+    ctx.Response.Headers["X-Frame-Options"] = "DENY";
+    ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; frame-ancestors 'none'";
+    var proto = ctx.Request.Headers["X-Forwarded-Proto"].FirstOrDefault() ?? ctx.Request.Scheme;
+    if (string.Equals(proto, "https", StringComparison.OrdinalIgnoreCase))
+        ctx.Response.Headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+    await next();
+});
+
+// Fail-closed gate for /api/* (except /api/health) when no policy file exists in live mode
+app.Use(async (ctx, next) =>
+{
+    if (policy.FailClosed
+        && ctx.Request.Path.StartsWithSegments("/api")
+        && !ctx.Request.Path.StartsWithSegments("/api/health"))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+        ctx.Response.ContentType = "application/json";
+        await ctx.Response.WriteAsync("{\"error\":\"forbidden\"}");
+        return;
+    }
+    await next();
+});
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-var effectiveProviders = new[]
-{
-    string.IsNullOrWhiteSpace(serperKey) ? "demo-serper" : "serper",
-    string.IsNullOrWhiteSpace(perplexityKey) ? "demo-perplexity" : "perplexity"
-};
+static Identity? ResolveIdentity(HttpContext ctx, FamilyPolicy? pol, bool demoMode, string[] adminEmails) =>
+    IdentityResolver.Resolve(ctx, pol, demoMode, adminEmails);
 
-app.MapGet("/api/health", async ([FromServices] ModelCatalog catalog, [FromServices] AppConfig cfg) =>
+static int RetentionDays(FamilyPolicy pol, string role) => pol.RetentionDaysFor(role);
+
+app.MapGet("/api/health", async ([FromServices] ModelCatalog catalog, [FromServices] AppConfig cfg, [FromServices] PolicyHolder holder) =>
 {
     CatalogResponse cat;
     try { cat = await catalog.GetTop10Async(forceRefresh: false); }
@@ -71,10 +108,11 @@ app.MapGet("/api/health", async ([FromServices] ModelCatalog catalog, [FromServi
     {
         ok = true,
         mode = cfg.Mode,
-        providers = effectiveProviders,
+        providers = effectiveProviders(cfg),
         catalogUpdatedAt = cat.UpdatedAt,
-        storage = cfg.DatabaseUrl is not null ? "postgres" : "json",
-        ageMirror = cfg.AgeMirrorUrl is not null
+        storage = string.IsNullOrWhiteSpace(cfg.DatabaseUrl) ? "json" : "postgres",
+        ageMirror = !string.IsNullOrWhiteSpace(cfg.AgeMirrorUrl),
+        policy = holder.Policy.FailClosed ? "fail-closed" : (holder.Policy.LoadedFromExample ? "example" : "loaded")
     });
 });
 
@@ -84,7 +122,42 @@ app.MapGet("/api/models", async ([FromServices] ModelCatalog catalog) =>
     return Results.Ok(resp);
 });
 
-app.MapPost("/api/search", async (
+app.MapPost("/api/models/refresh", async ([FromServices] ModelCatalog catalog, CancellationToken ct) =>
+{
+    var resp = await catalog.RefreshAsync(force: true, ct);
+    return Results.Ok(resp);
+});
+
+app.MapGet("/opensearch.xml", (HttpContext ctx, [FromServices] AppConfig cfg) =>
+{
+    var baseUrl = cfg.AppBaseUrl;
+    if (string.IsNullOrWhiteSpace(baseUrl))
+    {
+        var proto = ctx.Request.Headers["X-Forwarded-Proto"].FirstOrDefault() ?? ctx.Request.Scheme;
+        var host = ctx.Request.Headers["X-Forwarded-Host"].FirstOrDefault() ?? ctx.Request.Host.Value;
+        if (string.IsNullOrWhiteSpace(host)) host = "127.0.0.1:5080";
+        if (string.IsNullOrWhiteSpace(proto)) proto = "http";
+        baseUrl = $"{proto.TrimEnd(':')}://{host.TrimEnd('/')}";
+    }
+    else
+    {
+        baseUrl = baseUrl.TrimEnd('/');
+    }
+    var shortName = "family-search";
+    var description = "Family Search — private/family search results";
+    var xml = $@"<?xml version=""1.0"" encoding=""UTF-8""?>
+<OpenSearchDescription xmlns=""http://a9.com/-/spec/opensearch/1.1/"">
+  <ShortName>{System.Security.SecurityElement.Escape(shortName)}</ShortName>
+  <Description>{System.Security.SecurityElement.Escape(description)}</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <AllUrl type=""text/html"" template=""{System.Security.SecurityElement.Escape(baseUrl)}/""/>
+  <Url type=""text/html"" method=""get"" template=""{System.Security.SecurityElement.Escape(baseUrl)}/?q={{searchTerms}}""/>
+  <Url type=""application/opensearchdescription+xml"" rel=""self"" template=""{System.Security.SecurityElement.Escape(baseUrl)}/opensearch.xml""/>
+</OpenSearchDescription>";
+    return Results.Text(xml, "application/opensearchdescription+xml", Encoding.UTF8);
+});
+
+app.MapPost("/api/search", async Task<IResult> (
     [FromBody] SearchRequest req,
     [FromServices] IEnumerable<ISearchProvider> providers,
     [FromServices] IPreferencesStore preferences,
@@ -92,26 +165,54 @@ app.MapPost("/api/search", async (
     [FromServices] ModelCatalog catalog,
     [FromServices] AgeMirror ageMirror,
     [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    [FromServices] RateLimiter limiter,
     HttpContext ctx,
     CancellationToken ct) =>
 {
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null)
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    var policy2 = holder.Policy;
+
+    // Input validation
     if (string.IsNullOrWhiteSpace(req?.Query))
         return Results.BadRequest(new { error = "query is required" });
+    if (req.Query.Length > 500)
+        return Results.BadRequest(new { error = "query must be <= 500 chars" });
+    if (req.Note is not null && req.Note.Length > 1000)
+        return Results.BadRequest(new { error = "note must be <= 1000 chars" });
+    if (req.Topics is not null && req.Topics.Count > 50)
+        return Results.BadRequest(new { error = "topics must be <= 50" });
 
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
+    // Per-user rate limit: 30 searches / minute
+    var rl = limiter.Allow(identity.UserId);
+    if (!rl.Allowed)
+    {
+        ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
+        return Results.StatusCode(429);
+    }
+
+    // Child role restriction: reject disallowed providers with 400
+    if (identity.Role == "child" && policy2.ChildAllowedProviders.Count > 0)
+    {
+        var requested = req.ProviderIds is { Count: > 0 } ? req.ProviderIds : new List<string> { "serper", "perplexity" };
+        var disallowed = requested
+            .Select(p => BareProviderId(p))
+            .Where(id => !policy2.ChildAllowedProviders.Contains(id, StringComparer.OrdinalIgnoreCase))
+            .Distinct().ToList();
+        if (disallowed.Count > 0)
+            return Results.BadRequest(new { error = $"provider(s) not allowed for child role: {string.Join(", ", disallowed)}" });
+    }
+
     // UI aliases: serper, perplexity-fast, perplexity-standard -> registered providers + Perplexity search_type.
-    var requested = req.ProviderIds is { Count: > 0 } ? req.ProviderIds : new List<string> { "serper", "perplexity" };
+    var requested2 = req.ProviderIds is { Count: > 0 } ? req.ProviderIds : new List<string> { "serper", "perplexity" };
     var selections = new List<(ISearchProvider Provider, string? SearchType)>();
-    foreach (var rawId in requested.Distinct(StringComparer.OrdinalIgnoreCase))
+    foreach (var rawId in requested2.Distinct(StringComparer.OrdinalIgnoreCase))
     {
         var id = rawId.ToLowerInvariant();
-        var canonical = id switch
-        {
-            "perplexity-fast" or "perplexity-standard" or "perplexity" =>
-                string.IsNullOrWhiteSpace(perplexityKey) ? "demo-perplexity" : "perplexity",
-            "serper" => string.IsNullOrWhiteSpace(serperKey) ? "demo-serper" : "serper",
-            _ => id
-        };
+        var canonical = CanonicalProviderId(rawId, cfg);
         var provider = providers.FirstOrDefault(p => p.Name.Equals(canonical, StringComparison.OrdinalIgnoreCase));
         if (provider is null) continue;
         string? searchType = id switch
@@ -127,6 +228,9 @@ app.MapPost("/api/search", async (
     if (selections.Count == 0)
         return Results.BadRequest(new { error = "no providers matched providerIds" });
 
+    // Retention sweep before AddAsync
+    await history.PurgeAsync(identity.UserId, identity.Email, identity.Role, RetentionDays(policy2, identity.Role), ct);
+
     var overall = Stopwatch.StartNew();
     var calls = selections.Select(async sel =>
     {
@@ -139,7 +243,8 @@ app.MapPost("/api/search", async (
         }
         catch (Exception ex)
         {
-            return (Name: provider.Name, Weight: provider.Weight, Hits: new List<SearchHit>(), Ms: sw.ElapsedMilliseconds, Error: ex.Message);
+            Console.Error.WriteLine($"provider {provider.Name} error: {ex}");
+            return (Name: provider.Name, Weight: provider.Weight, Hits: new List<SearchHit>(), Ms: sw.ElapsedMilliseconds, Error: "provider unavailable");
         }
     });
     var responses = await Task.WhenAll(calls);
@@ -147,7 +252,7 @@ app.MapPost("/api/search", async (
     var rules = await preferences.GetAllAsync(identity.UserId, identity.Email, identity.Role, ct);
     var results = Ranker.Merge(req.Query, responses.Select(r => (r.Name, r.Weight, r.Hits)), rules);
 
-    var topics = DeriveTopics(req.Query);
+    var topics = req.Topics is { Count: > 0 } ? req.Topics : DeriveTopics(req.Query);
     var eventId = Guid.NewGuid().ToString();
     var ev = new HistoryEvent
     {
@@ -159,8 +264,9 @@ app.MapPost("/api/search", async (
         ResultCount = results.Count,
         Providers = responses.Select(r => r.Name).ToList(),
         ModelId = req.ModelId ?? "",
-        Notes = "",
-        Rating = 0
+        Notes = req.Note ?? "",
+        Rating = 0,
+        Results = results.Take(10).ToList()
     };
     await history.AddAsync(ev, identity.Email, identity.Role, ct);
 
@@ -179,7 +285,7 @@ app.MapPost("/api/search", async (
     return Results.Ok(response);
 });
 
-app.MapGet("/api/history", async (
+app.MapGet("/api/history", async Task<IResult> (
     [FromQuery] string? userId,   // ignored on purpose: always caller-scoped
     [FromQuery] string? from,
     [FromQuery] string? to,
@@ -188,29 +294,59 @@ app.MapGet("/api/history", async (
     [FromQuery] int? limit,
     [FromServices] IHistoryStore history,
     [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    await history.PurgeAsync(identity.UserId, identity.Email, identity.Role, RetentionDays(holder.Policy, identity.Role), ct);
     DateTimeOffset? fromDt = TryParseDate(from);
     DateTimeOffset? toDt = TryParseDate(to);
     var events = await history.ListAsync(identity.UserId, identity.Email, identity.Role, fromDt, toDt, topic, q, limit ?? 50, ct);
     return Results.Ok(new { events, userId = identity.UserId });
 });
 
-app.MapPatch("/api/history/{eventId}", async (
+app.MapDelete("/api/history/{eventId}", async Task<IResult> (
+    string eventId,
+    [FromServices] IHistoryStore history,
+    [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    HttpContext ctx,
+    CancellationToken ct) =>
+{
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!Guid.TryParse(eventId, out _)) return Results.NotFound(new { error = "event not found" });
+    var isAdmin = identity.Role == "admin";
+    var deleted = await history.DeleteAsync(identity.UserId, identity.Email, identity.Role, eventId, isAdmin, ct);
+    if (!deleted) return Results.NotFound(new { error = "event not found" });
+    return Results.Ok(new { deleted = eventId });
+});
+
+app.MapPatch("/api/history/{eventId}", async Task<IResult> (
     string eventId,
     [FromBody] HistoryPatch body,
     [FromServices] IHistoryStore history,
     [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!Guid.TryParse(eventId, out _))
+        return Results.BadRequest(new { error = "eventId must be a valid GUID" });
+    if (body?.Rating is int r && (r < 0 || r > 5))
+        return Results.BadRequest(new { error = "rating must be 0..5" });
+    if (body?.Note is not null && body.Note.Length > 1000)
+        return Results.BadRequest(new { error = "note must be <= 1000 chars" });
+    if (body?.Topics is not null && body.Topics.Count > 50)
+        return Results.BadRequest(new { error = "topics must be <= 50" });
     try
     {
         var ev = await history.PatchAsync(identity.UserId, identity.Email, identity.Role, eventId,
-            body.ClickedUrl, body.Note, body.Rating, body.Topics, ct);
+            body?.ClickedUrl, body?.Note, body?.Rating, body?.Topics, ct);
         if (ev is null) return Results.NotFound(new { error = "event not found" });
         return Results.Ok(ev);
     }
@@ -220,25 +356,48 @@ app.MapPatch("/api/history/{eventId}", async (
     }
 });
 
-app.MapGet("/api/preferences", async (
-    [FromServices] IPreferencesStore preferences,
+app.MapGet("/api/admin/aggregates", async Task<IResult> (
+    [FromServices] IHistoryStore history,
     [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (identity.Role != "admin") return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    var events = await history.ListAllAsync(identity.UserId, identity.Email, identity.Role, ct);
+    var byUser = events.GroupBy(e => e.UserId).Select(g => new { userId = g.Key, count = g.Count() }).OrderByDescending(x => x.count).ToList();
+    var byTopic = events.SelectMany(e => e.Topics.Distinct()).GroupBy(t => t).Select(g => new { topic = g.Key, count = g.Count() }).OrderByDescending(x => x.count).Take(50).ToList();
+    var byProvider = events.SelectMany(e => e.Providers.Distinct()).GroupBy(p => p).Select(g => new { provider = g.Key, count = g.Count() }).OrderByDescending(x => x.count).ToList();
+    var retentionDays = RetentionDays(holder.Policy, "admin");
+    return Results.Ok(new { byUser, byTopic, byProvider, retentionDays });
+});
+
+app.MapGet("/api/preferences", async Task<IResult> (
+    [FromServices] IPreferencesStore preferences,
+    [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    HttpContext ctx,
+    CancellationToken ct) =>
+{
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     var rules = await preferences.GetAllAsync(identity.UserId, identity.Email, identity.Role, ct);
     return Results.Ok(new { userId = identity.UserId, rules });
 });
 
-app.MapPost("/api/preferences", async (
+app.MapPost("/api/preferences", async Task<IResult> (
     [FromBody] PrefRule rule,
     [FromServices] IPreferencesStore preferences,
     [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     try
     {
         var saved = await preferences.UpsertAsync(identity.UserId, identity.Email, identity.Role, rule, ct);
@@ -250,54 +409,133 @@ app.MapPost("/api/preferences", async (
     }
 });
 
-app.MapDelete("/api/preferences/{domain}", async (
+app.MapDelete("/api/preferences/{domain}", async Task<IResult> (
     string domain,
     [FromServices] IPreferencesStore preferences,
     [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     var removed = await preferences.RemoveAsync(identity.UserId, identity.Email, identity.Role, domain, ct);
     return removed ? Results.Ok(new { removed = domain }) : Results.NotFound(new { error = "no rule for that domain" });
 });
 
-app.MapDelete("/api/preferences", async (
+app.MapDelete("/api/preferences", async Task<IResult> (
     [FromBody] DeleteDomain body,
     [FromServices] IPreferencesStore preferences,
     [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
-    var removed = await preferences.RemoveAsync(identity.UserId, identity.Email, identity.Role, body.Domain ?? "", ct);
-    return removed ? Results.Ok(new { removed = body.Domain }) : Results.NotFound(new { error = "no rule for that domain" });
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    var removed = await preferences.RemoveAsync(identity.UserId, identity.Email, identity.Role, body?.Domain ?? "", ct);
+    return removed ? Results.Ok(new { removed = body?.Domain }) : Results.NotFound(new { error = "no rule for that domain" });
 });
 
-app.MapGet("/api/identity", ([FromServices] AppConfig cfg, HttpContext ctx) =>
+app.MapGet("/api/identity", IResult ([FromServices] AppConfig cfg, [FromServices] PolicyHolder holder, HttpContext ctx) =>
 {
-    var identity = IdentityResolver.Resolve(ctx, cfg.AdminEmails);
-    return Results.Ok(new { userId = identity.UserId, email = identity.Email, role = identity.Role });
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    return Results.Ok(new { userId = identity.UserId, email = identity.Email, role = identity.Role, displayName = identity.DisplayName });
 });
+
+// Startup retention sweep (best-effort): purge expired events for allowlisted users
+foreach (var entry in policy.EmailAllowlist)
+{
+    var uid = IdentityResolver.HashUserId(entry.Email);
+    var days = policy.RetentionDaysFor(entry.Role);
+    try
+    {
+        var store = app.Services.GetRequiredService<IHistoryStore>();
+        await store.PurgeAsync(uid, entry.Email, entry.Role, days, CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"startup retention sweep skipped for {entry.Email}: {ex.Message}");
+    }
+}
 
 Console.WriteLine($"family-search :: mode={mode} :: dataDir={dataDir} :: http://localhost:5080");
 app.Run();
 
 // --- helpers ---
-static DateTimeOffset? TryParseDate(string? s)
-{
-    if (string.IsNullOrWhiteSpace(s)) return null;
-    return DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt) ? dt : null;
-}
-
 static List<string> DeriveTopics(string query)
 {
     return System.Text.RegularExpressions.Regex.Matches(query.ToLowerInvariant(), @"[a-z0-9]{3,}")
         .Select(m => m.Value).Distinct().Take(5).ToList();
 }
 
-record SearchRequest(string? Query, string? ModelId, List<string>? ProviderIds);
+static DateTimeOffset? TryParseDate(string? s)
+{
+    if (string.IsNullOrWhiteSpace(s)) return null;
+    return DateTimeOffset.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var dt) ? dt : null;
+}
+
+static string BareProviderId(string rawId)
+{
+    var id = rawId.ToLowerInvariant();
+    return id switch
+    {
+        "serper" => "serper",
+        "perplexity-fast" or "perplexity-standard" or "perplexity" => "perplexity",
+        _ => id
+    };
+}
+
+static string CanonicalProviderId(string rawId, AppConfig cfg)
+{
+    var id = rawId.ToLowerInvariant();
+    return id switch
+    {
+        "perplexity-fast" or "perplexity-standard" or "perplexity" => cfg.PerplexityKey is null ? "demo-perplexity" : "perplexity",
+        "serper" => cfg.SerperKey is null ? "demo-serper" : "serper",
+        _ => id
+    };
+}
+
+static string[] effectiveProviders(AppConfig cfg) => new[]
+{
+    string.IsNullOrWhiteSpace(cfg.SerperKey) ? "demo-serper" : "serper",
+    string.IsNullOrWhiteSpace(cfg.PerplexityKey) ? "demo-perplexity" : "perplexity"
+};
+
+record SearchRequest(string? Query, string? ModelId, List<string>? ProviderIds, string? Note, List<string>? Topics);
 record HistoryPatch(string? ClickedUrl, string? Note, int? Rating, List<string>? Topics);
 record DeleteDomain(string? Domain);
+sealed record AppConfig(string Mode, string? SerperKey, string? PerplexityKey, string PerplexitySearchType, string? DatabaseUrl, string? AgeMirrorUrl, string? AppBaseUrl, string[] AdminEmails, string DataDir);
+sealed class PolicyHolder
+{
+    public PolicyHolder(FamilyPolicy policy) => Policy = policy;
+    public FamilyPolicy Policy { get; }
+}
 
-sealed record AppConfig(string Mode, string? SerperKey, string? PerplexityKey, string PerplexitySearchType, string? DatabaseUrl, string? AgeMirrorUrl, string[] AdminEmails, string DataDir);
+// Per-user sliding-window rate limiter (30 searches/min)
+public sealed class RateLimiter
+{
+    private readonly Dictionary<string, Queue<DateTimeOffset>> _hits = new();
+    private readonly object _lock = new();
+    public int Limit { get; init; } = 30;
+    public TimeSpan Window { get; init; } = TimeSpan.FromMinutes(1);
+
+    public (bool Allowed, int RetryAfterSeconds) Allow(string userId)
+    {
+        var now = DateTimeOffset.UtcNow;
+        lock (_lock)
+        {
+            if (!_hits.TryGetValue(userId, out var q)) { q = new Queue<DateTimeOffset>(); _hits[userId] = q; }
+            while (q.Count > 0 && now - q.Peek() > Window) q.Dequeue();
+            if (q.Count >= Limit)
+            {
+                var retryAfter = (int)Math.Ceiling((Window - (now - q.Peek())).TotalSeconds);
+                return (false, Math.Max(1, retryAfter));
+            }
+            q.Enqueue(now);
+            return (true, 0);
+        }
+    }
+}

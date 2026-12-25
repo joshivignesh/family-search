@@ -8,13 +8,18 @@ RUN dotnet restore src/FamilySearch.csproj && \
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system app && useradd --system --gid app --home-dir /app app
 WORKDIR /app
 
 ENV ASPNETCORE_URLS=http://+:5080 \
     DOTNET_RUNNING_IN_CONTAINER=true
 
 COPY --from=build /app/publish ./
+
+# Non-root runtime user; /app/.data must be writable for local caches/history
+RUN mkdir -p /app/.data && chown -R app:app /app/.data && chmod 755 /app/.data
+USER app
 
 EXPOSE 5080
 

@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": "5_improvement_loop_verified",
+  "phase": "6_curated_top10_verified",
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -91,6 +91,16 @@
         "5_live_credentials_and_minipc_install"
       ],
       "quality_score": 0.92
+    },
+    {
+      "run_id": "phase6_curated_top10_models_v1",
+      "phase_name": "6_model_curation_correction",
+      "key_findings": [
+        "Corrected full-catalog interpretation to curated top 10 only (4 free recent + 6 cheap efficient recent)",
+        "Live catalog result: 10 unique models, max $0.07/1M input, 1-13 days old, all 4 badges",
+        "UI shows 10 options, no filter, no redundant \u2605 top 10 flag"
+      ],
+      "quality_score": 0.94
     }
   ],
   "verified_artifacts": [
@@ -107,6 +117,7 @@
     "artifacts/phase_3/frontend_ui_v1.json",
     "artifacts/phase_4/qa_verification_v1.json",
     "artifacts/phase_5/improvement_loop_v1.json",
+    "artifacts/phase_6/curated_top10_models_v1.json",
     "config/family-policy.example.json",
     "db/schema.sql",
     "db/seed.sql",

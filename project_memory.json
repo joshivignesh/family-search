@@ -56,7 +56,8 @@
     "UI provider aliases perplexity-fast / perplexity-standard map to Perplexity provider with per-request search_type fast / web",
     "Model top 10 always includes and badges the best-value, cheapest, newest and premium archetypes from live models.dev + ollama.com data",
     "models.dev cost.input / cost.output are already USD per 1M tokens; display directly without scaling",
-    "Compose initializes Postgres from db/schema.sql and db/seed.sql via docker-entrypoint-initdb.d and persists app .data via named volume"
+    "Compose initializes Postgres from db/schema.sql and db/seed.sql via docker-entrypoint-initdb.d and persists app .data via named volume",
+    "Model picker shows ONLY a curated top 10: recent (<=90d), 4 free + 6 cheap efficient paid (<= $1/1M input, <= $4/1M output), efficiency = 0.40*recency + 0.35*cheapness + 0.25*capability, deduped by canonical model ID; badges Best value / Cheapest / Newest / Most efficient; no filter, no Premium/expensive entries"
   ],
   "rejected_options": [
     {

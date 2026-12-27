@@ -1,0 +1,37 @@
+{
+  "task_id": "phase6_curated_top10_models_v1",
+  "correction": "User clarified: only top 10 recent models with cheap pricing and high efficiency, including 3-4 free top recent models; removes earlier full-catalog (2000-model) interpretation and Premium/expensive archetype.",
+  "policy": {
+    "source": "models.dev/api.json + ollama.com/api/tags, refreshed daily; offline curated-fallback follows same shape",
+    "window_days": 90,
+    "free_quota": 4,
+    "paid_quota": 6,
+    "cheap_paid_cap_usd_per_1m": {
+      "input": 1.0,
+      "output": 4.0
+    },
+    "efficiency_formula": "0.40 * recency(90d) + 0.35 * (1/(1 + costInput*10)) + 0.25 * capability",
+    "dedupe": "canonical model ID (strip provider prefix and :suffix), keep highest capability then lowest cost",
+    "badges_guaranteed": [
+      "Best value",
+      "Cheapest",
+      "Newest",
+      "Most efficient"
+    ],
+    "removed": [
+      "2000-model all catalog in API/UI",
+      "#modelFilter",
+      "Premium badge and expensive/old models",
+      "\u2605 top 10 redundant flag"
+    ]
+  },
+  "verification": {
+    "build": "dotnet build src/FamilySearch.csproj -c Release -> 0 warnings, 0 errors",
+    "js": "node --check app.js OK",
+    "api": "/api/models top10=10, all=10, unique IDs=10, free=4, paid=6, max input $0.07/1M, release age 1-13 days, all 4 badges present, no Premium",
+    "browser": "10 <option> entries, no #modelFilter, correct badges and $/1M prices, search 5 results, history auto-refresh"
+  },
+  "quality_after": 0.94,
+  "confidence": 0.95,
+  "blockers": []
+}

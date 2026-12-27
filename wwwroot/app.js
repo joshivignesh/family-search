@@ -19,7 +19,7 @@ const badgeClass = b => {
   if (t.includes('best')) return 'badge-best';
   if (t.includes('cheap')) return 'badge-cheap';
   if (t.includes('new')) return 'badge-new';
-  if (t.includes('prem')) return 'badge-prem';
+  if (t.includes('prem') || t.includes('effic')) return 'badge-eff';
   return '';
 };
 
@@ -107,67 +107,40 @@ async function loadHealth() {
   }
 }
 
-function modelOptionLabel(m, isTop10) {
+function modelOptionLabel(m) {
   const label = (m.label || m.id || '') + (m.provider ? ' — ' + m.provider : '');
   const price = m.costInput || m.costOutput ? ' · in ' + fmtUsdPer1M(m.costInput) + '/1M · out ' + fmtUsdPer1M(m.costOutput) + '/1M' : '';
   const badges = (m.badges || []).map(b => ' ' + b).join(' ').trim();
-  const topFlag = isTop10 ? ' ★ top 10' : '';
-  const mid = [badges, topFlag].filter(Boolean).join(' · ');
-  return label + (mid ? ' — ' + mid : '') + price;
+  return label + (badges ? ' — ' + badges : '') + price;
 }
 
 async function loadModels() {
   const sel = $('modelPicker');
   try {
     const data = await api('/api/models');
-    const all = (data && Array.isArray(data.all) && data.all.length) ? data.all
-      : (data && Array.isArray(data.top10)) ? data.top10 : [];
     const top = (data && Array.isArray(data.top10)) ? data.top10 : [];
     top10Ids = new Set(top.map(m => m.id || m.Id));
-    allModels = all;
+    allModels = top;
     sel.innerHTML = '';
-    if (!all.length) {
+    if (!top.length) {
       sel.innerHTML = '<option value="">(no models available)</option>';
       return;
     }
     const frag = document.createDocumentFragment();
-    for (const m of all) {
+    for (const m of top) {
       const id = m.id || m.Id || '';
       const opt = document.createElement('option');
       opt.value = id;
-      opt.textContent = modelOptionLabel(m, top10Ids.has(id)) + (m.available === false ? ' (retired)' : '');
+      opt.textContent = modelOptionLabel(m) + (m.available === false ? ' (retired)' : '');
       opt.disabled = m.available === false;
       opt.dataset.modelId = id;
-      opt.dataset.label = (m.label || m.id || '').toLowerCase();
-      opt.dataset.provider = (m.provider || '').toLowerCase();
-      opt.dataset.badges = ((m.badges || []).join(' ')).toLowerCase();
       frag.appendChild(opt);
     }
     sel.appendChild(frag);
-    applyModelFilter();
-    return all;
+    return top;
   } catch (e) {
     sel.innerHTML = '<option value="">(models unavailable: ' + esc(friendlyError(e)) + ')</option>';
     return [];
-  }
-}
-
-function applyModelFilter() {
-  const sel = $('modelPicker');
-  const q = ($('modelFilter').value || '').trim().toLowerCase();
-  let visible = 0;
-  for (const opt of sel.options) {
-    if (!opt.value) { opt.hidden = true; continue; }
-    const hay = (opt.dataset.label || '') + ' ' + (opt.dataset.provider || '') + ' ' + (opt.dataset.badges || '') + ' ' + (opt.value || '').toLowerCase();
-    const show = !q || hay.includes(q);
-    opt.hidden = !show;
-    if (show) visible++;
-  }
-  // Keep selection valid: if current option is hidden, clear it
-  if (sel.selectedIndex >= 0 && sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].hidden) {
-    sel.value = '';
-  }
-  if (!visible && q) { /* no matches — leave empty selection; note in filter placeholder */
   }
 }
 
@@ -439,7 +412,6 @@ function init() {
   $('refreshHistory').addEventListener('click', loadHistory);
   $('historyFilters').addEventListener('submit', e => { e.preventDefault(); loadHistory(); });
   $('refreshAdmin').addEventListener('click', loadAdmin);
-  $('modelFilter').addEventListener('input', applyModelFilter);
 
   (async () => {
     await Promise.all([loadIdentity(), loadHealth()]);

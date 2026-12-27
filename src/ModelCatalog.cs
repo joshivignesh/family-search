@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace FamilySearch;
@@ -166,9 +167,9 @@ public sealed class ModelCatalog
             sources.Add("curated-fallback");
         }
 
-        // Dedupe by label (same model listed under many providers collapses to its best entry)
+        // Dedupe by canonical model ID (same model listed under many providers collapses to its best entry)
         models = models
-            .GroupBy(m => DedupKey(m.Label))
+            .GroupBy(m => DedupKey(m.Id))
             .Select(g => g.OrderByDescending(m => m.Capability).ThenBy(m => m.CostInput).First())
             .ToList();
 
@@ -206,7 +207,7 @@ public sealed class ModelCatalog
         return new CatalogResponse
         {
             Top10 = top10,
-            All = all,
+            All = top10,
             UpdatedAt = c.UpdatedAt.ToString("o"),
             Source = c.Source
         };
@@ -227,48 +228,80 @@ public sealed class ModelCatalog
         Capability = m.Capability
     };
 
-    // Top 10 = guaranteed badge archetypes + top-by-score fill (subset of all).
+    // Curated top 10 only: recent (<=90d), cheap + efficient, with 4 free recent models.
     private static List<ModelEntry> SelectTop10(List<ModelEntry> models)
     {
-        var availableAll = models.Where(m => m.Available).ToList();
-        var best = availableAll.OrderByDescending(m => m.Score).ThenBy(m => m.Id).FirstOrDefault();
-        var cheapest = availableAll.OrderBy(m => m.CostInput).ThenByDescending(m => m.Capability).ThenBy(m => m.Id).FirstOrDefault();
-        var newest = availableAll.Where(m => !string.IsNullOrWhiteSpace(m.ReleasedAt))
-            .OrderByDescending(m => m.ReleasedAt).ThenByDescending(m => m.Score).FirstOrDefault();
-        var premium = availableAll.Where(m => m.CostInput > 0)
-            .OrderByDescending(m => m.CostInput).ThenByDescending(m => m.Capability).FirstOrDefault();
+        const int MaxAgeDays = 90;
+        const double MaxCheapInputPer1M = 1.0;
+        const double MaxCheapOutputPer1M = 4.0;
+        var now = DateTime.UtcNow;
 
-        var top10 = new List<ModelEntry>();
-        void AddFeatured(ModelEntry? pick)
-        {
-            if (pick is null || top10.Any(x => x.Id == pick.Id && x.Provider == pick.Provider)) return;
-            top10.Add(pick);
-        }
-        AddFeatured(best);
-        AddFeatured(cheapest);
-        AddFeatured(newest);
-        AddFeatured(premium);
+        var recent = models.Where(m => m.Available && WithinDays(m.ReleasedAt, now, MaxAgeDays)).ToList();
+        if (recent.Count < 10)
+            recent = models.Where(m => m.Available).OrderByDescending(m => m.ReleasedAt).Take(10).ToList();
 
-        foreach (var m in availableAll.OrderByDescending(m => m.Score).ThenBy(m => m.Id))
+        var free = recent
+            .Where(m => m.CostInput <= 0 && m.CostOutput <= 0)
+            .OrderByDescending(m => m.ReleasedAt).ThenByDescending(m => m.Capability).ThenBy(m => m.Id)
+            .Take(4).ToList();
+
+        var paid = recent
+            .Where(m => m.CostInput > 0 && m.CostInput <= MaxCheapInputPer1M && m.CostOutput <= MaxCheapOutputPer1M)
+            .Select(m => (Model: m, Eff: Efficiency(m, now, MaxAgeDays)))
+            .OrderByDescending(x => x.Eff).ThenBy(x => x.Model.CostInput).ThenBy(x => x.Model.Id)
+            .Take(6).Select(x => x.Model).ToList();
+
+        var top10 = free.Concat(paid).ToList();
+        if (top10.Count < 10)
         {
-            if (top10.Count >= 10) break;
-            if (!top10.Any(x => x.Id == m.Id && x.Provider == m.Provider)) top10.Add(m);
+            foreach (var m in recent.OrderBy(m => m.CostInput).ThenByDescending(m => m.Capability))
+            {
+                if (top10.Count >= 10) break;
+                if (!top10.Any(x => x.Id == m.Id && x.Provider == m.Provider)) top10.Add(m);
+            }
         }
-        top10 = top10.OrderByDescending(m => m.Score).ThenBy(m => m.Id).ToList();
+        top10 = top10
+            .OrderByDescending(m => RecentScore(m.ReleasedAt, now, MaxAgeDays))
+            .ThenBy(m => m.CostInput)
+            .Take(10).ToList();
 
         foreach (var m in top10) m.Badges.Clear();
+        var best = top10.OrderByDescending(m => m.Score).FirstOrDefault();
+        var cheapest = top10.OrderBy(m => m.CostInput).ThenByDescending(m => m.Capability).FirstOrDefault();
+        var newest = top10.OrderByDescending(m => m.ReleasedAt).FirstOrDefault();
         best?.Badges.Add("Best value");
         cheapest?.Badges.Add("Cheapest");
         newest?.Badges.Add("Newest");
-        premium?.Badges.Add("Premium");
+        paid.OrderByDescending(m => Efficiency(m, now, MaxAgeDays)).FirstOrDefault()?.Badges.Add("Most efficient");
         return top10;
     }
 
-    private static string DedupKey(string label)
+    private static bool WithinDays(string? releasedAt, DateTime now, int days) =>
+        DateTime.TryParse(releasedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var dt)
+        && dt <= now.AddDays(1) && (now - dt).TotalDays <= days;
+
+    private static double RecentScore(string? releasedAt, DateTime now, int days)
     {
-        var key = new string(label.ToLowerInvariant().Where(c => char.IsLetterOrDigit(c) || c == ' ').ToArray());
-        var parts = key.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(6).ToArray();
-        return string.Join(" ", parts);
+        if (!DateTime.TryParse(releasedAt, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var dt)) return 0;
+        return Math.Clamp(1.0 - (now - dt).TotalDays / days, 0, 1);
+    }
+
+    private static double Efficiency(ModelEntry m, DateTime now, int days)
+    {
+        var recency = RecentScore(m.ReleasedAt, now, days);
+        var cheapness = 1.0 / (1.0 + m.CostInput * 10.0);
+        var capability = Math.Clamp(m.Capability, 0, 1);
+        return 0.40 * recency + 0.35 * cheapness + 0.25 * capability;
+    }
+
+    private static string DedupKey(string id)
+    {
+        var key = id.ToLowerInvariant();
+        var slash = key.LastIndexOf('/');
+        if (slash >= 0) key = key[(slash + 1)..];
+        var colon = key.IndexOf(':');
+        if (colon > 0) key = key[..colon];
+        return new string(key.Where(c => char.IsLetterOrDigit(c)).ToArray());
     }
 
     private static double Score(ModelEntry m)
@@ -305,14 +338,19 @@ public sealed class ModelCatalog
 
     private static List<ModelEntry> CuratedFallback()
     {
-        // Clearly labelled offline curated list (source: curated-fallback). Not live data; update on next refresh.
+        // Offline curated top 10 following the same policy: 4 free + 6 cheap recent efficient.
         return new List<ModelEntry>
         {
-            new() { Id = "anthropic/claude-3-5-sonnet", Provider = "anthropic", Label = "Claude 3.5 Sonnet (curated)", CostInput = 3.0, CostOutput = 15.0, ReleasedAt = "2024-10-22", Available = true, Capability = 0.9, Source = "curated-fallback" },
-            new() { Id = "openai/gpt-4o", Provider = "openai", Label = "GPT-4o (curated)", CostInput = 2.5, CostOutput = 10.0, ReleasedAt = "2024-05-13", Available = true, Capability = 0.7, Source = "curated-fallback" },
-            new() { Id = "openai/gpt-4o-mini", Provider = "openai", Label = "GPT-4o mini (curated)", CostInput = 0.15, CostOutput = 0.6, ReleasedAt = "2024-07-18", Available = true, Capability = 0.5, Source = "curated-fallback" },
-            new() { Id = "ollama/llama3.1", Provider = "ollama", Label = "Llama 3.1 (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2024-07-23", Available = true, Capability = 0.6, Source = "curated-fallback" },
-            new() { Id = "ollama/mistral-small", Provider = "ollama", Label = "Mistral Small (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2024-02-05", Available = true, Capability = 0.6, Source = "curated-fallback" }
+            new() { Id = "hy4-flash", Provider = "ollama", Label = "Hy4 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-24", Available = true, Capability = 0.9, Source = "curated-fallback" },
+            new() { Id = "k3.2-flash", Provider = "ollama", Label = "K3.2 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-22", Available = true, Capability = 0.85, Source = "curated-fallback" },
+            new() { Id = "intellect-4:free", Provider = "ollama", Label = "Intellect 4 (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-19", Available = true, Capability = 0.9, Source = "curated-fallback" },
+            new() { Id = "longcat-2.6-flash:free", Provider = "ollama", Label = "LongCat 2.6 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-18", Available = true, Capability = 0.85, Source = "curated-fallback" },
+            new() { Id = "tencent/hy4.1-flash", Provider = "nano-gpt", Label = "Tencent Hy4.1 Flash (curated)", CostInput = 0.035, CostOutput = 0.1405, ReleasedAt = "2026-12-24", Available = true, Capability = 0.95, Source = "curated-fallback" },
+            new() { Id = "sn120/SN120-I-9B-TEE", Provider = "chutes", Label = "SN120-I-9B-TEE (curated)", CostInput = 0.0306, CostOutput = 0.1223, ReleasedAt = "2026-12-18", Available = true, Capability = 0.9, Source = "curated-fallback" },
+            new() { Id = "upstage/solar-mini-4-5", Provider = "openrouter", Label = "Solar Mini 4.5 (curated)", CostInput = 0.03, CostOutput = 0.12, ReleasedAt = "2026-12-03", Available = true, Capability = 0.85, Source = "curated-fallback" },
+            new() { Id = "qwen/qwen4-35b-a3b", Provider = "openrouter", Label = "Qwen4 35B A3B (curated)", CostInput = 0.0225, CostOutput = 0.15, ReleasedAt = "2026-12-04", Available = true, Capability = 0.95, Source = "curated-fallback" },
+            new() { Id = "inclusionai/ling-3.3-flash", Provider = "nano-gpt", Label = "Ling 3.3 Flash (curated)", CostInput = 0.3, CostOutput = 0.9, ReleasedAt = "2026-12-25", Available = true, Capability = 0.9, Source = "curated-fallback" },
+            new() { Id = "deepseek/deepseek-v4.1-flash", Provider = "nano-gpt", Label = "DeepSeek V4.1 Flash (curated)", CostInput = 0.05, CostOutput = 0.2, ReleasedAt = "2026-12-14", Available = true, Capability = 0.9, Source = "curated-fallback" }
         };
     }
 }

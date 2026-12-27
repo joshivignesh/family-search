@@ -121,7 +121,7 @@ public sealed class SerperProvider : ISearchProvider
     {
         _http = http;
         _key = key;
-        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "https://google.serper.dev/search" : endpoint;
+        _endpoint = SearchEndpoint.NormaliseEndpoint(endpoint, "https://google.serper.dev/search");
     }
 
     public Task<List<SearchHit>> SearchAsync(string query, CancellationToken ct) =>
@@ -247,7 +247,7 @@ public sealed class PerplexityProvider : ISearchProvider
         _http = http;
         _key = key;
         _searchType = searchType;
-        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "https://api.perplexity.ai/search" : endpoint;
+        _endpoint = SearchEndpoint.NormaliseEndpoint(endpoint, "https://api.perplexity.ai/search");
     }
 
     public Task<List<SearchHit>> SearchAsync(string query, CancellationToken ct) =>
@@ -290,4 +290,39 @@ public sealed class PerplexityProvider : ISearchProvider
 
     private static string Get(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) ? value.GetString() ?? "" : "";
+}
+
+// Live mode with a missing provider key: fail honestly, never silently substitute fixtures.
+public sealed class UnconfiguredProvider : ISearchProvider
+{
+    public string Name { get; }
+    public double Weight { get; }
+    private readonly string _envName;
+
+    public UnconfiguredProvider(string name, double weight, string envName)
+    {
+        Name = name;
+        Weight = weight;
+        _envName = envName;
+    }
+
+    public Task<List<SearchHit>> SearchAsync(string query, CancellationToken ct) =>
+        throw new InvalidOperationException(_envName + " not configured in .env");
+
+    public Task<List<SearchHit>> SearchAsync(string query, string? searchType, CancellationToken ct) =>
+        SearchAsync(query, ct);
+}
+
+internal static class SearchEndpoint
+{
+    // Accepts either a full endpoint (…/search) or a base URL (https://api.perplexity.ai/v1)
+    // and normalizes it so a custom PERPLEXITY_BASE_URL / SERPER_BASE_URL actually works.
+    public static string NormaliseEndpoint(string? endpoint, string defaultUrl)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint)) return defaultUrl;
+        var value = endpoint.Trim().TrimEnd('/');
+        return value.EndsWith("/search", StringComparison.OrdinalIgnoreCase)
+            ? value
+            : value + "/search";
+    }
 }

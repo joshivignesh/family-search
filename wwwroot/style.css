@@ -131,6 +131,12 @@ button.remove-rule:hover { border-color: var(--danger); color: var(--danger); }
 /* Phase 5 additions */
 .model-note { display: block; margin-top: 6px; font-size: 11px; color: var(--muted-foreground); }
 .model-use-status { display: block; margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--live); background: var(--card); font-size: 11px; color: var(--foreground); }
+.provider-card, .model-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card); }
+.model-toggle { display: inline-flex; margin-bottom: 8px; font-weight: 600; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.preset-chip { padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--foreground); cursor: pointer; font-size: 11px; }
+.preset-chip:hover, .preset-chip:focus-visible { border-color: var(--live); color: var(--live); }
+.key-status { margin-top: 8px; font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .legend { display: block; margin-top: 4px; font-size: 10.5px; color: var(--muted-foreground); opacity: 0.9; }
 .history-item .delete { border-color: var(--border); color: var(--muted-foreground); }
 .history-item .delete:hover { border-color: var(--danger); color: var(--danger); }

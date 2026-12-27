@@ -53,21 +53,31 @@
       </div>
       <p id="modeHelp" class="mode-help" aria-live="polite"></p>
       <div class="controls-row">
-        <label class="select-wrap">
-          <span class="label">Model <span class="hint">(free first, then cheap paid)</span></span>
-          <select id="modelPicker" aria-label="Model">
-            <option value="">Loading top 10 models…</option>
-          </select>
-          <span class="model-note">Top 10 recent models: <strong>4 FREE first, then 6 cheap &amp; efficient</strong> from your OpenRouter &amp; Fireworks subscription catalogs (metadata: models.dev / ollama.com). Selecting a model records it in history; with AI features on, <strong>Synthesize</strong> and <strong>Smart rerank</strong> call that model on your results (requires an OpenRouter/Fireworks key — <span id="keyStatus">checking…</span>). <span id="catalogMeta"></span></span>
-          <span class="legend">FREE = $0 · $/1M = price per million tokens · badges: Best value, Cheapest, Newest, Most efficient, Free</span>
-          <div id="modelUseStatus" class="model-use-status" aria-live="polite"></div>
-        </label>
-        <fieldset class="toggles">
-          <legend class="label">Providers <span class="hint">(when to use)</span></legend>
-          <label><input type="checkbox" id="prov-serper" checked> Google via Serper <span class="hint">· exact terms, broad index, official docs, direct answers</span></label>
-          <label><input type="checkbox" id="prov-perplexity-fast" checked> Perplexity Fast <span class="hint">· $1/1k, query-relevant page text, fresh semantic recall</span></label>
-          <label><input type="checkbox" id="prov-perplexity-standard"> Perplexity Standard <span class="hint">· $5/1k, deeper research; enable for hard questions</span></label>
+        <fieldset class="toggles provider-card">
+          <legend class="label">Search providers <span class="hint">(select independently)</span></legend>
+          <div class="preset-row">
+            <button type="button" class="preset-chip" data-preset="both">Both</button>
+            <button type="button" class="preset-chip" data-preset="perplexity">Perplexity only</button>
+            <button type="button" class="preset-chip" data-preset="serper">Google only</button>
+          </div>
+          <label><input type="checkbox" id="prov-serper" checked> Google via Serper <span class="hint">· broad index, exact terms, direct answers</span></label>
+          <label><input type="checkbox" id="prov-perplexity-fast" checked> Perplexity Fast <span class="hint">· ~$1/1k, query-relevant page text</span></label>
+          <label><input type="checkbox" id="prov-perplexity-standard"> Perplexity Standard <span class="hint">· ~$5/1k, deeper research</span></label>
+          <div id="searchKeyStatus" class="key-status" aria-live="polite"></div>
+          <div class="hint">Perplexity is a <strong>search provider</strong>, not one of the LLM models on the right. Select it independently of any model.</div>
         </fieldset>
+        <div class="model-card">
+          <label class="ai-toggle model-toggle"><input type="checkbox" id="aiEnabled" checked> Enable AI model actions <span class="hint">(Synthesize / Smart rerank)</span></label>
+          <label class="select-wrap">
+            <span class="label">Model <span class="hint">(4 free first, then 6 cheap paid)</span></span>
+            <select id="modelPicker" aria-label="Model">
+              <option value="">Loading top 10 models…</option>
+            </select>
+            <span class="model-note">Top 10 recent models from your OpenRouter &amp; Fireworks subscriptions (metadata: models.dev / ollama.com). Key status: <span id="keyStatus">checking…</span> · <span id="catalogMeta"></span></span>
+            <span class="legend">FREE = $0 · $/1M = price per million tokens · badges: Best value, Cheapest, Newest, Most efficient, Free</span>
+            <div id="modelUseStatus" class="model-use-status" aria-live="polite"></div>
+          </label>
+        </div>
       </div>
       <details class="guide">
         <summary>How to choose a mode, provider &amp; model</summary>
@@ -76,7 +86,7 @@
           <div><strong>Docs / Code</strong> — API errors, framework docs. Boosts learn.microsoft.com, GitHub, Stack Overflow and exact phrases; requires at least 2 query-term matches; 8 sources.</div>
           <div><strong>Recent</strong> — news, releases, "what changed". Applies a 2.4× freshness weight to pages dated within a year.</div>
           <div><strong>Research</strong> — multi-part questions. Enable Perplexity Standard ($5/1k) plus Google; up to 10 sources, then click <em>Synthesize</em> for a cited summary.</div>
-          <div><strong>Models</strong> — FREE models are best for quick cited summaries and opt-in <em>Smart rerank</em> (0–10 relevance scores); cheap paid (from $0.02/1M) when you want stronger reasoning. Ordinary search uses Serper + Perplexity Search APIs (no model call); snippet provenance is labelled <em>Google snippet</em> vs <em>Query-extracted</em>. Use <em>AI features on/off</em> to allow or block all model calls.</div>
+          <div><strong>Providers vs Models</strong> — <em>Perplexity</em> and <em>Google via Serper</em> are independent search providers; toggle either or both (or use the quick presets). The <em>Model</em> picker is for optional LLM actions only: <em>Synthesize</em> (cited summary) and <em>Smart rerank</em> (0–10 scores), which need an OpenRouter or Fireworks key. Ordinary search does not call an LLM.</div>
           <div><strong>Lenses &amp; Bangs</strong> — Lenses temporarily boost official docs, forums or source repos for one search without changing your saved rules. Bangs (<code>!serper</code>, <code>!perplexity</code>, <code>!docs</code>) scope a single query to one provider or mode.</div>
           <div><strong>Domain rules</strong> — Boost / Demote / Pin / Block under any result change ranking for you only; pinned pages override the relevance gate.</div>
         </div>

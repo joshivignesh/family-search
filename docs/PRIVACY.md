@@ -27,7 +27,8 @@ Never collected: precise location, device identifiers beyond authenticated sessi
 - Roles: `admin` (family owner), `member` (adult family member), `child` (minor). `ADMIN_EMAILS` grants admin role in addition to the family policy.
 - Email allowlist: only emails on the allowlist in `config/family-policy.json` (template `family-policy.example.json`) can authenticate in live mode; all others are rejected with `403`. In demo mode the placeholder `demo@family.local` admin and arbitrary `demo+name@...` member identities are accepted.
 - `GET /api/health` is intentionally unauthenticated (container `HEALTHCHECK`); it returns only booleans and catalog metadata, no user data.
-- `GET /api/identity` exposes `userId`, `email`, `displayName`, `role`.
+- Identity response (`GET /api/identity`) exposes `userId`, `email`, `displayName`, `role`.
+- Local loopback access without an auth header resolves to `demo@family.local` (admin) so the app is usable directly at `http://127.0.0.1:5080`; Docker bridge local access requires explicit `ALLOW_LOCAL_ADMIN=true` (default false). Tailscale requests still require `X-Forwarded-Email` and fail closed without it.
 
 ## Segregation
 

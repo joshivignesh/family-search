@@ -115,10 +115,16 @@ async function loadHealth() {
     currentHealth = h;
     setMode(h.mode || 'demo');
     const keys = h.subscriptionKeysConfigured || {};
+    const sKeys = h.searchKeysConfigured || {};
     const or = keys.openrouter ? 'OpenRouter key configured' : 'OpenRouter key not set';
-    const fw = keys['fireworks-ai'] ? 'Fireworks key configured' : 'Fireworks key not set';
+    const fw = (keys['fireworks-ai'] || keys.fireworks) ? 'Fireworks key configured' : 'Fireworks key not set';
     const keyEl = $('keyStatus');
     if (keyEl) keyEl.textContent = or + ' · ' + fw;
+    const skEl = $('searchKeyStatus');
+    if (skEl) skEl.textContent = 'Perplexity: ' + (sKeys.perplexity ? 'key configured' : 'key not set') +
+      ' · Google/Serper: ' + (sKeys.serper ? 'key configured' : 'key not set') +
+      (h.providers ? ' · active: ' + h.providers.join(', ') : '');
+    updateModelUseStatus();
     return h;
   } catch (e) {
     setMode('demo');
@@ -199,11 +205,20 @@ function selectedModel() {
 function updateModelUseStatus() {
   const el = $('modelUseStatus');
   if (!el) return;
-  const id = $('modelPicker').value || '(none)';
-  el.textContent = 'Selected model: ' + id + ' — recorded in your search history. It does NOT change the link list above; ' +
+  const picker = $('modelPicker');
+  if (picker) picker.disabled = !aiEnabled();
+  const m = selectedModel();
+  const id = m ? (m.id || m.Id) : (picker ? picker.value : '') || '(none)';
+  const keys = (currentHealth && currentHealth.subscriptionKeysConfigured) || {};
+  const prov = (m && m.provider) || '';
+  const needed = prov === 'fireworks-ai' ? 'FIREWORKS_API_KEY' : 'OPENROUTER_API_KEY';
+  const ready = prov === 'fireworks-ai'
+    ? (keys['fireworks-ai'] || keys.fireworks)
+    : keys.openrouter;
+  el.textContent = 'Selected model: ' + id + ' — ' +
     (aiEnabled()
-      ? 'click Synthesize or Smart rerank to actually call it (set OPENROUTER_API_KEY / FIREWORKS_API_KEY in .env).'
-      : 'AI features are OFF, so no model call can be made.');
+      ? (ready ? 'ready for ' : 'needs ' + needed + ' for ') + 'Synthesize / Smart rerank; not used to rank the link list.'
+      : 'AI actions OFF; picker disabled; no model call can be made.');
 }
 
 function modelCostHint() {
@@ -700,6 +715,12 @@ function init() {
     });
   }
   $('modelPicker').addEventListener('change', updateModelUseStatus);
+  document.querySelectorAll('.preset-chip').forEach(btn => btn.addEventListener('click', () => {
+    const p = btn.dataset.preset;
+    $('prov-serper').checked = p === 'both' || p === 'serper';
+    $('prov-perplexity-fast').checked = p === 'both' || p === 'perplexity';
+    $('prov-perplexity-standard').checked = false;
+  }));
   document.querySelectorAll('.bang-chip').forEach(btn => btn.addEventListener('click', () => {
     $('q').value = (btn.dataset.bang || '') + $('q').value.trim();
     $('q').focus();

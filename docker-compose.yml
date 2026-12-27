@@ -20,6 +20,7 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:5080}
       FAMILY_POLICY_PATH: ${FAMILY_POLICY_PATH:-config/family-policy.json}
       MODEL_SUBSCRIPTIONS: ${MODEL_SUBSCRIPTIONS:-openrouter,fireworks-ai}
+      ALLOW_LOCAL_ADMIN: ${ALLOW_LOCAL_ADMIN:-false}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       FIREWORKS_API_KEY: ${FIREWORKS_API_KEY:-}
     depends_on:

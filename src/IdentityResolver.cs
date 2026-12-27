@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using FamilySearch;
@@ -17,16 +18,18 @@ public static class IdentityResolver
     /// <summary>
     /// Returns an Identity, or null when the caller must be denied (403).
     /// </summary>
-    public static Identity? Resolve(HttpContext ctx, FamilyPolicy? policy, bool demoMode, string[] adminEmails)
+    public static Identity? Resolve(HttpContext ctx, FamilyPolicy? policy, bool demoMode, string[] adminEmails, bool allowLocalAdmin = false)
     {
         if (policy is null || policy.FailClosed) return null;
 
         var header = ctx.Request.Headers["X-Forwarded-Email"].FirstOrDefault();
+        var remote = ctx.Connection.RemoteIpAddress;
+        var trustedLocal = allowLocalAdmin || (remote is not null && IPAddress.IsLoopback(remote));
         string email;
         if (string.IsNullOrWhiteSpace(header))
         {
-            // Header absent: only allowed in demo mode -> demo@family.local (admin)
-            if (!demoMode) return null;
+            // Header absent: allow the default local admin only on loopback (or explicit ALLOW_LOCAL_ADMIN=true)
+            if (!demoMode && !trustedLocal) return null;
             email = DemoEmail;
         }
         else

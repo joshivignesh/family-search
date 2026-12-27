@@ -62,7 +62,7 @@ public sealed class Summarizer
             model = modelId,
             messages = new[] { new { role = "user", content = prompt } },
             temperature = 0.1,
-            max_tokens = 500
+            max_tokens = 800
         }), Encoding.UTF8, "application/json");
 
         try
@@ -70,14 +70,12 @@ public sealed class Summarizer
             using var resp = await _http.SendAsync(req, ct);
             var body = await resp.Content.ReadAsStringAsync(ct);
             if (!resp.IsSuccessStatusCode)
-                return (Fail($"Model provider returned HTTP {(int)resp.StatusCode}.", "unavailable"), 502);
+                return (Fail(FriendlyHttpError((int)resp.StatusCode), "unavailable"), 502);
 
             using var doc = JsonDocument.Parse(body);
-            var text = doc.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0
-                ? choices[0].GetProperty("message").GetProperty("content").GetString() ?? ""
-                : "";
+            var text = ExtractContent(doc.RootElement);
             if (string.IsNullOrWhiteSpace(text))
-                return (Fail("Model returned an empty answer.", "unavailable"), 502);
+                return (Fail("Model returned an empty answer (reasoning-only or token-capped). Try another model from the top-10 list.", "unavailable"), 502);
 
             return (new SearchSummary
             {
@@ -130,7 +128,7 @@ public sealed class Summarizer
             model = modelId,
             messages = new[] { new { role = "user", content = prompt } },
             temperature = 0,
-            max_tokens = 400
+            max_tokens = 600
         }), Encoding.UTF8, "application/json");
 
         try
@@ -138,11 +136,9 @@ public sealed class Summarizer
             using var resp = await _http.SendAsync(req, ct);
             var body = await resp.Content.ReadAsStringAsync(ct);
             if (!resp.IsSuccessStatusCode)
-                return (hits, "unavailable", $"Model provider returned HTTP {(int)resp.StatusCode}.", provider);
+                return (hits, "unavailable", FriendlyHttpError((int)resp.StatusCode), provider);
             using var doc = JsonDocument.Parse(body);
-            var text = doc.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0
-                ? choices[0].GetProperty("message").GetProperty("content").GetString() ?? ""
-                : "";
+            var text = ExtractContent(doc.RootElement);
             var cleaned = text.Trim();
             if (cleaned.StartsWith("```", StringComparison.Ordinal))
             {
@@ -169,9 +165,33 @@ public sealed class Summarizer
         }
         catch (Exception ex)
         {
-            return (hits, "unavailable", "Rerank failed: " + ex.Message, provider);
+            var friendly = ex is System.Text.Json.JsonException
+                ? "Model did not return valid JSON scores (empty or reasoning-only response). Try another model."
+                : "Rerank failed: " + ex.Message;
+            return (hits, "unavailable", friendly, provider);
         }
     }
+
+    private static string ExtractContent(JsonElement root)
+    {
+        if (!root.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0) return "";
+        var msg = choices[0].GetProperty("message");
+        if (msg.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String)
+            return c.GetString() ?? "";
+        foreach (var field in new[] { "reasoning", "reasoning_content" })
+            if (msg.TryGetProperty(field, out var r) && r.ValueKind == JsonValueKind.String)
+                return r.GetString() ?? "";
+        return "";
+    }
+
+    private static string FriendlyHttpError(int status) => status switch
+    {
+        401 => "Model provider rejected the API key (HTTP 401). Check OPENROUTER_API_KEY / FIREWORKS_API_KEY in .env.",
+        402 => "Model provider requires credits or a paid plan for this model (HTTP 402).",
+        403 => "Your model key does not have access to this model (HTTP 403). Choose a different model or check provider permissions.",
+        429 => "Model provider rate-limited or quota-limited this key (HTTP 429). Try a different model or wait before retrying.",
+        _ => $"Model provider returned HTTP {status}."
+    };
 
     private (string Endpoint, string? Key, string Provider) ResolveModel(ModelEntry model, string neededEnv)
     {

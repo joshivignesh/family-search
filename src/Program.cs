@@ -15,6 +15,7 @@ var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
 var ageMirrorUrl = Environment.GetEnvironmentVariable("AGE_MIRROR_URL");
 var openrouterKey = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
 var fireworksKey = Environment.GetEnvironmentVariable("FIREWORKS_API_KEY");
+var allowLocalAdmin = (Environment.GetEnvironmentVariable("ALLOW_LOCAL_ADMIN") ?? "").Equals("true", StringComparison.OrdinalIgnoreCase);
 var catalogScope = Environment.GetEnvironmentVariable("MODEL_SUBSCRIPTIONS") ?? "openrouter,fireworks-ai";
 var appBaseUrl = Environment.GetEnvironmentVariable("APP_BASE_URL");
 var llmBaseUrl = Environment.GetEnvironmentVariable("LLM_BASE_URL");
@@ -52,15 +53,17 @@ builder.Services.AddSingleton(new AgeMirror(new HttpClient { Timeout = TimeSpan.
 builder.Services.AddSingleton<ISearchProvider>(sp =>
 {
     var factory = sp.GetRequiredService<IHttpClientFactory>();
+    if (mode == "demo") return new DemoProvider("demo-serper", 1.0, false);
     return string.IsNullOrWhiteSpace(serperKey)
-        ? new DemoProvider("demo-serper", 1.0, false)
+        ? new UnconfiguredProvider("serper", 1.0, "SERPER_API_KEY")
         : new SerperProvider(factory.CreateClient("serper"), serperKey!, serperBaseUrl);
 });
 builder.Services.AddSingleton<ISearchProvider>(sp =>
 {
     var factory = sp.GetRequiredService<IHttpClientFactory>();
+    if (mode == "demo") return new DemoProvider("demo-perplexity", 1.1, true);
     return string.IsNullOrWhiteSpace(perplexityKey)
-        ? new DemoProvider("demo-perplexity", 1.1, true)
+        ? new UnconfiguredProvider("perplexity", 1.1, "PERPLEXITY_API_KEY")
         : new PerplexityProvider(factory.CreateClient("perplexity"), perplexityKey!, perplexitySearchType, perplexityBaseUrl);
 });
 builder.Services.AddSingleton<AppConfig>(new AppConfig(mode, serperKey, perplexityKey, perplexitySearchType, databaseUrl, ageMirrorUrl, appBaseUrl, adminEmails, dataDir));
@@ -105,8 +108,8 @@ app.Use(async (ctx, next) =>
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-static Identity? ResolveIdentity(HttpContext ctx, FamilyPolicy? pol, bool demoMode, string[] adminEmails) =>
-    IdentityResolver.Resolve(ctx, pol, demoMode, adminEmails);
+static Identity? ResolveIdentity(HttpContext ctx, FamilyPolicy? pol, bool demoMode, string[] adminEmails, bool allowLocalAdmin) =>
+    IdentityResolver.Resolve(ctx, pol, demoMode, adminEmails, allowLocalAdmin);
 
 static int RetentionDays(FamilyPolicy pol, string role) => pol.RetentionDaysFor(role);
 
@@ -124,7 +127,8 @@ app.MapGet("/api/health", async ([FromServices] ModelCatalog catalog, [FromServi
         storage = string.IsNullOrWhiteSpace(cfg.DatabaseUrl) ? "json" : "postgres",
         ageMirror = !string.IsNullOrWhiteSpace(cfg.AgeMirrorUrl),
         catalogScope = catalogScope,
-        subscriptionKeysConfigured = new { openrouter = !string.IsNullOrWhiteSpace(openrouterKey), fireworks = !string.IsNullOrWhiteSpace(fireworksKey) },
+        searchKeysConfigured = new Dictionary<string, bool> { ["serper"] = !string.IsNullOrWhiteSpace(serperKey), ["perplexity"] = !string.IsNullOrWhiteSpace(perplexityKey) },
+        subscriptionKeysConfigured = new Dictionary<string, bool> { ["openrouter"] = !string.IsNullOrWhiteSpace(openrouterKey), ["fireworks"] = !string.IsNullOrWhiteSpace(fireworksKey), ["fireworks-ai"] = !string.IsNullOrWhiteSpace(fireworksKey) },
         policy = holder.Policy.FailClosed ? "fail-closed" : (holder.Policy.LoadedFromExample ? "example" : "loaded")
     });
 });
@@ -137,7 +141,7 @@ app.MapGet("/api/models", async Task<IResult> (
     [FromServices] RateLimiter limiter,
     HttpContext ctx) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     var rl = limiter.Allow(identity.UserId);
     if (!rl.Allowed)
@@ -162,7 +166,7 @@ app.MapPost("/api/models/refresh", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     var rl = limiter.Allow(identity.UserId);
     if (!rl.Allowed)
@@ -216,7 +220,7 @@ app.MapPost("/api/search", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null)
         return Results.StatusCode(StatusCodes.Status403Forbidden);
 
@@ -292,7 +296,7 @@ app.MapPost("/api/search", async Task<IResult> (
         catch (Exception ex)
         {
             Console.Error.WriteLine($"provider {provider.Name} error: {ex}");
-            return (Name: provider.Name, Weight: provider.Weight, Payload: new ProviderPayload(), Ms: sw.ElapsedMilliseconds, Error: "provider unavailable");
+            return (Name: provider.Name, Weight: provider.Weight, Payload: new ProviderPayload(), Ms: sw.ElapsedMilliseconds, Error: ex.Message.Length > 120 ? ex.Message[..120] : ex.Message);
         }
     });
     var responses = await Task.WhenAll(calls);
@@ -358,7 +362,7 @@ app.MapPost("/api/summarize", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (string.IsNullOrWhiteSpace(req?.EventId) || !Guid.TryParse(req.EventId, out _))
         return Results.BadRequest(new { error = "eventId must be a valid GUID" });
@@ -391,7 +395,7 @@ app.MapPost("/api/rerank", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (string.IsNullOrWhiteSpace(req?.EventId) || !Guid.TryParse(req.EventId, out _))
         return Results.BadRequest(new { error = "eventId must be a valid GUID" });
@@ -427,7 +431,7 @@ app.MapGet("/api/history", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     await history.PurgeAsync(identity.UserId, identity.Email, identity.Role, RetentionDays(holder.Policy, identity.Role), ct);
     DateTimeOffset? fromDt = TryParseDate(from);
@@ -444,7 +448,7 @@ app.MapDelete("/api/history/{eventId}", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (!Guid.TryParse(eventId, out _)) return Results.NotFound(new { error = "event not found" });
     var isAdmin = identity.Role == "admin";
@@ -462,7 +466,7 @@ app.MapPatch("/api/history/{eventId}", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (!Guid.TryParse(eventId, out _))
         return Results.BadRequest(new { error = "eventId must be a valid GUID" });
@@ -498,7 +502,7 @@ app.MapGet("/api/admin/aggregates", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     if (identity.Role != "admin") return Results.StatusCode(StatusCodes.Status403Forbidden);
 
@@ -517,7 +521,7 @@ app.MapGet("/api/preferences", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     var rules = await preferences.GetAllAsync(identity.UserId, identity.Email, identity.Role, ct);
     return Results.Ok(new { userId = identity.UserId, rules });
@@ -531,7 +535,7 @@ app.MapPost("/api/preferences", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     try
     {
@@ -552,7 +556,7 @@ app.MapDelete("/api/preferences/{domain}", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     var removed = await preferences.RemoveAsync(identity.UserId, identity.Email, identity.Role, domain, ct);
     return removed ? Results.Ok(new { removed = domain }) : Results.NotFound(new { error = "no rule for that domain" });
@@ -566,7 +570,7 @@ app.MapDelete("/api/preferences", async Task<IResult> (
     HttpContext ctx,
     CancellationToken ct) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     var removed = await preferences.RemoveAsync(identity.UserId, identity.Email, identity.Role, body?.Domain ?? "", ct);
     return removed ? Results.Ok(new { removed = body?.Domain }) : Results.NotFound(new { error = "no rule for that domain" });
@@ -574,7 +578,7 @@ app.MapDelete("/api/preferences", async Task<IResult> (
 
 app.MapGet("/api/identity", IResult ([FromServices] AppConfig cfg, [FromServices] PolicyHolder holder, HttpContext ctx) =>
 {
-    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
     return Results.Ok(new { userId = identity.UserId, email = identity.Email, role = identity.Role, displayName = identity.DisplayName });
 });
@@ -625,19 +629,23 @@ static string BareProviderId(string rawId)
 static string CanonicalProviderId(string rawId, AppConfig cfg)
 {
     var id = rawId.ToLowerInvariant();
+    if (cfg.Mode == "demo") return id switch
+    {
+        "perplexity-fast" or "perplexity-standard" or "perplexity" => "demo-perplexity",
+        "serper" => "demo-serper",
+        _ => id
+    };
     return id switch
     {
-        "perplexity-fast" or "perplexity-standard" or "perplexity" => cfg.PerplexityKey is null ? "demo-perplexity" : "perplexity",
-        "serper" => cfg.SerperKey is null ? "demo-serper" : "serper",
+        "perplexity-fast" or "perplexity-standard" or "perplexity" => "perplexity",
+        "serper" => "serper",
         _ => id
     };
 }
 
-static string[] effectiveProviders(AppConfig cfg) => new[]
-{
-    string.IsNullOrWhiteSpace(cfg.SerperKey) ? "demo-serper" : "serper",
-    string.IsNullOrWhiteSpace(cfg.PerplexityKey) ? "demo-perplexity" : "perplexity"
-};
+static string[] effectiveProviders(AppConfig cfg) => cfg.Mode == "demo"
+    ? new[] { "demo-serper", "demo-perplexity" }
+    : new[] { "serper", "perplexity" };
 
 static string NormaliseIntent(string? mode) =>
     (mode ?? "web").Trim().ToLowerInvariant() switch

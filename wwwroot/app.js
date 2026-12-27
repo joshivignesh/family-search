@@ -250,11 +250,39 @@ function renderAnswer(data, demo) {
   }
   html += '<div class="synth-row">' +
     '<button type="button" class="ghost" id="synthBtn">Synthesize a cited summary with ' + esc(modelLabel) + '</button>' +
-    '<span class="hint">Calls your selected OpenRouter / Fireworks model on the returned sources only · adds a small model cost</span>' +
+    '<button type="button" class="ghost" id="rerankBtn">Smart rerank (LLM 0–10)</button>' +
+    '<span class="hint">Model calls are opt-in: Serper/Perplexity supply the sources; a cheap model only reorders or summarizes them when you click.</span>' +
     '<span id="synthResult" class="synth-result"></span>' +
+    '<span id="rerankStatus" class="rerank-status"></span>' +
     '</div>';
   panel.innerHTML = html;
   $('synthBtn').addEventListener('click', () => synthesize(data.eventId, $('modelPicker').value || '', demo));
+  $('rerankBtn').addEventListener('click', () => rerank(data.eventId, $('modelPicker').value || ''));
+}
+
+async function rerank(eventId, modelId) {
+  const btn = $('rerankBtn');
+  const out = $('rerankStatus');
+  if (!eventId) { out.textContent = 'Run a search first.'; return; }
+  btn.disabled = true;
+  out.innerHTML = '<span class="hint">Scoring top candidates with ' + esc(modelId || 'selected model') + '…</span>';
+  try {
+    const res = await api('/api/rerank', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId, modelId })
+    });
+    if (res.status === 'reranked' && Array.isArray(res.results)) {
+      lastSearch = Object.assign({}, lastSearch, { results: res.results });
+      renderSearch(lastSearch);
+      out.innerHTML = '<div class="answer-note">' + esc(res.message) + '</div>';
+    } else {
+      out.innerHTML = '<div class="answer-note">' + esc(res.message || 'Smart rerank unavailable.') + '</div>';
+    }
+  } catch (e) {
+    out.innerHTML = '<div class="answer-note">' + esc(friendlyError(e)) + '</div>';
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function synthesize(eventId, modelId, demo) {
@@ -306,6 +334,12 @@ function renderSearch(data) {
     const badges = (r.seenIn || []).map(s => '<span class="badge">' + esc(s) + '</span>').join('');
     const matched = (r.matchedTerms || []).length
       ? '<span class="badge match">matched: ' + esc((r.matchedTerms || []).join(', ')) + '</span>' : '';
+    const snippetKind = r.snippetKind
+      ? '<span class="badge snippet-kind">' + esc(r.snippetKind) + '</span>' : '';
+    const llmScore = (r.rerankScore !== null && r.rerankScore !== undefined)
+      ? '<span class="badge llm-score">LLM ' + esc(Number(r.rerankScore).toFixed(1)) + '/10</span>' : '';
+    const llmReason = r.rerankReason
+      ? '<div class="why">Model reason: ' + esc(r.rerankReason) + '</div>' : '';
     const src = fmt(p.source ?? p.sourceScore); const text = fmt(p.text ?? p.textScore);
     const rec = fmt(p.recency ?? p.dateScore); const pref = fmt(p.preference ?? p.prefScore);
     return '<article class="result" data-domain="' + esc(r.domain || '') + '">' +
@@ -313,7 +347,8 @@ function renderSearch(data) {
       '<div class="url">' + esc(r.url || '') + (r.date ? ' · ' + esc(r.date) : '') + (r.domain ? ' · ' + esc(r.domain) : '') + '</div>' +
       '<p class="snippet">' + highlightTerms(r.snippet || '', r.matchedTerms) + '</p>' +
       (r.why ? '<div class="why">Why this result: ' + esc(r.why) + '</div>' : '') +
-      '<div class="meta">' + badges + matched +
+      llmReason +
+      '<div class="meta">' + badges + matched + snippetKind + llmScore +
         '<details class="score-details"><summary>score ' + fmt(r.score) + '</summary><span>src ' + src + ' + text ' + text + ' + date ' + rec + ' + pref ' + pref + '</span></details>' +
         '<span class="actions">' +
           '<button data-action="boost">Boost</button>' +
@@ -322,6 +357,25 @@ function renderSearch(data) {
           '<button data-action="block">Block</button>' +
         '</span></div></article>';
   }).join('');
+
+  // Related searches / questions from Serper (live mode), clickable to run a new search.
+  const related = (data.relatedSearches || []).slice(0, 6);
+  const questions = (data.relatedQuestions || []).slice(0, 3);
+  if (related.length || questions.length) {
+    $('results').insertAdjacentHTML('beforeend',
+      '<section class="related-panel"><h3>Explore further</h3>' +
+      (related.length ? '<div class="related-chips">' + related.map(q =>
+        '<button type="button" class="related-chip" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>' : '') +
+      (questions.length ? '<ul class="related-questions">' + questions.map(item =>
+        '<li><strong>' + esc(item.question) + '</strong>' +
+        (item.snippet ? ' — ' + esc(item.snippet) : '') +
+        (item.url ? ' <a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">source</a>' : '') + '</li>').join('') + '</ul>' : '') +
+      '</section>');
+    document.querySelectorAll('.related-chip').forEach(btn => btn.addEventListener('click', () => {
+      $('q').value = btn.dataset.q || '';
+      search({ query: $('q').value });
+    }));
+  }
 
   document.querySelectorAll('.actions button').forEach(btn => {
     btn.addEventListener('click', async () => {

@@ -36,24 +36,12 @@ public sealed class Summarizer
         if (model is null)
             return (Fail("Selected model is not in the curated top-10 catalog.", "rejected"), 400);
 
-        var provider = model.Provider.ToLowerInvariant();
-        string? key = provider switch
-        {
-            "openrouter" => _openRouterKey,
-            "fireworks-ai" => _fireworksKey,
-            _ => null
-        };
-        if (string.IsNullOrWhiteSpace(key))
+        var (endpoint, key, provider) = ResolveModel(model, "OPENROUTER_API_KEY");
+        if (key is null)
         {
             var needed = provider == "fireworks-ai" ? "FIREWORKS_API_KEY" : "OPENROUTER_API_KEY";
             return (Fail($"Configure {needed} to synthesize with {modelId}. Search results still work without it.", "unavailable"), 400);
         }
-
-        var endpoint = !string.IsNullOrWhiteSpace(_baseUrlOverride)
-            ? _baseUrlOverride!
-            : provider == "fireworks-ai"
-                ? "https://api.fireworks.ai/inference/v1/chat/completions"
-                : "https://openrouter.ai/api/v1/chat/completions";
 
         var top = sources.Take(6).ToList();
         var numbered = string.Join("\n", top.Select((s, i) =>
@@ -104,6 +92,102 @@ public sealed class Summarizer
         {
             return (Fail("Model provider unavailable: " + ex.Message, "unavailable"), 502);
         }
+    }
+
+    // Pointwise LLM-as-reranker: score top candidates 0-10 on query relevance with a one-line reason.
+    // Opt-in only; never fakes a score when keys are absent.
+    public async Task<(List<SearchHit> Hits, string Status, string Message, string Provider)> RerankAsync(
+        string query, string modelId, List<SearchHit> hits, CancellationToken ct)
+    {
+        if (hits.Count == 0)
+            return (hits, "rejected", "No results to rerank.", "");
+        var catalog = await _catalog.GetTop10Async(false, ct);
+        var model = catalog.Top10.FirstOrDefault(m => m.Id.Equals(modelId, StringComparison.OrdinalIgnoreCase));
+        if (model is null)
+            return (hits, "rejected", "Selected model is not in the curated top-10 catalog.", "");
+
+        var (endpoint, key, provider) = ResolveModel(model, "OPENROUTER_API_KEY");
+        if (key is null)
+        {
+            var needed = provider == "fireworks-ai" ? "FIREWORKS_API_KEY" : "OPENROUTER_API_KEY";
+            return (hits, "unavailable", $"Configure {needed} to enable smart rerank with {modelId}.", provider);
+        }
+
+        var top = hits.Take(8).ToList();
+        var numbered = string.Join("\n", top.Select((s, i) =>
+            $"[{i + 1}] {s.Title}\nURL: {s.Url}\nTEXT: {Truncate(s.Snippet, 400)}"));
+        var prompt =
+            "Score each search result for how well it answers the user's query, on a 0-10 integer scale. " +
+            "Prefer authoritative official documentation, source repos and direct Q&A; penalize generic homepages and off-topic pages. " +
+            "Return ONLY a JSON array of objects: [{\"index\":1,\"score\":9,\"reason\":\"short reason\"}], " +
+            "one object per numbered result. No prose, no markdown fences.\n\n" +
+            $"QUERY: {query}\n\nRESULTS:\n{numbered}";
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        req.Content = new StringContent(JsonSerializer.Serialize(new
+        {
+            model = modelId,
+            messages = new[] { new { role = "user", content = prompt } },
+            temperature = 0,
+            max_tokens = 400
+        }), Encoding.UTF8, "application/json");
+
+        try
+        {
+            using var resp = await _http.SendAsync(req, ct);
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            if (!resp.IsSuccessStatusCode)
+                return (hits, "unavailable", $"Model provider returned HTTP {(int)resp.StatusCode}.", provider);
+            using var doc = JsonDocument.Parse(body);
+            var text = doc.RootElement.TryGetProperty("choices", out var choices) && choices.GetArrayLength() > 0
+                ? choices[0].GetProperty("message").GetProperty("content").GetString() ?? ""
+                : "";
+            var cleaned = text.Trim();
+            if (cleaned.StartsWith("```", StringComparison.Ordinal))
+            {
+                var start = cleaned.IndexOf('[');
+                var end = cleaned.LastIndexOf(']');
+                if (start >= 0 && end > start) cleaned = cleaned[start..(end + 1)];
+            }
+            using var arrDoc = JsonDocument.Parse(cleaned);
+            if (arrDoc.RootElement.ValueKind != JsonValueKind.Array)
+                return (hits, "unavailable", "Model did not return a score array.", provider);
+
+            foreach (var item in arrDoc.RootElement.EnumerateArray())
+            {
+                if (!item.TryGetProperty("index", out var idxEl) || !idxEl.TryGetInt32(out var idx)) continue;
+                if (idx < 1 || idx > top.Count) continue;
+                double score = item.TryGetProperty("score", out var scEl) && scEl.TryGetDouble(out var s) ? s : 0;
+                var reason = item.TryGetProperty("reason", out var rEl) ? rEl.GetString() ?? "" : "";
+                top[idx - 1].RerankScore = Math.Clamp(score, 0, 10);
+                top[idx - 1].RerankReason = Truncate(reason, 160);
+            }
+            var reordered = top.OrderByDescending(h => h.RerankScore ?? 0).ThenByDescending(h => h.Score).ToList();
+            reordered.AddRange(hits.Skip(8));
+            return (reordered, "reranked", $"Reranked top {top.Count} candidates with {modelId} ({provider}).", provider);
+        }
+        catch (Exception ex)
+        {
+            return (hits, "unavailable", "Rerank failed: " + ex.Message, provider);
+        }
+    }
+
+    private (string Endpoint, string? Key, string Provider) ResolveModel(ModelEntry model, string neededEnv)
+    {
+        var provider = model.Provider.ToLowerInvariant();
+        string? key = provider switch
+        {
+            "openrouter" => _openRouterKey,
+            "fireworks-ai" => _fireworksKey,
+            _ => null
+        };
+        var endpoint = !string.IsNullOrWhiteSpace(_baseUrlOverride)
+            ? _baseUrlOverride!
+            : provider == "fireworks-ai"
+                ? "https://api.fireworks.ai/inference/v1/chat/completions"
+                : "https://openrouter.ai/api/v1/chat/completions";
+        return (endpoint, string.IsNullOrWhiteSpace(key) ? null : key, provider);
     }
 
     private static SearchSummary Fail(string message, string status) => new()

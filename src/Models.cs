@@ -14,6 +14,16 @@ public sealed class SearchHit
     public ScoreParts Parts { get; set; } = new();
     public List<string> MatchedTerms { get; set; } = new();
     public string Why { get; set; } = "";
+    public string SnippetKind { get; set; } = ""; // Google snippet | Query-extracted | Demo snippet
+    public double? RerankScore { get; set; }
+    public string RerankReason { get; set; } = "";
+}
+
+public sealed class RelatedQuestion
+{
+    public string Question { get; set; } = "";
+    public string Snippet { get; set; } = "";
+    public string Url { get; set; } = "";
 }
 
 public sealed class InstantAnswer
@@ -63,6 +73,8 @@ public sealed class SearchResponse
     public List<ProviderTiming> Providers { get; set; } = new();
     public InstantAnswer? InstantAnswer { get; set; }
     public SearchSummary? Summary { get; set; }
+    public List<string> RelatedSearches { get; set; } = new();
+    public List<RelatedQuestion> RelatedQuestions { get; set; } = new();
 }
 
 public sealed class PrefRule

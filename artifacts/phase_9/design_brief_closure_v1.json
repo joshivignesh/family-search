@@ -1,0 +1,47 @@
+{
+  "task_id": "phase9_design_brief_closure",
+  "source": "deleg_d95ef5b0 read-only design brief (2 subagent findings merged with Phase 8 implementation)",
+  "brief_coverage": {
+    "already_implemented_in_phase8": [
+      "Query-plausible domain-diverse demo fixtures; kagi.com/search removed",
+      "Query-term highlights, per-source badge, score-parts breakdown, Why-line tooltip equivalent",
+      "Demo vs live honesty banner",
+      "Zero-overlap relevance gate (Docs/Code >=2 terms) and weak-match suppression",
+      "Perplexity Fast default + Standard toggle; Web/Docs-Code/Recent/Research modes with cost hints"
+    ],
+    "closed_in_phase9": [
+      "Snippet provenance labels: 'Google snippet' (Serper), 'Query-extracted' (Perplexity), 'Demo snippet' (fixtures); Perplexity date falls back to last_updated",
+      "Opt-in pointwise LLM-as-reranker POST /api/rerank: scores top 8 candidates 0-10 with one-line reason, reorders results, attaches LLM score + reason chips; refuses clearly when no subscription key",
+      "Serper relatedSearches + peopleAlsoAsk parsing and clickable 'Explore further' chips/question rows",
+      "Testability overrides SERPER_BASE_URL / PERPLEXITY_BASE_URL / LLM_BASE_URL for stub verification without secrets"
+    ],
+    "deferred_by_design": [
+      {
+        "item": "Full domain-lens buttons (Docs/Forums/Source/General)",
+        "reason": "Intent modes already provide docs authority + freshness + research presets; lenses would duplicate controls",
+        "size": "small"
+      },
+      {
+        "item": "Live LLM rerank cost/latency telemetry and prompt caching",
+        "reason": "Requires real OpenRouter/Fireworks API billing data",
+        "size": "medium"
+      }
+    ]
+  },
+  "verification": {
+    "build": "dotnet build -c Release -> 0 warnings, 0 errors; node --check app.js OK",
+    "stub_pipeline": "PASS with 3 local stubs (Serper, Perplexity, LLM), X-Forwarded-Email demo@family.local, no real keys: Serper answerBox + 2 relatedSearches + 1 peopleAlsoAsk, Perplexity search_type=fast + Query-extracted snippet, Google snippet provenance, relevance gate dropped Kagi, LLM rerank scores [9,7] with reasons and correct model id",
+    "browser": "optgroups FREE (4)/CHEAP PAID (6), 'Synthesize' + 'Smart rerank (LLM 0-10)' buttons, 4 Demo snippet badges, honest key-required refusal"
+  },
+  "references": [
+    "https://docs.perplexity.ai/docs/search/how-search-works",
+    "https://docs.perplexity.ai/docs/search/fast-search",
+    "https://docs.perplexity.ai/docs/getting-started/pricing",
+    "https://raw.githubusercontent.com/api-evangelist/serper/refs/heads/main/openapi/serper-search-api-openapi.yml",
+    "https://help.kagi.com/kagi/search-details/search-quality.html",
+    "https://help.kagi.com/kagi/search-details/search-sources.html",
+    "https://help.kagi.com/kagi/ai/quick-answer.html"
+  ],
+  "confidence": 0.95,
+  "blockers": []
+}

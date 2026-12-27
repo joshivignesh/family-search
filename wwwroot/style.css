@@ -178,3 +178,13 @@ button.remove-rule:hover { border-color: var(--danger); color: var(--danger); }
 .score-details summary { cursor: pointer; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .badge.match { border-color: var(--accent); color: var(--accent); }
 mark { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--foreground); border-radius: 3px; padding: 0 2px; }
+.badge.snippet-kind { border-style: dashed; }
+.badge.llm-score { border-color: var(--live); color: var(--live); font-weight: 700; }
+.rerank-status { width: 100%; }
+.related-panel { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 13px 16px; }
+.related-panel h3 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground); }
+.related-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.related-chip { border-radius: 20px; font-size: 12px; }
+.related-questions { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted-foreground); }
+.related-questions li { margin-bottom: 5px; }
+.related-questions a { color: var(--accent); }

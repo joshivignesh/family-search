@@ -4,6 +4,14 @@ using System.Text.Json;
 
 namespace FamilySearch;
 
+public sealed class ProviderPayload
+{
+    public List<SearchHit> Hits { get; set; } = new();
+    public InstantAnswer? Answer { get; set; }
+    public List<string> RelatedSearches { get; set; } = new();
+    public List<RelatedQuestion> RelatedQuestions { get; set; } = new();
+}
+
 public interface ISearchProvider
 {
     string Name { get; }
@@ -12,11 +20,11 @@ public interface ISearchProvider
     Task<List<SearchHit>> SearchAsync(string query, string? searchType, CancellationToken ct) =>
         SearchAsync(query, ct);
 
-    // Optional direct-answer payload (Serper answerBox / knowledgeGraph).
-    async Task<(List<SearchHit> Hits, InstantAnswer? Answer)> SearchWithAnswerAsync(string query, string? searchType, CancellationToken ct)
+    // Full provider payload: hits + optional direct answer / related searches (Serper).
+    async Task<ProviderPayload> FetchAsync(string query, string? searchType, CancellationToken ct)
     {
         var hits = await SearchAsync(query, searchType, ct);
-        return (hits, null);
+        return new ProviderPayload { Hits = hits };
     }
 }
 
@@ -97,21 +105,23 @@ public sealed class DemoProvider : ISearchProvider
     }
 
     private static SearchHit Hit(string title, string url, string snippet, int rank, string? date = null) =>
-        new() { Title = title, Url = url, Snippet = snippet, SourceRank = rank, Date = date };
+        new() { Title = title, Url = url, Snippet = snippet, SourceRank = rank, Date = date, SnippetKind = "Demo snippet" };
 }
 
 public sealed class SerperProvider : ISearchProvider
 {
     private readonly HttpClient _http;
     private readonly string _key;
+    private readonly string _endpoint;
 
     public string Name => "serper";
     public double Weight => 1.0;
 
-    public SerperProvider(HttpClient http, string key)
+    public SerperProvider(HttpClient http, string key, string? endpoint = null)
     {
         _http = http;
         _key = key;
+        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "https://google.serper.dev/search" : endpoint;
     }
 
     public Task<List<SearchHit>> SearchAsync(string query, CancellationToken ct) =>
@@ -119,21 +129,21 @@ public sealed class SerperProvider : ISearchProvider
 
     public async Task<List<SearchHit>> SearchAsync(string query, string? searchType, CancellationToken ct)
     {
-        var (hits, _) = await SearchWithAnswerAsync(query, searchType, ct);
-        return hits;
+        var payload = await FetchAsync(query, searchType, ct);
+        return payload.Hits;
     }
 
-    public async Task<(List<SearchHit> Hits, InstantAnswer? Answer)> SearchWithAnswerAsync(string query, string? searchType, CancellationToken ct)
+    public async Task<ProviderPayload> FetchAsync(string query, string? searchType, CancellationToken ct)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Post, "https://google.serper.dev/search");
+        using var req = new HttpRequestMessage(HttpMethod.Post, _endpoint);
         req.Headers.Add("X-API-KEY", _key);
         req.Content = new StringContent(JsonSerializer.Serialize(new { q = query, num = 10 }), Encoding.UTF8, "application/json");
 
         using var resp = await _http.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+        var payload = new ProviderPayload();
 
-        var hits = new List<SearchHit>();
         if (doc.RootElement.TryGetProperty("organic", out var organic))
         {
             var rank = 1;
@@ -141,25 +151,25 @@ public sealed class SerperProvider : ISearchProvider
             {
                 var url = Get(item, "link");
                 if (string.IsNullOrWhiteSpace(url)) continue;
-                hits.Add(new SearchHit
+                payload.Hits.Add(new SearchHit
                 {
                     Title = Get(item, "title"),
                     Url = url,
                     Snippet = Get(item, "snippet"),
                     Date = NullIfEmpty(Get(item, "date")),
-                    SourceRank = rank++
+                    SourceRank = rank++,
+                    SnippetKind = "Google snippet"
                 });
             }
         }
 
-        InstantAnswer? answer = null;
         if (doc.RootElement.TryGetProperty("answerBox", out var box) && box.ValueKind == JsonValueKind.Object)
         {
             var snippet = Get(box, "snippet");
             if (!string.IsNullOrWhiteSpace(snippet))
             {
                 var url = Get(box, "link");
-                answer = new InstantAnswer
+                payload.Answer = new InstantAnswer
                 {
                     Kind = "answerBox",
                     Title = Get(box, "title"),
@@ -170,13 +180,13 @@ public sealed class SerperProvider : ISearchProvider
                 };
             }
         }
-        if (answer is null && doc.RootElement.TryGetProperty("knowledgeGraph", out var kg) && kg.ValueKind == JsonValueKind.Object)
+        if (payload.Answer is null && doc.RootElement.TryGetProperty("knowledgeGraph", out var kg) && kg.ValueKind == JsonValueKind.Object)
         {
             var snippet = Get(kg, "description");
             if (!string.IsNullOrWhiteSpace(snippet))
             {
                 var url = Get(kg, "website");
-                answer = new InstantAnswer
+                payload.Answer = new InstantAnswer
                 {
                     Kind = "knowledgeGraph",
                     Title = Get(kg, "title"),
@@ -187,7 +197,30 @@ public sealed class SerperProvider : ISearchProvider
                 };
             }
         }
-        return (hits, answer);
+        if (doc.RootElement.TryGetProperty("relatedSearches", out var related) && related.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in related.EnumerateArray())
+            {
+                var q = Get(item, "query");
+                if (!string.IsNullOrWhiteSpace(q) && payload.RelatedSearches.Count < 6)
+                    payload.RelatedSearches.Add(q);
+            }
+        }
+        if (doc.RootElement.TryGetProperty("peopleAlsoAsk", out var paa) && paa.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in paa.EnumerateArray())
+            {
+                var q = Get(item, "question");
+                if (!string.IsNullOrWhiteSpace(q) && payload.RelatedQuestions.Count < 4)
+                    payload.RelatedQuestions.Add(new RelatedQuestion
+                    {
+                        Question = q,
+                        Snippet = Get(item, "snippet"),
+                        Url = Get(item, "link")
+                    });
+            }
+        }
+        return payload;
     }
 
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
@@ -204,15 +237,17 @@ public sealed class PerplexityProvider : ISearchProvider
     private readonly HttpClient _http;
     private readonly string _key;
     private readonly string _searchType;
+    private readonly string _endpoint;
 
     public string Name => "perplexity";
     public double Weight => 1.1;
 
-    public PerplexityProvider(HttpClient http, string key, string searchType)
+    public PerplexityProvider(HttpClient http, string key, string searchType, string? endpoint = null)
     {
         _http = http;
         _key = key;
         _searchType = searchType;
+        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "https://api.perplexity.ai/search" : endpoint;
     }
 
     public Task<List<SearchHit>> SearchAsync(string query, CancellationToken ct) =>
@@ -220,7 +255,7 @@ public sealed class PerplexityProvider : ISearchProvider
 
     public async Task<List<SearchHit>> SearchAsync(string query, string? searchType, CancellationToken ct)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.perplexity.ai/search");
+        using var req = new HttpRequestMessage(HttpMethod.Post, _endpoint);
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _key);
         req.Content = new StringContent(
             JsonSerializer.Serialize(new { query, max_results = 10, search_type = searchType ?? _searchType }),
@@ -243,8 +278,9 @@ public sealed class PerplexityProvider : ISearchProvider
                 Title = Get(item, "title"),
                 Url = url,
                 Snippet = Get(item, "snippet"),
-                Date = NullIfEmpty(Get(item, "date")),
-                SourceRank = rank++
+                Date = NullIfEmpty(Get(item, "date")) ?? NullIfEmpty(Get(item, "last_updated")),
+                SourceRank = rank++,
+                SnippetKind = "Query-extracted"
             });
         }
         return hits;

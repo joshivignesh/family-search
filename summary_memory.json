@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": "8_quality_and_ui_verified",
+  "phase": "9_design_brief_closure_verified",
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -132,6 +132,17 @@
         "Research mode raises display cap to 10 sources; Docs/Code 8; Web/Recent 6"
       ],
       "quality_score": 0.95
+    },
+    {
+      "run_id": "phase9_design_brief_closure_v1",
+      "phase_name": "9_design_brief_closure",
+      "key_findings": [
+        "Snippet provenance labels: 'Google snippet' (Serper), 'Query-extracted' (Perplexity), 'Demo snippet' (fixtures); Perplexity date falls back to last_updated",
+        "Opt-in pointwise LLM-as-reranker POST /api/rerank: scores top 8 candidates 0-10 with one-line reason, reorders results, attaches LLM score + reason chips; refuses clearly when no subscription key",
+        "Serper relatedSearches + peopleAlsoAsk parsing and clickable 'Explore further' chips/question rows",
+        "Testability overrides SERPER_BASE_URL / PERPLEXITY_BASE_URL / LLM_BASE_URL for stub verification without secrets"
+      ],
+      "quality_score": 0.95
     }
   ],
   "verified_artifacts": [
@@ -151,6 +162,7 @@
     "artifacts/phase_6/curated_top10_models_v1.json",
     "artifacts/phase_7/improvement_loop_v2.json",
     "artifacts/phase_8/quality_and_ui_v1.json",
+    "artifacts/phase_9/design_brief_closure_v1.json",
     "config/family-policy.example.json",
     "db/schema.sql",
     "db/seed.sql",

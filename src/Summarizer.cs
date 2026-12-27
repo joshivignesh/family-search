@@ -267,7 +267,7 @@ public sealed class Summarizer
         }
     }
 
-    private (string Endpoint, string? Key, string Provider) ResolveModel(ModelEntry model, string neededEnv)
+    public (string Endpoint, string? Key, string Provider) ResolveModel(ModelEntry model, string neededEnv)
     {
         var provider = model.Provider.ToLowerInvariant();
         string? key = provider switch

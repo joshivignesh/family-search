@@ -71,6 +71,11 @@ builder.Services.AddSingleton(new Summarizer(
     new HttpClient { Timeout = TimeSpan.FromSeconds(45) },
     catalogInstance,
     openrouterKey, fireworksKey, llmBaseUrl));
+builder.Services.AddSingleton<WebAgent>(sp => new WebAgent(
+    new HttpClient { Timeout = TimeSpan.FromSeconds(60) },
+    catalogInstance,
+    sp.GetRequiredService<Summarizer>(),
+    sp.GetServices<ISearchProvider>()));
 builder.Services.AddSingleton<RateLimiter>();
 builder.Services.AddKeyedSingleton("llm", new RateLimiter { Limit = 10 });
 builder.Services.AddSingleton<FamilyPolicy>(_ => policy);
@@ -425,6 +430,32 @@ app.MapPost("/api/summarize", async Task<IResult> (
 
     var (summary, status) = await summarizer.SynthesizeAsync(ev.Query, modelForSynth, ev.Results, ct);
     return Results.Json(summary, statusCode: status);
+});
+
+app.MapPost("/api/agent", async Task<IResult> (
+    [FromBody] SummarizeRequest req,
+    [FromServices] WebAgent agent,
+    [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    [FromKeyedServices("llm")] RateLimiter limiter,
+    HttpContext ctx,
+    CancellationToken ct) =>
+{
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    var rl = limiter.Allow(identity.UserId);
+    if (!rl.Allowed)
+    {
+        ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
+        return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
+    }
+    var modelForAgent = req?.ModelId ?? "";
+    if (identity.Role == "child" && (holder.Policy.ChildAllowedModels.Count == 0 ||
+        !holder.Policy.ChildAllowedModels.Contains(modelForAgent.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
+        return Results.Json(new SearchSummary { Status = "rejected", Message = "Model calls are not allowed for the child role." }, statusCode: 403);
+
+    var (response, status) = await agent.RunAsync(req?.Query ?? "", modelForAgent, ct);
+    return Results.Json(response, statusCode: status);
 });
 
 app.MapPost("/api/rerank", async Task<IResult> (

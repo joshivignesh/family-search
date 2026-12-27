@@ -131,6 +131,33 @@ async function askModelOnly(query) {
   }
 }
 
+async function runAgent() {
+  const query = ($('q').value || '').trim();
+  if (!query) { showError('Enter a question first.'); return; }
+  showError('');
+  $('results').innerHTML = '<div class="empty">Agent is deciding what to search and answering…</div>';
+  $('answerPanel').hidden = true;
+  try {
+    const r = await api('/api/agent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, modelId: $('modelPicker').value || '' })
+    });
+    if (r.status !== 'generated') { showError(r.message || 'Agent could not answer.'); $('results').innerHTML = ''; return; }
+    showInfo(r.message || '');
+    const steps = (r.steps || []).map(s => '<li>' + esc(s.tool) + ': ' + esc(s.query) + ' (' + s.resultCount + ' sources, ' + s.ms + 'ms)</li>').join('');
+    const sources = (r.sources || []).map((s, i) =>
+      '<li>' + (s.url ? '<a href="' + esc(safeHref(s.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title || s.domain || 'source') + '</a>' : esc(s.title || 'source')) +
+      (s.domain ? ' · ' + esc(s.domain) : '') + '</li>').join('');
+    $('results').innerHTML = '<section class="answer-panel" id="agentAnswer">' +
+      '<div class="answer-label">Agent answer · ' + esc(r.modelId || '') + ' · ' + esc(r.provider || '') + '</div>' +
+      '<p>' + esc(r.text) + '</p>' +
+      (steps ? '<details class="snippet-more"><summary>' + (r.steps || []).length + ' web_search steps</summary><ul class="related-questions">' + steps + '</ul></details>' : '') +
+      (sources ? '<details class="snippet-more" open><summary>' + (r.sources || []).length + ' sources</summary><ul class="related-questions">' + sources + '</ul></details>' : '') +
+      '</section>';
+  } catch (e) { friendlyError(e); $('results').innerHTML = ''; }
+}
+
 async function loadIdentity() {
   try {
     const id = await api('/api/identity');
@@ -345,8 +372,10 @@ async function search(opts) {
   if (!body.providerIds.length) {
     const error = $('error');
     error.innerHTML = 'Select a search provider (Perplexity or Google via Serper) for fresh, cited results. ' +
-      'Or <button type="button" class="ghost" id="modelOnlyBtn">Ask ' + esc($('modelPicker').value || 'the selected model') +
-      ' directly (no live search, no citations)</button>.';
+      'Or <button type="button" class="ghost" id="agentFromGuardBtn">let the model search via web_search</button> ' +
+      'or <button type="button" class="ghost" id="modelOnlyBtn">answer from model knowledge only (no citations)</button>.';
+    const agentBtn = $('agentFromGuardBtn');
+    if (agentBtn) agentBtn.addEventListener('click', runAgent);
     const btn = $('modelOnlyBtn');
     if (btn) btn.addEventListener('click', () => askModelOnly(q));
     return;
@@ -774,6 +803,7 @@ function init() {
     });
   }
   $('modelPicker').addEventListener('change', updateModelUseStatus);
+  $('agentBtn').addEventListener('click', runAgent);
   document.querySelectorAll('.preset-chip').forEach(btn => btn.addEventListener('click', () => {
     const p = btn.dataset.preset;
     $('prov-serper').checked = p === 'both' || p === 'serper';

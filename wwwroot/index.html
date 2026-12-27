@@ -67,7 +67,8 @@
         </fieldset>
         <div class="model-card">
           <label class="ai-toggle model-toggle"><input type="checkbox" id="aiEnabled" checked> Enable AI model actions <span class="hint">(Synthesize / Smart rerank)</span></label>
-          <div class="hint" style="margin-bottom:8px">Needs at least one search provider on the left to supply sources. The model summarizes or reranks those results; it does not fetch web pages itself.</div>
+          <div class="hint" style="margin-bottom:8px">Providers supply fresh sources. <strong>Agent mode</strong> lets the selected model call web_search itself (up to 3 rounds) using your configured Perplexity/Serper key — no manual provider ticking needed.</div>
+          <div class="agent-row" style="margin-bottom:8px"><button type="button" class="primary" id="agentBtn">Agent: model searches &amp; answers</button><span class="hint">For current versions, news, and multi-step questions</span></div>
           <label class="select-wrap">
             <span class="label">Model <span class="hint">(4 free first, then 6 cheap paid)</span></span>
             <select id="modelPicker" aria-label="Model">
@@ -86,6 +87,7 @@
           <div><strong>Docs / Code</strong> — API errors, framework docs. Boosts learn.microsoft.com, GitHub, Stack Overflow and exact phrases; requires at least 2 query-term matches; 8 sources.</div>
           <div><strong>Recent</strong> — news, releases, "what changed". Applies a 2.4× freshness weight to pages dated within a year.</div>
           <div><strong>Research</strong> — multi-part questions. Enable Perplexity Standard ($5/1k) plus Google; up to 10 sources, then click <em>Synthesize</em> for a cited summary.</div>
+          <div><strong>Agent mode</strong> — click <em>Agent: model searches &amp; answers</em> for current versions/news/multi-step topics. The selected model calls <code>web_search</code> itself (backed by your configured Perplexity/Serper key, up to 3 rounds) and cites numbered sources — no manual provider ticking or Synthesize click needed.</div>
           <div><strong>Providers vs Models</strong> — <em>Perplexity</em> and <em>Google via Serper</em> are independent search providers; toggle either or both (or use the quick presets). The <em>Model</em> picker is for optional LLM actions only: <em>Synthesize</em> (cited summary) and <em>Smart rerank</em> (0–10 scores), which need an OpenRouter or Fireworks key. Ordinary search does not call an LLM.</div>
           <div><strong>Lenses &amp; Bangs</strong> — Lenses temporarily boost official docs, forums or source repos for one search without changing your saved rules. Bangs (<code>!serper</code>, <code>!perplexity</code>, <code>!docs</code>) scope a single query to one provider or mode.</div>
           <div><strong>Domain rules</strong> — Boost / Demote / Pin / Block under any result change ranking for you only; pinned pages override the relevance gate.</div>

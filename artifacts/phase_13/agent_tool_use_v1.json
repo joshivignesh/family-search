@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-27",
+  "user_correction": "VS Code DeepSeek gave current .NET 11 details because its agent harness ran 8 steps including 2 web searches via MCP + local dotnet --info; raw DeepSeek completion endpoint has no tools",
+  "implementation": {
+    "file": "src/WebAgent.cs",
+    "endpoint": "POST /api/agent {query, modelId}",
+    "tool": "web_search backed by configured Perplexity (fast) / Serper provider",
+    "bounds": "max 3 tool rounds, 2 calls/round, forced tool_choice=none finalization, 10/min LLM rate limiter, child model allowlist",
+    "ui": "#agentBtn in model card + #agentFromGuardBtn in provider guard; renders steps, numbered sources and cited answer",
+    "grounding": "global source numbering [1..N] across tool rounds; SnippetComposer <=320 excerpts; SafeUrl http(s) only"
+  },
+  "verification": {
+    "build": "0 Warning(s) 0 Error(s)",
+    "js_check": "ok",
+    "http": "200 generated; 6 web_search calls via Perplexity; 10 sources; answer matched user's VS Code .NET 11/10.0.16/11.0.1 table",
+    "browser": "#agentAnswer rendered with 6 steps, 10 sources, honest status line"
+  }
+}

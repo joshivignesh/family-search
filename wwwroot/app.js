@@ -17,7 +17,7 @@ const fmtUsdPer1M = v => (typeof v === 'number' && isFinite(v)) ? '$' + (v < 0.1
 const badgeClass = b => {
   const t = String(b || '').toLowerCase();
   if (t.includes('best')) return 'badge-best';
-  if (t.includes('cheap')) return 'badge-cheap';
+  if (t.includes('free') || t.includes('cheap')) return 'badge-cheap';
   if (t.includes('new')) return 'badge-new';
   if (t.includes('prem') || t.includes('effic')) return 'badge-eff';
   return '';
@@ -65,16 +65,25 @@ function setMode(mode) {
   if (isDemo) {
     banner.hidden = false;
     banner.classList.remove('live');
-    banner.textContent = 'DEMO FIXTURES — data is synthetic, no live providers. Do not trust it as real web search results.';
+    banner.textContent = 'DEMO FIXTURES — synthetic sample results from demo-serper + demo-perplexity; no live search providers are connected yet.';
   } else {
     banner.hidden = false;
     banner.classList.add('live');
-    banner.textContent = 'LIVE APIs — results come from configured providers.';
+    banner.textContent = 'LIVE APIs — results come from configured Serper / Perplexity providers.';
   }
   return isDemo;
 }
 
-function showError(msg) { $('error').textContent = msg || ''; }
+function showError(msg) {
+  const el = $('error');
+  if (msg && msg.startsWith('Search failed')) {
+    el.innerHTML = esc(msg) + ' <button type="button" class="ghost" id="retryBtn">Retry</button>';
+    const retry = $('retryBtn');
+    if (retry) retry.addEventListener('click', () => search());
+  } else {
+    el.textContent = msg || '';
+  }
+}
 
 async function loadIdentity() {
   try {
@@ -109,7 +118,8 @@ async function loadHealth() {
 
 function modelOptionLabel(m) {
   const label = (m.label || m.id || '') + (m.provider ? ' — ' + m.provider : '');
-  const price = m.costInput || m.costOutput ? ' · in ' + fmtUsdPer1M(m.costInput) + '/1M · out ' + fmtUsdPer1M(m.costOutput) + '/1M' : '';
+  const isFree = !m.costInput && !m.costOutput;
+  const price = isFree ? ' · FREE ($0/1M)' : ' · in ' + fmtUsdPer1M(m.costInput) + '/1M · out ' + fmtUsdPer1M(m.costOutput) + '/1M';
   const badges = (m.badges || []).map(b => ' ' + b).join(' ').trim();
   return label + (badges ? ' — ' + badges : '') + price;
 }
@@ -281,7 +291,7 @@ function snapshotBlock(ev) {
       (snippet ? '<p class="snippet">' + esc(snippet) + '</p>' : '') +
       '</article>';
   }).join('');
-  return '<div class="snapshot">' + rows + '</div>';
+  return '<div class="snapshot"><div class="snapshot-head">Stored results for: <strong>' + esc(ev.query || '(untitled)') + '</strong></div>' + rows + '</div>';
 }
 
 function renderHistory(events) {
@@ -294,7 +304,7 @@ function renderHistory(events) {
     const rating = typeof ev.rating === 'number' && ev.rating > 0 ? ev.rating : '';
     const hasSnapshot = Array.isArray(ev.results) && ev.results.length > 0;
     return '<div class="history-item" data-event-id="' + esc(ev.eventId) + '">' +
-      '<div class="h-query">' + esc(ev.query || '(untitled)') + '</div>' +
+      '<div class="h-query" data-query="' + esc(ev.query || '') + '"><strong>Searched:</strong> ' + esc(ev.query || '(untitled)') + '</div>' +
       '<div class="h-meta"><span>' + esc(date) + '</span><span>' + esc(ev.resultCount ?? 0) + ' results</span><span>model ' + esc(ev.modelId || '—') + '</span>' + (ev.clickedUrl ? '<span>clicked ' + esc(ev.clickedUrl) + '</span>' : '') + '</div>' +
       '<div class="h-meta">' + topics + '</div>' +
       '<div class="h-notes">' +
@@ -305,11 +315,11 @@ function renderHistory(events) {
         '<button class="save-note">Save</button>' +
       '</div>' +
       '<div class="h-actions">' +
-        '<button class="view" data-event-id="' + esc(ev.eventId) + '">View results</button>' +
+        '<button class="view" data-event-id="' + esc(ev.eventId) + '">' + (hasSnapshot ? 'Hide results' : 'View results') + '</button>' +
         '<button class="replay" data-event-id="' + esc(ev.eventId) + '">Replay</button>' +
         '<button class="delete" data-event-id="' + esc(ev.eventId) + '">Delete</button>' +
       '</div>' +
-      '<div class="snapshot-slot" data-event-id="' + esc(ev.eventId) + '" hidden></div>' +
+      '<div class="snapshot-slot" data-event-id="' + esc(ev.eventId) + '"' + (hasSnapshot ? '' : ' hidden') + '>' + (hasSnapshot ? snapshotBlock(ev) : '') + '</div>' +
       '</div>';
   }).join('');
 
@@ -330,7 +340,7 @@ function renderHistory(events) {
   document.querySelectorAll('.history-item .replay').forEach(btn => {
     btn.addEventListener('click', async () => {
       const item = btn.closest('.history-item');
-      const q = item.querySelector('.h-query').textContent;
+      const q = item.querySelector('.h-query').dataset.query || '';
       $('q').value = q;
       await search({ query: q });
       $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -358,7 +368,7 @@ function renderHistory(events) {
     btn.addEventListener('click', async () => {
       const item = btn.closest('.history-item');
       const eventId = item.dataset.eventId;
-      const q = item.querySelector('.h-query').textContent;
+      const q = item.querySelector('.h-query').dataset.query || '';
       if (!window.confirm('Delete this history event? "' + q + '"')) return;
       try {
         await api('/api/history/' + encodeURIComponent(eventId), { method: 'DELETE' });

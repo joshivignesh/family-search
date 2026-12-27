@@ -13,6 +13,9 @@ var perplexityKey = Environment.GetEnvironmentVariable("PERPLEXITY_API_KEY");
 var perplexitySearchType = Environment.GetEnvironmentVariable("PERPLEXITY_SEARCH_TYPE") ?? "fast";
 var databaseUrl = Environment.GetEnvironmentVariable("DATABASE_URL");
 var ageMirrorUrl = Environment.GetEnvironmentVariable("AGE_MIRROR_URL");
+var openrouterKey = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
+var fireworksKey = Environment.GetEnvironmentVariable("FIREWORKS_API_KEY");
+var catalogScope = Environment.GetEnvironmentVariable("MODEL_SUBSCRIPTIONS") ?? "openrouter,fireworks-ai";
 var appBaseUrl = Environment.GetEnvironmentVariable("APP_BASE_URL");
 var dataDir = Path.Combine(builder.Environment.ContentRootPath, ".data");
 Directory.CreateDirectory(dataDir);
@@ -112,13 +115,21 @@ app.MapGet("/api/health", async ([FromServices] ModelCatalog catalog, [FromServi
         catalogUpdatedAt = cat.UpdatedAt,
         storage = string.IsNullOrWhiteSpace(cfg.DatabaseUrl) ? "json" : "postgres",
         ageMirror = !string.IsNullOrWhiteSpace(cfg.AgeMirrorUrl),
+        catalogScope = catalogScope,
+        subscriptionKeysConfigured = new { openrouter = !string.IsNullOrWhiteSpace(openrouterKey), fireworks = !string.IsNullOrWhiteSpace(fireworksKey) },
         policy = holder.Policy.FailClosed ? "fail-closed" : (holder.Policy.LoadedFromExample ? "example" : "loaded")
     });
 });
 
-app.MapGet("/api/models", async ([FromServices] ModelCatalog catalog) =>
+app.MapGet("/api/models", async ([FromServices] ModelCatalog catalog, [FromQuery] string? provider) =>
 {
     var resp = await catalog.GetTop10Async(forceRefresh: false);
+    if (!string.IsNullOrWhiteSpace(provider))
+    {
+        var p = provider.Trim().ToLowerInvariant();
+        resp.Top10 = resp.Top10.Where(m => m.Provider.Contains(p, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(p, StringComparison.OrdinalIgnoreCase)).ToList();
+        resp.All = resp.Top10;
+    }
     return Results.Ok(resp);
 });
 

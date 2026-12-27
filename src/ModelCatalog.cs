@@ -160,6 +160,14 @@ public sealed class ModelCatalog
         }
         models = replaced;
 
+        // Subscription-scoped catalog: defaults to the user's OpenRouter + Fireworks subscriptions.
+        var subscriptionsEnv = Environment.GetEnvironmentVariable("MODEL_SUBSCRIPTIONS") ?? "openrouter,fireworks-ai";
+        var subscriptions = subscriptionsEnv
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(s => s.ToLowerInvariant()).ToArray();
+        if (subscriptions.Length > 0)
+            models = models.Where(m => subscriptions.Contains(m.Provider, StringComparer.OrdinalIgnoreCase)).ToList();
+
         if (models.Count == 0)
         {
             // Offline curated fallback — clearly labelled, never presented as live
@@ -265,7 +273,11 @@ public sealed class ModelCatalog
             .ThenBy(m => m.CostInput)
             .Take(10).ToList();
 
-        foreach (var m in top10) m.Badges.Clear();
+        foreach (var m in top10)
+        {
+            m.Badges.Clear();
+            if (m.CostInput <= 0 && m.CostOutput <= 0) m.Badges.Add("Free");
+        }
         var best = top10.OrderByDescending(m => m.Score).FirstOrDefault();
         var cheapest = top10.OrderBy(m => m.CostInput).ThenByDescending(m => m.Capability).FirstOrDefault();
         var newest = top10.OrderByDescending(m => m.ReleasedAt).FirstOrDefault();
@@ -301,6 +313,8 @@ public sealed class ModelCatalog
         if (slash >= 0) key = key[(slash + 1)..];
         var colon = key.IndexOf(':');
         if (colon > 0) key = key[..colon];
+        foreach (var brand in new[] { "kimi-", "tencent-", "z-ai-", "deepseek-", "qwen-", "mistral-", "google-" })
+            if (key.StartsWith(brand, StringComparison.Ordinal)) { key = key[brand.Length..]; break; }
         return new string(key.Where(c => char.IsLetterOrDigit(c)).ToArray());
     }
 

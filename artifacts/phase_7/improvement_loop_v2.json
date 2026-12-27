@@ -1,0 +1,43 @@
+{
+  "task_id": "phase7_improvement_loop_v2",
+  "framework": "agentic-orchestration/references/improvement-loop.md",
+  "trigger": "User observed: 4 free models not visible, unclear whether model listings connect to subscriptions, history details not visible under 'dotnet 10 rate limiting'",
+  "critics": {
+    "model": "thinkingmachines/inkling-2-mini",
+    "ux_findings": 11,
+    "integration_findings": 8
+  },
+  "applied": [
+    "Rebuilt/restarted stale server so FREE badges, $0/1M labels, dedupe and inline history snapshots are actually live",
+    "Fixed Replay and Delete confirm regression: read dataset.query instead of '.h-query'.textContent (which included 'Searched: ' label)",
+    "Default MODEL_SUBSCRIPTIONS=openrouter,fireworks-ai so top 10 only lists the user's two subscriptions",
+    "Explicit 'Free' badge + 'FREE ($0/1M)' price on all 4 zero-cost models; legend explains FREE, $/1M and badge meanings",
+    "Plain-language model note: selection recorded in history, does not call a model or change results",
+    "History rows now show 'Searched: <query>' and stored result snapshots inline by default with 'Stored results for:' heading",
+    "Provenance banner/footer state demo fixtures vs Serper/Perplexity, and model catalog metadata source",
+    "Added /api/models?provider=... filter and /api/health catalogScope + subscriptionKeysConfigured booleans",
+    "docker-compose.yml + .env.example pass MODEL_SUBSCRIPTIONS, OPENROUTER_API_KEY, FIREWORKS_API_KEY",
+    "Error banner now offers a Retry button"
+  ],
+  "deferred": [
+    {
+      "id": "LIVE-LLM-ROUTING",
+      "reason": "No verified OpenRouter/Fireworks model invocation; requires keys and a chat/rerank adapter",
+      "acceptance_criterion": "With OPENROUTER_API_KEY/FIREWORKS_API_KEY set, selecting a model invokes that provider and the response reports which model ran"
+    },
+    {
+      "id": "PROVIDER-GROUPING",
+      "reason": "Same underlying model (Hy4.1 flash) appears on both OpenRouter and Fireworks with different prices",
+      "acceptance_criterion": "Group identical model names across providers with explicit 'via <provider>' qualifier"
+    }
+  ],
+  "verification": {
+    "build": "dotnet build -c Release -> 0 warnings, 0 errors; node --check app.js OK",
+    "api": "/api/models -> 10 entries, 4 Free + 6 paid, providers only openrouter + fireworks-ai, max $0.07/1M input, release dates 2026-12-01..24; /api/models?provider=fireworks-ai -> 2; unknown -> 0; /api/health reports catalogScope and subscription key booleans",
+    "browser": "10 options with 4 'FREE ($0/1M)', legend visible, 2 history snapshots inline by default, Replay query = 'dotnet 10 rate limiting' (no 'Searched:' prefix) and 5 results"
+  },
+  "quality_before": 0.94,
+  "quality_after": 0.95,
+  "confidence": 0.94,
+  "blockers": []
+}

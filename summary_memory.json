@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": "6_curated_top10_verified",
+  "phase": "7_ux_clarity_verified",
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -101,6 +101,23 @@
         "UI shows 10 options, no filter, no redundant \u2605 top 10 flag"
       ],
       "quality_score": 0.94
+    },
+    {
+      "run_id": "phase7_improvement_loop_v2",
+      "phase_name": "7_improvement_loop",
+      "key_findings": [
+        "Rebuilt/restarted stale server so FREE badges, $0/1M labels, dedupe and inline history snapshots are actually live",
+        "Fixed Replay and Delete confirm regression: read dataset.query instead of '.h-query'.textContent (which included 'Searched: ' label)",
+        "Default MODEL_SUBSCRIPTIONS=openrouter,fireworks-ai so top 10 only lists the user's two subscriptions",
+        "Explicit 'Free' badge + 'FREE ($0/1M)' price on all 4 zero-cost models; legend explains FREE, $/1M and badge meanings",
+        "Plain-language model note: selection recorded in history, does not call a model or change results",
+        "History rows now show 'Searched: <query>' and stored result snapshots inline by default with 'Stored results for:' heading",
+        "Provenance banner/footer state demo fixtures vs Serper/Perplexity, and model catalog metadata source",
+        "Added /api/models?provider=... filter and /api/health catalogScope + subscriptionKeysConfigured booleans",
+        "docker-compose.yml + .env.example pass MODEL_SUBSCRIPTIONS, OPENROUTER_API_KEY, FIREWORKS_API_KEY",
+        "Error banner now offers a Retry button"
+      ],
+      "quality_score": 0.95
     }
   ],
   "verified_artifacts": [
@@ -118,6 +135,7 @@
     "artifacts/phase_4/qa_verification_v1.json",
     "artifacts/phase_5/improvement_loop_v1.json",
     "artifacts/phase_6/curated_top10_models_v1.json",
+    "artifacts/phase_7/improvement_loop_v2.json",
     "config/family-policy.example.json",
     "db/schema.sql",
     "db/seed.sql",

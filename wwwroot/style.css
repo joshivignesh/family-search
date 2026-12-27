@@ -130,6 +130,7 @@ button.remove-rule:hover { border-color: var(--danger); color: var(--danger); }
 
 /* Phase 5 additions */
 .model-note { display: block; margin-top: 6px; font-size: 11px; color: var(--muted-foreground); }
+.model-use-status { display: block; margin-top: 6px; padding: 6px 8px; border-left: 3px solid var(--live); background: var(--card); font-size: 11px; color: var(--foreground); }
 .legend { display: block; margin-top: 4px; font-size: 10.5px; color: var(--muted-foreground); opacity: 0.9; }
 .history-item .delete { border-color: var(--border); color: var(--muted-foreground); }
 .history-item .delete:hover { border-color: var(--danger); color: var(--danger); }

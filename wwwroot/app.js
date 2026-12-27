@@ -172,6 +172,7 @@ async function loadModels() {
       frag.appendChild(og);
     }
     sel.appendChild(frag);
+    updateModelUseStatus();
     return top;
   } catch (e) {
     sel.innerHTML = '<option value="">(models unavailable: ' + esc(friendlyError(e)) + ')</option>';
@@ -193,6 +194,16 @@ function aiEnabled() {
 
 function selectedModel() {
   return allModels.find(m => (m.id || m.Id) === $('modelPicker').value) || null;
+}
+
+function updateModelUseStatus() {
+  const el = $('modelUseStatus');
+  if (!el) return;
+  const id = $('modelPicker').value || '(none)';
+  el.textContent = 'Selected model: ' + id + ' — recorded in your search history. It does NOT change the link list above; ' +
+    (aiEnabled()
+      ? 'click Synthesize or Smart rerank to actually call it (set OPENROUTER_API_KEY / FIREWORKS_API_KEY in .env).'
+      : 'AI features are OFF, so no model call can be made.');
 }
 
 function modelCostHint() {
@@ -346,7 +357,8 @@ async function rerank(eventId, modelId) {
       renderSearch(lastSearch);
       out.innerHTML = '<div class="answer-note">' + esc(res.message) + '</div>';
     } else {
-      out.innerHTML = '<div class="answer-note">' + esc(res.message || 'Smart rerank unavailable.') + '</div>';
+      out.innerHTML = '<div class="answer-note">' + esc(res.message || 'Smart rerank unavailable.') +
+        (res.status === 'unavailable' ? ' Add the key to <code>.env</code> in the family-search folder and restart the app.' : '') + '</div>';
     }
   } catch (e) {
     out.innerHTML = '<div class="answer-note">' + esc(friendlyError(e)) + '</div>';
@@ -371,7 +383,8 @@ async function synthesize(eventId, modelId, demo) {
         '<div class="summary-text">' + esc(res.text || '') + '</div>' +
         '<div class="hint">' + esc(res.message || 'Verify against the cited sources.') + '</div></div>';
     } else {
-      out.innerHTML = '<div class="answer-note">' + esc(res.message || 'Synthesis unavailable.') + '</div>';
+      out.innerHTML = '<div class="answer-note">' + esc(res.message || 'Synthesis unavailable.') +
+        (res.status === 'unavailable' ? ' Add the key to <code>.env</code> in the family-search folder and restart the app.' : '') + '</div>';
     }
   } catch (e) {
     out.innerHTML = '<div class="answer-note">' + esc(friendlyError(e)) + '</div>';
@@ -682,9 +695,11 @@ function init() {
     aiToggle.checked = localStorage.getItem('familySearchAi') !== 'off';
     aiToggle.addEventListener('change', () => {
       localStorage.setItem('familySearchAi', aiToggle.checked ? 'on' : 'off');
+      updateModelUseStatus();
       if (lastSearch) renderAnswer(lastSearch, String(lastSearch.mode || '').toLowerCase() === 'demo');
     });
   }
+  $('modelPicker').addEventListener('change', updateModelUseStatus);
   document.querySelectorAll('.bang-chip').forEach(btn => btn.addEventListener('click', () => {
     $('q').value = (btn.dataset.bang || '') + $('q').value.trim();
     $('q').focus();

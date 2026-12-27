@@ -454,8 +454,17 @@ app.MapPost("/api/agent", async Task<IResult> (
         !holder.Policy.ChildAllowedModels.Contains(modelForAgent.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
         return Results.Json(new SearchSummary { Status = "rejected", Message = "Model calls are not allowed for the child role." }, statusCode: 403);
 
-    var (response, status) = await agent.RunAsync(req?.Query ?? "", modelForAgent, ct);
-    return Results.Json(response, statusCode: status);
+    try
+    {
+        var (response, status) = await agent.RunAsync(req?.Query ?? "", modelForAgent, ct);
+        return Results.Json(response, statusCode: status);
+    }
+    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+    {
+        return Results.Json(new AgentResponse("", modelForAgent, "", "unavailable",
+            "Agent timed out after 55s on this model. Retry or pick a faster model (e.g. DeepSeek Flash or a Fireworks router).",
+            new List<AgentStep>(), new List<SearchHit>()), statusCode: 502);
+    }
 });
 
 app.MapPost("/api/rerank", async Task<IResult> (

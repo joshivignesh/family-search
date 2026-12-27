@@ -47,7 +47,8 @@ async function api(path, opts) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
   if (!res.ok) {
-    const msg = data && (data.error || data.message) ? (data.error || data.message) : 'HTTP ' + res.status;
+    const msg = data && (data.error || data.message || data.Error || data.Message)
+      ? (data.error || data.message || data.Error || data.Message) : 'HTTP ' + res.status;
     throw new ApiError(msg, res.status, data);
   }
   return data;
@@ -125,16 +126,14 @@ async function askModelOnly(query) {
       showError(r.message || 'Model could not answer.');
       $('results').innerHTML = '';
     }
-  } catch (e) {
-    friendlyError(e);
-    $('results').innerHTML = '';
-  }
+  } catch (e) { showError(friendlyError(e)); showInfo(''); $('results').innerHTML = ''; }
 }
 
 async function runAgent() {
   const query = ($('q').value || '').trim();
   if (!query) { showError('Enter a question first.'); return; }
   showError('');
+  showInfo('Agent running — model is searching and composing an answer (free reasoning models can take up to 55s)…');
   $('results').innerHTML = '<div class="empty">Agent is deciding what to search and answering…</div>';
   $('answerPanel').hidden = true;
   try {
@@ -151,11 +150,54 @@ async function runAgent() {
       (s.domain ? ' · ' + esc(s.domain) : '') + '</li>').join('');
     $('results').innerHTML = '<section class="answer-panel" id="agentAnswer">' +
       '<div class="answer-label">Agent answer · ' + esc(r.modelId || '') + ' · ' + esc(r.provider || '') + '</div>' +
-      '<p>' + esc(r.text) + '</p>' +
+      '<div class="answer-body">' + renderMarkdown(r.text, r.sources) + '</div>' +
       (steps ? '<details class="snippet-more"><summary>' + (r.steps || []).length + ' web_search steps</summary><ul class="related-questions">' + steps + '</ul></details>' : '') +
       (sources ? '<details class="snippet-more" open><summary>' + (r.sources || []).length + ' sources</summary><ul class="related-questions">' + sources + '</ul></details>' : '') +
       '</section>';
-  } catch (e) { friendlyError(e); $('results').innerHTML = ''; }
+  } catch (e) { showError(friendlyError(e)); showInfo(''); $('results').innerHTML = ''; }
+}
+
+function renderMarkdown(text, sources) {
+  const src = sources || [];
+  let s = esc(text || '');
+  s = s.replace(/\[(\d{1,2})\]/g, (m, n) => {
+    const item = src[Number(n) - 1];
+    if (!item || !item.url) return m;
+    return '<a class="cite" href="' + esc(safeHref(item.url)) + '" target="_blank" rel="noopener noreferrer" title="' +
+      esc((item.title || item.domain || 'source') + (item.domain ? ' · ' + item.domain : '')) + '">[' + n + ']</a>';
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  const lines = s.split(/\r?\n/);
+  const out = [];
+  let list = null, table = null, para = [];
+  const flushPara = () => { if (para.length) { out.push('<p>' + para.join('<br>') + '</p>'); para = []; } };
+  const flushList = () => { if (list) { out.push('<ul>' + list.join('') + '</ul>'); list = null; } };
+  const flushTable = () => { if (table) { out.push('<table class="md-table">' + table.join('') + '</table>'); table = null; } };
+  const flushAll = () => { flushPara(); flushList(); flushTable(); };
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { flushAll(); continue; }
+    const h = line.match(/^(#{2,4})\s+(.+)$/);
+    if (h) { flushAll(); const lvl = Math.min(h[1].length, 4); out.push('<h' + lvl + '>' + h[2] + '</h' + lvl + '>'); continue; }
+    if (/^\|.*\|$/.test(line)) {
+      flushPara(); flushList();
+      if (!table) table = [];
+      if (/^\|[\s:|-]+\|$/.test(line)) continue;
+      const cells = line.slice(1, -1).split('|').map(c => c.trim());
+      const tag = table.length === 0 ? 'th' : 'td';
+      table.push('<tr>' + cells.map(c => '<' + tag + '>' + c + '</' + tag + '>').join('') + '</tr>');
+      continue;
+    }
+    flushTable();
+    const li = line.match(/^(?:[-*]|\d+\.)\s+(.+)$/);
+    if (li) { flushPara(); if (!list) list = []; list.push('<li>' + li[1] + '</li>'); continue; }
+    flushList();
+    para.push(line);
+  }
+  flushAll();
+  return out.join('');
 }
 
 async function loadIdentity() {

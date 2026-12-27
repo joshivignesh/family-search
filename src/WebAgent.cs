@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 
 namespace FamilySearch;
@@ -64,7 +65,9 @@ public sealed class WebAgent
                 "You are a concise, accurate research assistant for a family. " +
                 "Use the web_search tool whenever the question concerns current versions, dates, news, " +
                 "release notes, or facts that may have changed after your training cutoff. " +
-                "Cite numbered tool results inline like [1] or [1][2]. Never invent URLs or citations. " +
+                "Cite numbered tool results inline like [1] or [1][2], using no more than 8 sources. " +
+                "Format the answer as clean markdown with short ## headings and bullet lists; avoid raw page dumps. " +
+                "Never invent URLs or citations. " +
                 "If web_search is unavailable or returns no useful results, say so honestly." },
             new { role = "user", content = query }
         };
@@ -84,6 +87,10 @@ public sealed class WebAgent
             } }
         };
 
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(55));
+        ct = timeout.Token;
+
         async Task<(HttpResponseMessage Resp, string Body)> CallModelAsync(object payload)
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, endpoint);
@@ -97,7 +104,8 @@ public sealed class WebAgent
         var sources = new List<SearchHit>();
         string? finalText = null;
 
-        for (var round = 0; round < 3; round++)
+        var maxRounds = modelId.Contains(":free", StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+        for (var round = 0; round < maxRounds; round++)
         {
             var (resp, text) = await CallModelAsync(new
             {
@@ -106,7 +114,7 @@ public sealed class WebAgent
                 tools,
                 tool_choice = "auto",
                 temperature = 0.1,
-                max_tokens = 900
+                max_tokens = 1100
             });
             using (resp)
             {
@@ -131,7 +139,7 @@ public sealed class WebAgent
                 });
 
                 var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var call in calls.EnumerateArray().Take(2))
+                foreach (var call in calls.EnumerateArray().Take(round == 0 ? 3 : 2))
                 {
                     var id = call.GetProperty("id").GetString() ?? "";
                     var fn = call.GetProperty("function");
@@ -156,8 +164,12 @@ public sealed class WebAgent
                             hit.Domain = Uri.TryCreate(hit.Url, UriKind.Absolute, out var u) ? u.Host.ToLowerInvariant() : "";
                             hit.SnippetKind = (hit.SnippetKind ?? "Web") + " · excerpt";
                             if (string.IsNullOrWhiteSpace(hit.Url)) continue;
-                            if (!sources.Any(s => s.Url == hit.Url))
-                                sources.Add(hit);
+                            if (Regex.IsMatch(hit.Title ?? "", @"showing archive results|archive results for", RegexOptions.IgnoreCase)) continue;
+                            var norm = Regex.Replace((hit.Title ?? "").ToLowerInvariant(), @"[^a-z0-9]+", " ").Trim();
+                            if (sources.Any(s => s.Url == hit.Url ||
+                                (norm.Length >= 18 && Regex.Replace((s.Title ?? "").ToLowerInvariant(), @"[^a-z0-9]+", " ").Trim() == norm)))
+                                continue;
+                            sources.Add(hit);
                             var sourceNo = sources.FindIndex(s => s.Url == hit.Url) + 1;
                             numbered.Add(new { n = sourceNo, title = hit.Title, url = hit.Url, date = hit.Date, snippet = excerpt });
                         }
@@ -184,7 +196,7 @@ public sealed class WebAgent
                 messages,
                 tool_choice = "none",
                 temperature = 0.1,
-                max_tokens = 900
+                max_tokens = 1500
             });
             using (finalResp)
             {

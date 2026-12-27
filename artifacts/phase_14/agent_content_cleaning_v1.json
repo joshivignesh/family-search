@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-27",
+  "user_feedback": "DeepSeek agent answer good but flat markdown/no formatting; free Flint 1.1 hung with nothing returned",
+  "fixes": [
+    "renderMarkdown(): safe headings/bold/bullets/tables/code + clickable [n] citation links mapped to global source URLs",
+    "WebAgent prompt: clean ## headings, bullets, <=8 citations; max_tokens 1500 on finalization to prevent mid-sentence cut",
+    "WebAgent bounds: 2 tool rounds (1 round for :free models), 3+2 calls/round, 55s linked CancellationTokenSource timeout, archive/duplicate title suppression",
+    "UI progress line while agent runs; honest 502 error display on timeout/empty answer (api() reads PascalCase Message, catch calls showError(friendlyError(e)))"
+  ],
+  "verification": {
+    "build": "0 Warning(s) 0 Error(s)",
+    "js_check": "ok",
+    "deepseek_browser": "200 generated; 4 web_search steps; 5 headings; 29 bold; 7 lists; clickable citations to learn.microsoft.com/devblogs/dotnet.microsoft.com; 10 sources",
+    "free_models": "prime-intellect/intellect-4:free returns honest 502 (reasoning-only/HTTP 429); recursive/flint-v1.1:free slow on OpenRouter (50s+ or 55s timeout) - not suitable for multi-step agent mode; use DeepSeek Flash or Fireworks routers for agent mode, free models for knowledge-only"
+  }
+}

@@ -7,7 +7,8 @@ public static class Ranker
 {
     private static readonly HashSet<string> StopWords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "the", "and", "for", "with", "how", "to", "of", "in", "on", "is", "are", "a", "an", "or", "at", "by", "from", "what", "why"
+        "the", "and", "for", "with", "how", "to", "of", "in", "on", "is", "are", "a", "an", "or", "at", "by", "from", "what", "why", "its", "it", "has", "had", "this", "that",
+        "these", "those", "into", "than", "then", "them", "they", "was", "were"
     };
 
     private static readonly string[] AuthoritativeDocDomains =
@@ -95,13 +96,12 @@ public static class Ranker
             var lensDelta = LensBonus(lensKey, hit.Domain);
             hit.Parts.Text = TextScore(tokens, hit.Title, hit.Snippet) * (intentKey == "docs" ? 1.3 : 1.0);
             hit.Parts.Recency = RecencyBonus(hit.Date, intentKey);
-            hit.Parts.Preference = PreferenceDelta(rule) + lensDelta;
             var authorityBonus = authority && intentKey is "docs" or "web" ? 0.35 : 0.0;
             var phraseBonus = !string.IsNullOrWhiteSpace(phrase) && phrase.Length >= 6 &&
                               (lowerTitle.Contains(phrase, StringComparison.Ordinal) || lowerSnippet.Contains(phrase, StringComparison.Ordinal))
                 ? 0.25 : 0.0;
-
-            hit.Score = Math.Round(hit.Parts.Source + hit.Parts.Text + hit.Parts.Recency + hit.Parts.Preference + authorityBonus + phraseBonus, 4);
+            hit.Parts.Preference = PreferenceDelta(rule) + lensDelta + authorityBonus + phraseBonus;
+            hit.Score = Math.Round(hit.Parts.Source + hit.Parts.Text + hit.Parts.Recency + hit.Parts.Preference, 4);
             hit.Why = BuildWhy(hit, tokens.Count, authority, pinned, hit.SeenIn.Count, phraseBonus > 0, lensKey);
             merged.Add(hit);
         }

@@ -72,6 +72,7 @@ builder.Services.AddSingleton(new Summarizer(
     catalogInstance,
     openrouterKey, fireworksKey, llmBaseUrl));
 builder.Services.AddSingleton<RateLimiter>();
+builder.Services.AddKeyedSingleton("llm", new RateLimiter { Limit = 10 });
 builder.Services.AddSingleton<FamilyPolicy>(_ => policy);
 builder.Services.AddSingleton(new PolicyHolder(policy));
 
@@ -301,6 +302,29 @@ app.MapPost("/api/search", async Task<IResult> (
     });
     var responses = await Task.WhenAll(calls);
 
+    foreach (var resp in responses)
+    {
+        foreach (var hit in resp.Payload.Hits)
+        {
+            hit.Url = SafeUrl(hit.Url);
+            var (excerpt, expanded) = SnippetComposer.Compose(hit.Snippet, hit.Title, req.Query);
+            if (hit.Snippet.Length > SnippetComposer.DefaultMaxChars && !string.IsNullOrWhiteSpace(hit.SnippetKind))
+                hit.SnippetKind += " · excerpt";
+            hit.Snippet = excerpt;
+            hit.SnippetExpanded = expanded;
+        }
+        if (resp.Payload.Answer is not null)
+        {
+            resp.Payload.Answer.Url = SafeUrl(resp.Payload.Answer.Url);
+            resp.Payload.Answer.Snippet = SnippetComposer.Compose(resp.Payload.Answer.Snippet, resp.Payload.Answer.Title, req.Query).Excerpt;
+        }
+        foreach (var q in resp.Payload.RelatedQuestions)
+        {
+            q.Url = SafeUrl(q.Url);
+            q.Snippet = SnippetComposer.Compose(q.Snippet, q.Question, req.Query).Excerpt;
+        }
+    }
+
     var rules = await preferences.GetAllAsync(identity.UserId, identity.Email, identity.Role, ct);
     var results = Ranker.Merge(req.Query, responses.Select(r => (r.Name, r.Weight, r.Payload.Hits)), rules, intent, lens);
     var totalCandidates = results.Count;
@@ -358,7 +382,7 @@ app.MapPost("/api/summarize", async Task<IResult> (
     [FromServices] IHistoryStore history,
     [FromServices] AppConfig cfg,
     [FromServices] PolicyHolder holder,
-    [FromServices] RateLimiter limiter,
+    [FromKeyedServices("llm")] RateLimiter limiter,
     HttpContext ctx,
     CancellationToken ct) =>
 {
@@ -391,7 +415,7 @@ app.MapPost("/api/rerank", async Task<IResult> (
     [FromServices] IHistoryStore history,
     [FromServices] AppConfig cfg,
     [FromServices] PolicyHolder holder,
-    [FromServices] RateLimiter limiter,
+    [FromKeyedServices("llm")] RateLimiter limiter,
     HttpContext ctx,
     CancellationToken ct) =>
 {
@@ -655,6 +679,13 @@ static string NormaliseIntent(string? mode) =>
         "research" or "deep" => "research",
         _ => "web"
     };
+
+static string SafeUrl(string? raw)
+{
+    if (string.IsNullOrWhiteSpace(raw)) return "";
+    if (!Uri.TryCreate(raw.Trim(), UriKind.Absolute, out var uri)) return "";
+    return (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? uri.ToString() : "";
+}
 
 static string NormaliseLens(string? lens) =>
     (lens ?? "general").Trim().ToLowerInvariant() switch

@@ -61,10 +61,23 @@ public sealed class JsonHistoryStore : IHistoryStore
         catch { return new List<HistoryEvent>(); }
     }
 
+    private const int MaxEventsPerUser = 100;
+    private const long MaxHistoryBytes = 2_000_000;
+
     private void Save(List<HistoryEvent> events)
     {
-        var doc = new Dict { Events = events };
-        File.WriteAllText(_path, JsonSerializer.Serialize(doc, _opts));
+        var capped = events
+            .GroupBy(e => e.UserId)
+            .SelectMany(g => g.OrderByDescending(e => e.CreatedAt).Take(MaxEventsPerUser))
+            .OrderByDescending(e => e.CreatedAt)
+            .ToList();
+        var json = JsonSerializer.Serialize(new Dict { Events = capped }, _opts);
+        while (json.Length > MaxHistoryBytes && capped.Count > 1)
+        {
+            capped.RemoveAt(capped.Count - 1);
+            json = JsonSerializer.Serialize(new Dict { Events = capped }, _opts);
+        }
+        File.WriteAllText(_path, json);
         SetFilePermissions();
     }
 

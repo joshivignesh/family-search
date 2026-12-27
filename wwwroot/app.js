@@ -23,6 +23,13 @@ const badgeClass = b => {
   return '';
 };
 
+function safeHref(value) {
+  try {
+    const u = new URL(String(value || ''), location.href);
+    return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : '#';
+  } catch (_) { return '#'; }
+}
+
 class ApiError extends Error {
   constructor(msg, status, data) { super(msg); this.status = status; this.data = data; }
 }
@@ -300,7 +307,10 @@ async function search(opts) {
   $('answerPanel').hidden = true;
   $('status').innerHTML = '';
   const body = { query: q, modelId: $('modelPicker').value || '', providerIds: providers, mode, lens: currentLens() };
-  if (!body.providerIds.length) { showError('Select at least one provider.'); return; }
+  if (!body.providerIds.length) {
+    showError('Select at least one search provider (Perplexity Fast/Standard or Google via Serper). The AI model only summarizes or reranks fetched results — it does not fetch web pages itself.');
+    return;
+  }
   try {
     const data = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     lastSearch = data;
@@ -329,7 +339,7 @@ function renderAnswer(data, demo) {
       '<div class="answer-label">Direct answer · ' + esc(answer.source || answer.kind || 'Serper') + '</div>' +
       (answer.title ? '<h2>' + esc(answer.title) + '</h2>' : '') +
       '<p>' + esc(answer.snippet || '') + '</p>' +
-      (answer.url ? '<div class="url"><a href="' + esc(answer.url) + '" target="_blank" rel="noopener noreferrer">' + esc(answer.url) + '</a></div>' : '') +
+      (answer.url ? '<div class="url"><a href="' + esc(safeHref(answer.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(answer.url) + '</a></div>' : '') +
       '<div class="hint">Verify time-sensitive or high-stakes answers against the linked source. Direct answers and model summaries can be wrong.</div>' +
       '</div>';
   } else {
@@ -452,9 +462,12 @@ function renderSearch(data) {
     const src = fmt(p.source ?? p.sourceScore); const text = fmt(p.text ?? p.textScore);
     const rec = fmt(p.recency ?? p.dateScore); const pref = fmt(p.preference ?? p.prefScore);
     return '<article class="result" data-domain="' + esc(r.domain || '') + '">' +
-      '<h2><a href="' + esc(r.url || '#') + '" target="_blank" rel="noopener noreferrer">' + highlightTerms(r.title || r.url || '(untitled)', r.matchedTerms) + '</a></h2>' +
-      '<div class="url">' + esc(r.url || '') + (r.date ? ' · ' + esc(r.date) : '') + (r.domain ? ' · ' + esc(r.domain) : '') + '</div>' +
+      '<h2><a href="' + esc(safeHref(r.url)) + '" target="_blank" rel="noopener noreferrer">' + highlightTerms(r.title || r.url || '(untitled)', r.matchedTerms) + '</a></h2>' +
+      '<div class="url" title="' + esc(r.url || '') + '">' + esc(r.url || '') + (r.date ? ' · ' + esc(r.date) : '') + (r.domain ? ' · ' + esc(r.domain) : '') + '</div>' +
       '<p class="snippet">' + highlightTerms(r.snippet || '', r.matchedTerms) + '</p>' +
+      (r.snippetExpanded && r.snippetExpanded !== r.snippet
+        ? '<details class="snippet-more"><summary>More context</summary><p class="snippet">' + esc(r.snippetExpanded) + '</p></details>'
+        : '') +
       (r.why ? '<div class="why">Why this result: ' + esc(r.why) + '</div>' : '') +
       llmReason +
       '<div class="meta">' + badges + matched + snippetKind + llmScore +
@@ -478,7 +491,7 @@ function renderSearch(data) {
       (questions.length ? '<ul class="related-questions">' + questions.map(item =>
         '<li><strong>' + esc(item.question) + '</strong>' +
         (item.snippet ? ' — ' + esc(item.snippet) : '') +
-        (item.url ? ' <a href="' + esc(item.url) + '" target="_blank" rel="noopener noreferrer">source</a>' : '') + '</li>').join('') + '</ul>' : '') +
+        (item.url ? ' <a href="' + esc(safeHref(item.url)) + '" target="_blank" rel="noopener noreferrer">source</a>' : '') + '</li>').join('') + '</ul>' : '') +
       '</section>');
     document.querySelectorAll('.related-chip').forEach(btn => btn.addEventListener('click', () => {
       $('q').value = btn.dataset.q || '';
@@ -563,7 +576,7 @@ function snapshotBlock(ev) {
     const snippet = (r && (r.snippet ?? r.text)) || '';
     const domain = (r && r.domain) || '';
     const source = (r && (r.source ?? r.origin)) || '';
-    return '<article class="snap-result"><h3>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a>' : esc(title)) + '</h3>' +
+    return '<article class="snap-result"><h3>' + (url ? '<a href="' + esc(safeHref(url)) + '" target="_blank" rel="noopener noreferrer">' + esc(title) + '</a>' : esc(title)) + '</h3>' +
       '<div class="url">' + esc(url) + (domain ? ' · ' + esc(domain) : '') + (source ? ' · ' + esc(source) : '') + '</div>' +
       (snippet ? '<p class="snippet">' + esc(snippet) + '</p>' : '') +
       '</article>';
@@ -710,6 +723,12 @@ function init() {
     aiToggle.checked = localStorage.getItem('familySearchAi') !== 'off';
     aiToggle.addEventListener('change', () => {
       localStorage.setItem('familySearchAi', aiToggle.checked ? 'on' : 'off');
+      if (aiToggle.checked && !currentProviderIds().length) {
+        const sKeys = (currentHealth && currentHealth.searchKeysConfigured) || {};
+        if (sKeys.perplexity || (!sKeys.serper && !sKeys.perplexity)) $('prov-perplexity-fast').checked = true;
+        else $('prov-serper').checked = true;
+        showError('Enabled a search provider automatically so the model has sources to summarize or rerank.');
+      }
       updateModelUseStatus();
       if (lastSearch) renderAnswer(lastSearch, String(lastSearch.mode || '').toLowerCase() === 'demo');
     });

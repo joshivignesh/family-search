@@ -42,7 +42,6 @@
             <option value="source">Source repos (GitHub/GitLab)</option>
           </select>
         </label>
-        <label class="ai-toggle" title="Turn off to hide Synthesize and Smart rerank; no model API calls are made while off"><input type="checkbox" id="aiEnabled" checked> AI features on</label>
       </div>
       <div class="bang-row" aria-label="Quick bang prefixes">
         <span class="hint">Bangs:</span>
@@ -68,6 +67,7 @@
         </fieldset>
         <div class="model-card">
           <label class="ai-toggle model-toggle"><input type="checkbox" id="aiEnabled" checked> Enable AI model actions <span class="hint">(Synthesize / Smart rerank)</span></label>
+          <div class="hint" style="margin-bottom:8px">Needs at least one search provider on the left to supply sources. The model summarizes or reranks those results; it does not fetch web pages itself.</div>
           <label class="select-wrap">
             <span class="label">Model <span class="hint">(4 free first, then 6 cheap paid)</span></span>
             <select id="modelPicker" aria-label="Model">

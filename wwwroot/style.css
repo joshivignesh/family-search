@@ -83,8 +83,13 @@ button.primary.small:hover { color: #fff; }
 .result h2 { font-size: 17px; margin: 0 0 4px; font-weight: 600; line-height: 1.35; }
 .result h2 a { color: var(--accent); text-decoration: none; }
 .result h2 a:hover { text-decoration: underline; }
-.url { color: var(--muted-foreground); font-size: 12px; margin-bottom: 8px; word-break: break-all; }
-.snippet { font-size: 14px; margin: 0 0 12px; color: var(--foreground); }
+.url { color: var(--muted-foreground); font-size: 12px; margin-bottom: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.url a { color: inherit; }
+.snippet { font-size: 14px; margin: 0 0 12px; color: var(--foreground); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.snippet-more .snippet { -webkit-line-clamp: unset; display: block; }
+.snippet-more { margin: -4px 0 10px; font-size: 12px; }
+.snippet-more summary { cursor: pointer; color: var(--muted-foreground); font-size: 11.5px; }
+.snippet-more .snippet { margin: 8px 0 0; font-size: 12.5px; color: var(--muted-foreground); }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .score { font-size: 11.5px; color: var(--muted-foreground); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .actions { display: flex; gap: 5px; margin-left: auto; flex-wrap: wrap; }

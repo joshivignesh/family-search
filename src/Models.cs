@@ -5,6 +5,7 @@ public sealed class SearchHit
     public string Title { get; set; } = "";
     public string Url { get; set; } = "";
     public string Snippet { get; set; } = "";
+    public string SnippetExpanded { get; set; } = "";
     public string? Date { get; set; }
     public string Domain { get; set; } = "";
     public string Source { get; set; } = "";

@@ -96,6 +96,13 @@ function showError(msg) {
   }
 }
 
+function showInfo(msg) {
+  const error = $('error');
+  if (error) error.textContent = '';
+  const el = $('status');
+  if (el) el.textContent = msg || '';
+}
+
 async function loadIdentity() {
   try {
     const id = await api('/api/identity');
@@ -727,7 +734,7 @@ function init() {
         const sKeys = (currentHealth && currentHealth.searchKeysConfigured) || {};
         if (sKeys.perplexity || (!sKeys.serper && !sKeys.perplexity)) $('prov-perplexity-fast').checked = true;
         else $('prov-serper').checked = true;
-        showError('Enabled a search provider automatically so the model has sources to summarize or rerank.');
+        showInfo('Enabled a search provider automatically so the model has sources to summarize or rerank.');
       }
       updateModelUseStatus();
       if (lastSearch) renderAnswer(lastSearch, String(lastSearch.mode || '').toLowerCase() === 'demo');

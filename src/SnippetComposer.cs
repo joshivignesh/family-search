@@ -38,15 +38,16 @@ public static partial class SnippetComposer
         "cookie", "all rights reserved", "advertisement", "table of contents", "see also"
     };
 
+    [GeneratedRegex(@"^\s*(\d{1,2}(st|nd|rd|th)?\s+)?(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex DateLine();
+
     public static (string Excerpt, string Expanded) Compose(string? raw, string? title, string? query)
     {
         var clean = Clean(raw ?? "", title ?? "");
         if (string.IsNullOrWhiteSpace(clean))
             return ("", "");
 
-        var expanded = clean.Length > ExpandedMaxChars
-            ? clean[..ExpandedMaxChars].TrimEnd() + "…"
-            : clean;
+        var expanded = Truncate(clean, ExpandedMaxChars);
 
         if (clean.Length <= DefaultMaxChars)
             return (clean, expanded);
@@ -69,7 +70,7 @@ public static partial class SnippetComposer
         sentences = dedup.Take(30).ToList();
 
         if (sentences.Count == 0)
-            return (clean[..DefaultMaxChars].TrimEnd() + "…", expanded);
+            return (Truncate(clean, DefaultMaxChars), expanded);
 
         var tokens = QueryTokens().Matches(query ?? "")
             .Select(m => m.Value)
@@ -103,13 +104,22 @@ public static partial class SnippetComposer
         }
 
         var window = string.Join(" ", sentences.Skip(best.Start).Take(best.Len));
-        var prefix = best.Start > 0 ? "…" : "";
+        var prefix = best.Start > 0 ? (sentences[best.Start].StartsWith(".") ? "… " : "…") : "";
         var suffix = best.Start + best.Len < sentences.Count || window.Length < clean.Length - 2 ? "…" : "";
         var excerpt = prefix + window + suffix;
         if (excerpt.Length > DefaultMaxChars + 2)
-            excerpt = excerpt[..(DefaultMaxChars - 1)].TrimEnd() + "…";
+            excerpt = Truncate(excerpt, DefaultMaxChars);
 
         return (excerpt, expanded);
+    }
+
+    private static string Truncate(string s, int max)
+    {
+        if (s.Length <= max) return s;
+        var slice = s[..max];
+        var lastStop = slice.LastIndexOfAny(new[] { '.', '!', '?', ';' });
+        if (lastStop >= max * 0.55) slice = slice[..(lastStop + 1)];
+        return slice.TrimEnd() + "…";
     }
 
     private static double Score(string sentence, int index, string[] tokens, string[] titleWords)
@@ -122,7 +132,11 @@ public static partial class SnippetComposer
             "announcing", "generally available", "release", "what's new" }.Any(k => s.Contains(k, StringComparison.Ordinal)) ? 1.0 : 0.0;
         var penalty = Boilerplate.Any(b => s.Contains(b, StringComparison.Ordinal)) ? 3.0 : 0.0;
         penalty += new[] { "for more information", "see what's new", "release candidate",
-            "min-publish-age-hours", "the joke is gone", "support for" }.Any(k => s.Contains(k, StringComparison.Ordinal)) ? 2.5 : 0.0;
+            "min-publish-age-hours", "the joke is gone", "support for", "min read",
+            "microsoft learn", "category feed" }.Any(k => s.Contains(k, StringComparison.Ordinal)) ? 2.5 : 0.0;
+        if (sentence.StartsWith("/", StringComparison.Ordinal) || Regex.IsMatch(sentence, @"\b\d{1,2}\.\s*/"))
+            penalty += 3.0;
+        if (Regex.Matches(s, @"what'?s new in").Count > 1) penalty += 2.5;
         return distinctHits * 1.2 + Math.Min(titleHits, 3) * 0.3 + leadBonus + summaryBonus - penalty;
     }
 
@@ -135,8 +149,12 @@ public static partial class SnippetComposer
         s = System.Net.WebUtility.HtmlDecode(s);
 
         var lines = s.Split('\n')
+            .Select(l => Regex.Replace(l, @"\s*\|\s*", ", ").Trim())
             .Select(l => Regex.Replace(l, @"\s+", " ").Trim())
+            .Select(l => l.TrimStart('…').Trim())
             .Where(l => l.Length > 0)
+            .Where(l => !Regex.IsMatch(l, @"^[-,\s]+$"))
+            .Where(l => !DateLine().IsMatch(l))
             .Where(l => !l.Equals("...", StringComparison.Ordinal) && !l.Equals("…", StringComparison.Ordinal))
             .Where(l => !Boilerplate.Any(b => l.StartsWith(b, StringComparison.OrdinalIgnoreCase)))
             .ToList();

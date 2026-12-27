@@ -178,9 +178,8 @@ public sealed class Summarizer
         var msg = choices[0].GetProperty("message");
         if (msg.TryGetProperty("content", out var c) && c.ValueKind == JsonValueKind.String)
             return c.GetString() ?? "";
-        foreach (var field in new[] { "reasoning", "reasoning_content" })
-            if (msg.TryGetProperty(field, out var r) && r.ValueKind == JsonValueKind.String)
-                return r.GetString() ?? "";
+        // Never ship reasoning/reasoning_content as an answer: surface the honest
+        // "reasoning-only response" error instead so the user can pick another model.
         return "";
     }
 

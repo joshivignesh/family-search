@@ -84,7 +84,50 @@
     "safe_href_javascript": "#",
     "llm_limiter_11th_status": 429,
     "browser": "verified",
-    "english_docs_url": "https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime"
+    "english_docs_url": "https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime",
+    "history_bytes_after_fix": 9047,
+    "auto_enable_neutral_info": true,
+    "reasoning_leak_closed": true
   },
-  "cycle_2_delegation": "deleg_7ac41519"
+  "cycle_2_delegation": "deleg_7ac41519",
+  "cycle_2_findings_closed": [
+    {
+      "id": "F2 expanded-context / snippet-fallback-truncation",
+      "fix": "Pipe tables converted to clean text; Truncate prefers sentence boundary and ends with ellipsis"
+    },
+    {
+      "id": "F3 deduplication",
+      "fix": "Ranker suppresses same normalized title on same domain"
+    },
+    {
+      "id": "F4 snippet-presentation",
+      "fix": "Date/byline/header penalties, leading ellipsis trim, '\u2026 ' spacing before '.NET'"
+    },
+    {
+      "id": "F6 provider-ai",
+      "fix": "Auto-enable confirmation uses neutral showInfo, not error banner"
+    },
+    {
+      "id": "history-snapshot-bloat",
+      "fix": "History stores snippet <=320 only (SnippetExpanded empty); history.json 235KB -> 9KB for 7 events; /api/admin/aggregates verified counts-only"
+    },
+    {
+      "id": "history-write-not-atomic",
+      "fix": "Save via .tmp + atomic File.Move; corrupt Load quarantines to .corrupt-<ts> and logs loudly"
+    },
+    {
+      "id": "summarizer-reasoning-leak",
+      "fix": "ExtractContent never falls back to reasoning/reasoning_content; returns honest 502 reasoning-only error"
+    }
+  ],
+  "cycle_2_deferred": [
+    {
+      "id": "expanded-snippet-duplicated-payload",
+      "reason": "Low severity; client needs More context payload without second round-trip"
+    },
+    {
+      "id": "F5 why-badge",
+      "reason": "'2/6 query terms' matches 2 matchedTerms; 'new' is a valid content term for 'what's new' queries"
+    }
+  ]
 }

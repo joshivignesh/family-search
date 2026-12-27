@@ -103,6 +103,13 @@ public static class Ranker
             hit.Parts.Preference = PreferenceDelta(rule) + lensDelta + authorityBonus + phraseBonus;
             hit.Score = Math.Round(hit.Parts.Source + hit.Parts.Text + hit.Parts.Recency + hit.Parts.Preference, 4);
             hit.Why = BuildWhy(hit, tokens.Count, authority, pinned, hit.SeenIn.Count, phraseBonus > 0, lensKey);
+            // Near-duplicate suppression: same normalized title on the same domain (e.g. an article
+            // and its category feed) should not occupy two slots in the result list.
+            var normTitle = Regex.Replace(hit.Title.ToLowerInvariant(), @"[^a-z0-9]+", " ").Trim();
+            if (merged.Any(x => x.Domain.Equals(hit.Domain, StringComparison.OrdinalIgnoreCase) &&
+                                normTitle.Length >= 20 &&
+                                Regex.Replace(x.Title.ToLowerInvariant(), @"[^a-z0-9]+", " ").Trim() == normTitle))
+                continue;
             merged.Add(hit);
         }
 

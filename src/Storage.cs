@@ -44,11 +44,6 @@ public sealed class JsonHistoryStore : IHistoryStore
         FileModes.Set(Path.GetDirectoryName(path)!, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
-    private void SetFilePermissions()
-    {
-        FileModes.Set(_path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-    }
-
     private List<HistoryEvent> Load()
     {
         if (!File.Exists(_path)) return new List<HistoryEvent>();
@@ -56,9 +51,17 @@ public sealed class JsonHistoryStore : IHistoryStore
         {
             var json = File.ReadAllText(_path);
             var doc = JsonSerializer.Deserialize<Dict>(json);
-            return doc?.Events ?? new List<HistoryEvent>();
+            if (doc is null) throw new InvalidDataException("history JSON deserialized to null");
+            return doc.Events;
         }
-        catch { return new List<HistoryEvent>(); }
+        catch (Exception ex)
+        {
+            // Never silently treat a corrupt history file as empty history: quarantine it loudly.
+            var bad = _path + ".corrupt-" + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            File.Move(_path, bad, true);
+            Console.Error.WriteLine($"history corrupt ({ex.Message}); quarantined to {bad}");
+            return new List<HistoryEvent>();
+        }
     }
 
     private const int MaxEventsPerUser = 100;
@@ -77,8 +80,15 @@ public sealed class JsonHistoryStore : IHistoryStore
             capped.RemoveAt(capped.Count - 1);
             json = JsonSerializer.Serialize(new Dict { Events = capped }, _opts);
         }
-        File.WriteAllText(_path, json);
-        SetFilePermissions();
+        var tmp = _path + ".tmp-" + Environment.ProcessId;
+        File.WriteAllText(tmp, json);
+        SetFilePermissions(tmp);
+        File.Move(tmp, _path, true);
+    }
+
+    private void SetFilePermissions(string path)
+    {
+        FileModes.Set(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
     private sealed class Dict { public List<HistoryEvent> Events { get; set; } = new(); }

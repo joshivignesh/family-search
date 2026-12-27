@@ -351,7 +351,14 @@ app.MapPost("/api/search", async Task<IResult> (
         ModelId = req.ModelId ?? "",
         Notes = req.Note ?? "",
         Rating = 0,
-        Results = results.Take(10).ToList()
+        Results = results.Take(10).Select(r => new SearchHit
+        {
+            Title = r.Title, Url = r.Url, Snippet = r.Snippet, SnippetExpanded = "",
+            Date = r.Date, Domain = r.Domain, Source = r.Source, SeenIn = r.SeenIn,
+            SourceRank = r.SourceRank, Score = r.Score, Parts = r.Parts,
+            MatchedTerms = r.MatchedTerms, Why = r.Why, SnippetKind = r.SnippetKind,
+            RerankScore = r.RerankScore, RerankReason = r.RerankReason
+        }).ToList()
     };
     await history.AddAsync(ev, identity.Email, identity.Role, ct);
 

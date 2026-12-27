@@ -49,6 +49,14 @@
     {
       "id": "F6(security)",
       "fix": "Dedicated keyed LLM rate limiter 10/min for /api/summarize and /api/rerank"
+    },
+    {
+      "id": "xss-href-scheme (security cycle2)",
+      "fix": "Verified fixed: SafeUrl server-side http(s)-only plus safeHref client-side"
+    },
+    {
+      "id": "F1 query-focus (gaps cycle2)",
+      "fix": "English queries normalize learn.microsoft.com regional locale to en-us"
     }
   ],
   "deferred": [
@@ -75,6 +83,8 @@
     "ai_toggle_ids": 1,
     "safe_href_javascript": "#",
     "llm_limiter_11th_status": 429,
-    "browser": "verified"
-  }
+    "browser": "verified",
+    "english_docs_url": "https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/runtime"
+  },
+  "cycle_2_delegation": "deleg_7ac41519"
 }

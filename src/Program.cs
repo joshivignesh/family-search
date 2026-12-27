@@ -307,6 +307,7 @@ app.MapPost("/api/search", async Task<IResult> (
         foreach (var hit in resp.Payload.Hits)
         {
             hit.Url = SafeUrl(hit.Url);
+            if (IsEnglishQuery(req.Query)) hit.Url = PreferEnglishDocsUrl(hit.Url);
             var (excerpt, expanded) = SnippetComposer.Compose(hit.Snippet, hit.Title, req.Query);
             if (hit.Snippet.Length > SnippetComposer.DefaultMaxChars && !string.IsNullOrWhiteSpace(hit.SnippetKind))
                 hit.SnippetKind += " · excerpt";
@@ -685,6 +686,18 @@ static string SafeUrl(string? raw)
     if (string.IsNullOrWhiteSpace(raw)) return "";
     if (!Uri.TryCreate(raw.Trim(), UriKind.Absolute, out var uri)) return "";
     return (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) ? uri.ToString() : "";
+}
+
+static bool IsEnglishQuery(string q) => !q.Any(c => char.IsLetter(c) && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z')) &&
+    !System.Text.RegularExpressions.Regex.IsMatch(q, @"\b(de|fr|es|nl|da|sv|no|it|pt|pl|ja|zh|ko)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+static string PreferEnglishDocsUrl(string url)
+{
+    if (!Uri.TryCreate(url, UriKind.Absolute, out var u)) return url;
+    if (!u.Host.Equals("learn.microsoft.com", StringComparison.OrdinalIgnoreCase)) return url;
+    var m = System.Text.RegularExpressions.Regex.Match(u.AbsolutePath, @"^/([a-z]{2}-[a-z]{2})(/|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    if (!m.Success || m.Groups[1].Value.Equals("en-us", StringComparison.OrdinalIgnoreCase)) return url;
+    return "https://learn.microsoft.com/en-us" + u.AbsolutePath.Substring(m.Groups[1].Value.Length + 1) + u.Query + u.Fragment;
 }
 
 static string NormaliseLens(string? lens) =>

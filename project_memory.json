@@ -315,5 +315,6 @@
       "artifact": "artifacts/phase_N/improvement_loop_vN.json"
     }
   },
-  "agent_contract": "{task_id, assumptions, output, confidence, blockers}"
+  "agent_contract": "{task_id, assumptions, output, confidence, blockers}",
+  "2026-12-27_handoff": "Knowledge-only model mode verified; Brave signup FAQ + SerpApi researched; see artifacts/phase_12/knowledge_only_and_provider_research.json and AGE 82e9dffa."
 }

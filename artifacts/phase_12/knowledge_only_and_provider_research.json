@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-27",
+  "knowledge_only_mode": {
+    "why": "Curated top-10 models via OpenRouter/Fireworks are raw completion models with no live web index or enabled browsing tool. Model-only answers are possible but ungrounded and potentially stale.",
+    "implementation": [
+      "Summarizer.AnswerFromKnowledgeAsync",
+      "POST /api/summarize {query, modelId, knowledgeOnly:true}",
+      "UI button '#modelOnlyBtn' in provider guard",
+      "LLM limiter 10/min applies",
+      "child role model allowlist applies"
+    ],
+    "verified": {
+      "build": "0 Warning(s) 0 Error(s)",
+      "http": "200 generated with deepseek/deepseek-v4.1-flash-1214",
+      "browser": "rendered #knowledgeAnswer with honest no-live-search label"
+    }
+  },
+  "provider_research": {
+    "brave_registration": {
+      "url": "https://api-dashboard.search.brave.com/register",
+      "unknown_error_cause": "Brave FAQ: special characters (&, ', or .) in company or name fields cause 'Unknown Error' during registration; remove them and retry. Community thread Feb 2026 reports same error from Germany.",
+      "activation": "Credit card required as anti-fraud even on prepaid; verification email may land in spam.",
+      "sources": [
+        "https://api-dashboard.search.brave.com/documentation/resources/help-feedback",
+        "https://community.brave.app/t/cant-register-to-get-brave-search-api-key-unknown-error-prevented-registration/649822"
+      ]
+    },
+    "serpapi": {
+      "hermes_plugin": "hermes plugins install serpapi; hermes config set web.search_backend serpapi; hermes config set web.extract_backend serpapi (fixes current Hermes search-only web_extract backend)",
+      "plugin_repo": "https://github.com/serpapi/serpapi-hermes-plugin",
+      "direct_api": "GET https://serpapi.com/search.json?engine=google_light&q=<query>&num=10&api_key=<key>; organic_results[] has position/title/link/snippet/date \u2014 maps directly to family-search SearchHit",
+      "pricing": {
+        "free": "250 searches/month, 50/hour",
+        "paid": "$25/1k, $75/5k, $150/15k searches/month",
+        "per_1k": "$10-25"
+      },
+      "comparison": "Serper $1/1k (50k for $50), Perplexity Fast $1/1k \u2014 SerpApi is 10-25x pricier for Google SERP but has free 250 trial, ZeroTrace privacy mode, US Legal Shield",
+      "note": "Hermes plugin is for Hermes Agent's own web_search/web_extract; family-search .NET app needs a direct SerpApiProvider adapter, not the plugin"
+    }
+  }
+}

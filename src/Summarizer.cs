@@ -92,6 +92,40 @@ public sealed class Summarizer
         }
     }
 
+    // Explicit opt-in: answer a topic from model training knowledge only, with no live web
+    // retrieval and no citations. Honest fallback for conceptual questions, never masquerading
+    // as a fresh, grounded search result.
+    public async Task<(SearchSummary Summary, int Status)> AnswerFromKnowledgeAsync(
+        string query, string modelId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(modelId))
+            return (Fail("Choose a model from the top-10 picker first.", "rejected"), 400);
+        if (string.IsNullOrWhiteSpace(query) || query.Length > 500)
+            return (Fail("Enter a query (up to 500 characters).", "rejected"), 400);
+
+        var catalog = await _catalog.GetTop10Async(false, ct);
+        var model = catalog.Top10.FirstOrDefault(m => m.Id.Equals(modelId, StringComparison.OrdinalIgnoreCase));
+        if (model is null)
+            return (Fail("Selected model is not in the curated top-10 catalog.", "rejected"), 400);
+
+        var (endpoint, key, provider) = ResolveModel(model, "OPENROUTER_API_KEY");
+        if (key is null)
+        {
+            var needed = provider == "fireworks-ai" ? "FIREWORKS_API_KEY" : "OPENROUTER_API_KEY";
+            return (Fail($"Configure {needed} to answer with {modelId}.", "unavailable"), 400);
+        }
+
+        var prompt =
+            "You are a concise, helpful assistant answering from your own training knowledge only. " +
+            "You have NO live web access and NO search results. Answer the topic in 3-5 short bullet points. " +
+            "Do not invent citations, URLs, or exact post-cutoff facts. If the question is time-sensitive, " +
+            "version-specific, or outside your knowledge, say so plainly and recommend enabling a search provider.\n\n" +
+            $"TOPIC: {query}";
+
+        return await CallModelAsync(prompt, modelId, provider, endpoint, key,
+            "Model knowledge only — no live search and no citations; verify time-sensitive facts.", ct);
+    }
+
     // Pointwise LLM-as-reranker: score top candidates 0-10 on query relevance with a one-line reason.
     // Opt-in only; never fakes a score when keys are absent.
     public async Task<(List<SearchHit> Hits, string Status, string Message, string Provider)> RerankAsync(
@@ -191,6 +225,47 @@ public sealed class Summarizer
         429 => "Model provider rate-limited or quota-limited this key (HTTP 429). Try a different model or wait before retrying.",
         _ => $"Model provider returned HTTP {status}."
     };
+
+    private async Task<(SearchSummary Summary, int Status)> CallModelAsync(
+        string prompt, string modelId, string provider, string endpoint, string key,
+        string successMessage, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, endpoint);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        req.Content = new StringContent(JsonSerializer.Serialize(new
+        {
+            model = modelId,
+            messages = new[] { new { role = "user", content = prompt } },
+            temperature = 0.1,
+            max_tokens = 800
+        }), Encoding.UTF8, "application/json");
+
+        try
+        {
+            using var resp = await _http.SendAsync(req, ct);
+            var body = await resp.Content.ReadAsStringAsync(ct);
+            if (!resp.IsSuccessStatusCode)
+                return (Fail(FriendlyHttpError((int)resp.StatusCode), "unavailable"), 502);
+
+            using var doc = JsonDocument.Parse(body);
+            var text = ExtractContent(doc.RootElement);
+            if (string.IsNullOrWhiteSpace(text))
+                return (Fail("Model returned an empty answer (reasoning-only or token-capped). Try another model from the top-10 list.", "unavailable"), 502);
+
+            return (new SearchSummary
+            {
+                Text = text.Trim(),
+                ModelId = modelId,
+                Provider = provider,
+                Status = "generated",
+                Message = successMessage
+            }, 200);
+        }
+        catch (Exception ex)
+        {
+            return (Fail("Model provider unavailable: " + ex.Message, "unavailable"), 502);
+        }
+    }
 
     private (string Endpoint, string? Key, string Provider) ResolveModel(ModelEntry model, string neededEnv)
     {

@@ -396,14 +396,24 @@ app.MapPost("/api/summarize", async Task<IResult> (
 {
     var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
     if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
-    if (string.IsNullOrWhiteSpace(req?.EventId) || !Guid.TryParse(req.EventId, out _))
-        return Results.BadRequest(new { error = "eventId must be a valid GUID" });
     var rl = limiter.Allow(identity.UserId);
     if (!rl.Allowed)
     {
         ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
         return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
     }
+    if (req?.KnowledgeOnly == true)
+    {
+        var modelForKnowledge = req.ModelId ?? "";
+        if (identity.Role == "child" && (holder.Policy.ChildAllowedModels.Count == 0 ||
+            !holder.Policy.ChildAllowedModels.Contains(modelForKnowledge.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
+            return Results.Json(new SearchSummary { Status = "rejected", Message = "Model calls are not allowed for the child role." }, statusCode: 403);
+        var (knowledge, kStatus) = await summarizer.AnswerFromKnowledgeAsync(req.Query ?? "", modelForKnowledge, ct);
+        return Results.Json(knowledge, statusCode: kStatus);
+    }
+
+    if (string.IsNullOrWhiteSpace(req?.EventId) || !Guid.TryParse(req.EventId, out _))
+        return Results.BadRequest(new { error = "eventId must be a valid GUID" });
     var events = await history.ListAsync(identity.UserId, identity.Email, identity.Role, null, null, null, null, 200, ct);
     var ev = events.FirstOrDefault(e => e.EventId.Equals(req!.EventId, StringComparison.OrdinalIgnoreCase));
     if (ev is null) return Results.NotFound(new { error = "event not found" });
@@ -717,7 +727,7 @@ static string NormaliseLens(string? lens) =>
     };
 
 record SearchRequest(string? Query, string? ModelId, List<string>? ProviderIds, string? Note, List<string>? Topics, string? Mode, string? Lens);
-record SummarizeRequest(string? EventId, string? ModelId);
+record SummarizeRequest(string? EventId, string? ModelId, string? Query = null, bool? KnowledgeOnly = null);
 record HistoryPatch(string? ClickedUrl, string? Note, int? Rating, List<string>? Topics);
 record DeleteDomain(string? Domain);
 sealed record AppConfig(string Mode, string? SerperKey, string? PerplexityKey, string PerplexitySearchType, string? DatabaseUrl, string? AgeMirrorUrl, string? AppBaseUrl, string[] AdminEmails, string DataDir);

@@ -103,6 +103,34 @@ function showInfo(msg) {
   if (el) el.textContent = msg || '';
 }
 
+async function askModelOnly(query) {
+  showError('');
+  $('results').innerHTML = '<div class="empty">Asking model from its own knowledge (no live search)…</div>';
+  $('answerPanel').hidden = true;
+  try {
+    const modelId = $('modelPicker').value || '';
+    const r = await api('/api/summarize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, modelId, knowledgeOnly: true })
+    });
+    if (r.status === 'generated') {
+      showInfo('Model knowledge only — no live search, no citations.');
+      $('results').innerHTML = '<section class="answer-panel" id="knowledgeAnswer">' +
+        '<div class="answer-label">Model knowledge only · ' + esc(r.provider || 'model') + ' · ' + esc(r.modelId || modelId) + '</div>' +
+        '<p>' + esc(r.text) + '</p>' +
+        '<div class="hint">' + esc(r.message || 'No live web access; verify time-sensitive facts.') + '</div>' +
+        '</section>';
+    } else {
+      showError(r.message || 'Model could not answer.');
+      $('results').innerHTML = '';
+    }
+  } catch (e) {
+    friendlyError(e);
+    $('results').innerHTML = '';
+  }
+}
+
 async function loadIdentity() {
   try {
     const id = await api('/api/identity');
@@ -315,7 +343,12 @@ async function search(opts) {
   $('status').innerHTML = '';
   const body = { query: q, modelId: $('modelPicker').value || '', providerIds: providers, mode, lens: currentLens() };
   if (!body.providerIds.length) {
-    showError('Select at least one search provider (Perplexity Fast/Standard or Google via Serper). The AI model only summarizes or reranks fetched results — it does not fetch web pages itself.');
+    const error = $('error');
+    error.innerHTML = 'Select a search provider (Perplexity or Google via Serper) for fresh, cited results. ' +
+      'Or <button type="button" class="ghost" id="modelOnlyBtn">Ask ' + esc($('modelPicker').value || 'the selected model') +
+      ' directly (no live search, no citations)</button>.';
+    const btn = $('modelOnlyBtn');
+    if (btn) btn.addEventListener('click', () => askModelOnly(q));
     return;
   }
   try {

@@ -9,7 +9,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS users (
     user_id          TEXT PRIMARY KEY,
     email            TEXT NOT NULL UNIQUE,
-    role             TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'admin')),
+    role             TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'admin', 'child')),
     created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_seen_at     TIMESTAMPTZ
 );

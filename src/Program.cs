@@ -129,20 +129,47 @@ app.MapGet("/api/health", async ([FromServices] ModelCatalog catalog, [FromServi
     });
 });
 
-app.MapGet("/api/models", async ([FromServices] ModelCatalog catalog, [FromQuery] string? provider) =>
+app.MapGet("/api/models", async Task<IResult> (
+    [FromQuery] string? provider,
+    [FromServices] ModelCatalog catalog,
+    [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    [FromServices] RateLimiter limiter,
+    HttpContext ctx) =>
 {
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    var rl = limiter.Allow(identity.UserId);
+    if (!rl.Allowed)
+    {
+        ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
+        return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
+    }
     var resp = await catalog.GetTop10Async(forceRefresh: false);
     if (!string.IsNullOrWhiteSpace(provider))
     {
         var p = provider.Trim().ToLowerInvariant();
         resp.Top10 = resp.Top10.Where(m => m.Provider.Contains(p, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(p, StringComparison.OrdinalIgnoreCase)).ToList();
-        resp.All = resp.Top10;
     }
     return Results.Ok(resp);
 });
 
-app.MapPost("/api/models/refresh", async ([FromServices] ModelCatalog catalog, CancellationToken ct) =>
+app.MapPost("/api/models/refresh", async Task<IResult> (
+    [FromServices] ModelCatalog catalog,
+    [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    [FromServices] RateLimiter limiter,
+    HttpContext ctx,
+    CancellationToken ct) =>
 {
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    var rl = limiter.Allow(identity.UserId);
+    if (!rl.Allowed)
+    {
+        ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
+        return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
+    }
     var resp = await catalog.RefreshAsync(force: true, ct);
     return Results.Ok(resp);
 });
@@ -210,7 +237,7 @@ app.MapPost("/api/search", async Task<IResult> (
     if (!rl.Allowed)
     {
         ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
-        return Results.StatusCode(429);
+        return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
     }
 
     // Child role restriction: reject disallowed providers with 400
@@ -251,6 +278,7 @@ app.MapPost("/api/search", async Task<IResult> (
     await history.PurgeAsync(identity.UserId, identity.Email, identity.Role, RetentionDays(policy2, identity.Role), ct);
 
     var intent = NormaliseIntent(req.Mode);
+    var lens = NormaliseLens(req.Lens);
     var overall = Stopwatch.StartNew();
     var calls = selections.Select(async sel =>
     {
@@ -270,7 +298,7 @@ app.MapPost("/api/search", async Task<IResult> (
     var responses = await Task.WhenAll(calls);
 
     var rules = await preferences.GetAllAsync(identity.UserId, identity.Email, identity.Role, ct);
-    var results = Ranker.Merge(req.Query, responses.Select(r => (r.Name, r.Weight, r.Payload.Hits)), rules, intent);
+    var results = Ranker.Merge(req.Query, responses.Select(r => (r.Name, r.Weight, r.Payload.Hits)), rules, intent, lens);
     var totalCandidates = results.Count;
     var displayCap = intent switch { "docs" => 8, "research" => 10, _ => 6 };
     var displayResults = results.Take(displayCap).ToList();
@@ -289,6 +317,8 @@ app.MapPost("/api/search", async Task<IResult> (
         Topics = topics,
         ResultCount = displayResults.Count,
         Providers = responses.Select(r => r.Name).ToList(),
+        Mode = intent,
+        Lens = lens,
         ModelId = req.ModelId ?? "",
         Notes = req.Note ?? "",
         Rating = 0,
@@ -304,6 +334,8 @@ app.MapPost("/api/search", async Task<IResult> (
         Query = req.Query,
         Mode = cfg.Mode,
         Intent = intent,
+        Lens = lens,
+        RateLimit = new RateLimitInfo { Limit = rl.Limit, Remaining = rl.Remaining, RetryAfterSeconds = rl.RetryAfterSeconds },
         ElapsedMs = overall.ElapsedMilliseconds,
         EventId = eventId,
         Results = displayResults,
@@ -334,13 +366,18 @@ app.MapPost("/api/summarize", async Task<IResult> (
     if (!rl.Allowed)
     {
         ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
-        return Results.StatusCode(429);
+        return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
     }
     var events = await history.ListAsync(identity.UserId, identity.Email, identity.Role, null, null, null, null, 200, ct);
     var ev = events.FirstOrDefault(e => e.EventId.Equals(req!.EventId, StringComparison.OrdinalIgnoreCase));
     if (ev is null) return Results.NotFound(new { error = "event not found" });
 
-    var (summary, status) = await summarizer.SynthesizeAsync(ev.Query, req!.ModelId ?? ev.ModelId ?? "", ev.Results, ct);
+    var modelForSynth = req!.ModelId ?? ev.ModelId ?? "";
+    if (identity.Role == "child" && (holder.Policy.ChildAllowedModels.Count == 0 ||
+        !holder.Policy.ChildAllowedModels.Contains(modelForSynth.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
+        return Results.Json(new SearchSummary { Status = "rejected", Message = "Model calls are not allowed for the child role." }, statusCode: 403);
+
+    var (summary, status) = await summarizer.SynthesizeAsync(ev.Query, modelForSynth, ev.Results, ct);
     return Results.Json(summary, statusCode: status);
 });
 
@@ -362,14 +399,19 @@ app.MapPost("/api/rerank", async Task<IResult> (
     if (!rl.Allowed)
     {
         ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
-        return Results.StatusCode(429);
+        return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
     }
     var events = await history.ListAsync(identity.UserId, identity.Email, identity.Role, null, null, null, null, 200, ct);
     var ev = events.FirstOrDefault(e => e.EventId.Equals(req!.EventId, StringComparison.OrdinalIgnoreCase));
     if (ev is null) return Results.NotFound(new { error = "event not found" });
 
-    var (hits, status, message, provider) = await summarizer.RerankAsync(ev.Query, req!.ModelId ?? ev.ModelId ?? "", ev.Results, ct);
-    return Results.Json(new { results = hits, status, message, provider, modelId = req!.ModelId ?? ev.ModelId ?? "" }, statusCode: status == "reranked" ? 200 : 400);
+    var modelForRerank = req!.ModelId ?? ev.ModelId ?? "";
+    if (identity.Role == "child" && (holder.Policy.ChildAllowedModels.Count == 0 ||
+        !holder.Policy.ChildAllowedModels.Contains(modelForRerank.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
+        return Results.Json(new { error = "forbidden", message = "Model calls are not allowed for the child role." }, statusCode: 403);
+
+    var (hits, status, message, provider) = await summarizer.RerankAsync(ev.Query, modelForRerank, ev.Results, ct);
+    return Results.Json(new { results = hits, status, message, provider, modelId = modelForRerank }, statusCode: status == "reranked" ? 200 : 400);
 });
 
 app.MapGet("/api/history", async Task<IResult> (
@@ -428,6 +470,12 @@ app.MapPatch("/api/history/{eventId}", async Task<IResult> (
         return Results.BadRequest(new { error = "rating must be 0..5" });
     if (body?.Note is not null && body.Note.Length > 1000)
         return Results.BadRequest(new { error = "note must be <= 1000 chars" });
+    if (body?.ClickedUrl is { Length: > 0 } url)
+    {
+        if (url.Length > 2048 || !Uri.TryCreate(url, UriKind.Absolute, out var parsed) ||
+            (parsed.Scheme != Uri.UriSchemeHttp && parsed.Scheme != Uri.UriSchemeHttps))
+            return Results.BadRequest(new { error = "clickedUrl must be an http(s) URL <= 2048 chars" });
+    }
     if (body?.Topics is not null && body.Topics.Count > 50)
         return Results.BadRequest(new { error = "topics must be <= 50" });
     try
@@ -600,7 +648,16 @@ static string NormaliseIntent(string? mode) =>
         _ => "web"
     };
 
-record SearchRequest(string? Query, string? ModelId, List<string>? ProviderIds, string? Note, List<string>? Topics, string? Mode);
+static string NormaliseLens(string? lens) =>
+    (lens ?? "general").Trim().ToLowerInvariant() switch
+    {
+        "docs" or "official" => "docs",
+        "forums" or "community" => "forums",
+        "source" or "repos" or "github" => "source",
+        _ => "general"
+    };
+
+record SearchRequest(string? Query, string? ModelId, List<string>? ProviderIds, string? Note, List<string>? Topics, string? Mode, string? Lens);
 record SummarizeRequest(string? EventId, string? ModelId);
 record HistoryPatch(string? ClickedUrl, string? Note, int? Rating, List<string>? Topics);
 record DeleteDomain(string? Domain);
@@ -619,7 +676,7 @@ public sealed class RateLimiter
     public int Limit { get; init; } = 30;
     public TimeSpan Window { get; init; } = TimeSpan.FromMinutes(1);
 
-    public (bool Allowed, int RetryAfterSeconds) Allow(string userId)
+    public (bool Allowed, int RetryAfterSeconds, int Limit, int Remaining) Allow(string userId)
     {
         var now = DateTimeOffset.UtcNow;
         lock (_lock)
@@ -629,10 +686,10 @@ public sealed class RateLimiter
             if (q.Count >= Limit)
             {
                 var retryAfter = (int)Math.Ceiling((Window - (now - q.Peek())).TotalSeconds);
-                return (false, Math.Max(1, retryAfter));
+                return (false, Math.Max(1, retryAfter), Limit, 0);
             }
             q.Enqueue(now);
-            return (true, 0);
+            return (true, 0, Limit, Limit - q.Count);
         }
     }
 }

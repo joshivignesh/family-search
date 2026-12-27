@@ -66,6 +66,8 @@ public sealed class SearchResponse
     public string Query { get; set; } = "";
     public string Mode { get; set; } = "";
     public string Intent { get; set; } = "web";
+    public string Lens { get; set; } = "general";
+    public RateLimitInfo? RateLimit { get; set; }
     public long ElapsedMs { get; set; }
     public string EventId { get; set; } = "";
     public List<SearchHit> Results { get; set; } = new();
@@ -75,6 +77,13 @@ public sealed class SearchResponse
     public SearchSummary? Summary { get; set; }
     public List<string> RelatedSearches { get; set; } = new();
     public List<RelatedQuestion> RelatedQuestions { get; set; } = new();
+}
+
+public sealed class RateLimitInfo
+{
+    public int Limit { get; set; }
+    public int Remaining { get; set; }
+    public int RetryAfterSeconds { get; set; }
 }
 
 public sealed class PrefRule
@@ -94,6 +103,8 @@ public sealed class HistoryEvent
     public string ClickedUrl { get; set; } = "";
     public int ResultCount { get; set; }
     public List<string> Providers { get; set; } = new();
+    public string Mode { get; set; } = "web";
+    public string Lens { get; set; } = "general";
     public string ModelId { get; set; } = "";
     public string Notes { get; set; } = "";
     public int Rating { get; set; }

@@ -6,9 +6,13 @@ Roles: `admin` (family owner), `member` (adult), `child` (minor). Placeholder em
 As a member, I want to run a query that returns ranked results so I can get an answer quickly.
 Acceptance: `POST /api/search` returns 200 with `query`, `mode`, `elapsedMs`, `eventId`, `results[]` (title/url/snippet/domain/score/parts/seenIn/date) and `providers[]`; event is persisted to my ledger scope.
 
-### US-02 — Dynamic top-10 model picker
-As a member, I want the model picker to show the current top-10 catalog (from models.dev + Ollama tags + retirement list) so I never hardcode model IDs.
-Acceptance: `GET /api/models` returns `top10[]` with id/provider/label/costInput/costOutput/releasedAt/badges/available; catalog is refreshed, not hardcoded; retirement list hides retired models.
+### US-02 — Dynamic curated top-10 model picker
+As a member, I want the model picker to show the current curated top-10 catalog (4 free, then 6 cheap & efficient recent models from models.dev + Ollama tags + retirement list) so I never hardcode model IDs.
+Acceptance: `GET /api/models` returns `top10[]` (free-first, 4 free + 6 cheap paid, 90-day window) with id/provider/label/costInput/costOutput/releasedAt/badges/available, plus the honest full scored `all[]` count for catalog transparency; catalog is refreshed, not hardcoded; retirement list hides retired models.
+
+### US-02b — AI features kill switch
+As a member, I want to disable AI features so no paid model calls can happen even accidentally.
+Acceptance: toggling "AI features off" hides Synthesize and Smart rerank and shows an "AI features off" status; preference persists per browser; ordinary search still works.
 
 ### US-03 — Browse date/topic-filtered history
 As a member, I want to filter my history by date range, topic, and query so I can find past searches.
@@ -26,9 +30,9 @@ Acceptance: history query for user A never returns user B events (RLS `app.user_
 As an admin, I want aggregate search counts across the family without seeing private query contents so I can oversee usage.
 Acceptance: admin aggregate endpoint returns counts by user/topic/provider, not per-event query/note/clickedUrl; private contents never exposed.
 
-### US-07 — Opt-in family vault sharing (consent)
+### US-07 — Opt-in family vault sharing (consent) — PLANNED, NOT IMPLEMENTED
 As a member, I want to opt in to share my ledger events into a family vault so my family can see them.
-Acceptance: sharing is OFF by default; opt-in is explicit and revocable; only opted-in events enter the family vault scope; revoke removes copies and returns to private-only.
+Status: no vault sharing endpoints or family vault scope exist yet; `docs/PRIVACY.md` states this explicitly. Acceptance criteria for implementation: sharing OFF by default; explicit opt-in and revocation; only opted-in events enter the family vault scope; revoke removes copies and returns to private-only.
 
 ### US-08 — Child role restrictions and parental visibility
 As a parent of a child, I want child-role events restricted to allowlisted providers/models and visible in aggregate so I can supervise safely.

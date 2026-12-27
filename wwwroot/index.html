@@ -33,6 +33,24 @@
         <label title="Favor recently dated pages and fresh releases"><input type="radio" name="intent" value="recent"> Recent</label>
         <label title="Adds Perplexity Standard for deeper research, up to 10 sources"><input type="radio" name="intent" value="research"> Research</label>
       </div>
+      <div class="lens-row">
+        <label class="lens-wrap"><span class="hint">Lens</span>
+          <select id="lensPicker" aria-label="Domain lens">
+            <option value="general">General (all domains)</option>
+            <option value="docs">Official docs</option>
+            <option value="forums">Forums &amp; Q&amp;A</option>
+            <option value="source">Source repos (GitHub/GitLab)</option>
+          </select>
+        </label>
+        <label class="ai-toggle" title="Turn off to hide Synthesize and Smart rerank; no model API calls are made while off"><input type="checkbox" id="aiEnabled" checked> AI features on</label>
+      </div>
+      <div class="bang-row" aria-label="Quick bang prefixes">
+        <span class="hint">Bangs:</span>
+        <button type="button" class="bang-chip" data-bang="!serper ">!serper</button>
+        <button type="button" class="bang-chip" data-bang="!perplexity ">!perplexity</button>
+        <button type="button" class="bang-chip" data-bang="!docs ">!docs</button>
+        <span class="hint">Prefix your query to scope provider or mode for that one search.</span>
+      </div>
       <p id="modeHelp" class="mode-help" aria-live="polite"></p>
       <div class="controls-row">
         <label class="select-wrap">
@@ -40,7 +58,7 @@
           <select id="modelPicker" aria-label="Model">
             <option value="">Loading top 10 models…</option>
           </select>
-          <span class="model-note">Top 10 recent models: <strong>4 FREE first, then 6 cheap &amp; efficient</strong> from your OpenRouter &amp; Fireworks subscription catalogs (metadata: models.dev / ollama.com). Selecting a model records it in history; use <strong>Synthesize</strong> on a result page to actually run that model on the returned sources (requires an OpenRouter/Fireworks key).</span>
+          <span class="model-note">Top 10 recent models: <strong>4 FREE first, then 6 cheap &amp; efficient</strong> from your OpenRouter &amp; Fireworks subscription catalogs (metadata: models.dev / ollama.com). Selecting a model records it in history; with AI features on, <strong>Synthesize</strong> and <strong>Smart rerank</strong> call that model on your results (requires an OpenRouter/Fireworks key — <span id="keyStatus">checking…</span>). <span id="catalogMeta"></span></span>
           <span class="legend">FREE = $0 · $/1M = price per million tokens · badges: Best value, Cheapest, Newest, Most efficient, Free</span>
         </label>
         <fieldset class="toggles">
@@ -57,7 +75,8 @@
           <div><strong>Docs / Code</strong> — API errors, framework docs. Boosts learn.microsoft.com, GitHub, Stack Overflow and exact phrases; requires at least 2 query-term matches; 8 sources.</div>
           <div><strong>Recent</strong> — news, releases, "what changed". Applies a 2.4× freshness weight to pages dated within a year.</div>
           <div><strong>Research</strong> — multi-part questions. Enable Perplexity Standard ($5/1k) plus Google; up to 10 sources, then click <em>Synthesize</em> for a cited summary.</div>
-          <div><strong>Models</strong> — FREE models are best for quick cited summaries and opt-in <em>Smart rerank</em> (0–10 relevance scores); cheap paid (from $0.02/1M) when you want stronger reasoning. Ordinary search uses Serper + Perplexity Search APIs (no model call); snippet provenance is labelled <em>Google snippet</em> vs <em>Query-extracted</em>.</div>
+          <div><strong>Models</strong> — FREE models are best for quick cited summaries and opt-in <em>Smart rerank</em> (0–10 relevance scores); cheap paid (from $0.02/1M) when you want stronger reasoning. Ordinary search uses Serper + Perplexity Search APIs (no model call); snippet provenance is labelled <em>Google snippet</em> vs <em>Query-extracted</em>. Use <em>AI features on/off</em> to allow or block all model calls.</div>
+          <div><strong>Lenses &amp; Bangs</strong> — Lenses temporarily boost official docs, forums or source repos for one search without changing your saved rules. Bangs (<code>!serper</code>, <code>!perplexity</code>, <code>!docs</code>) scope a single query to one provider or mode.</div>
           <div><strong>Domain rules</strong> — Boost / Demote / Pin / Block under any result change ranking for you only; pinned pages override the relevance gate.</div>
         </div>
       </details>

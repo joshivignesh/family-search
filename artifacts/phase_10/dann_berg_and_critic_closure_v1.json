@@ -1,0 +1,65 @@
+{
+  "phase": 10,
+  "date": "2026-12-27",
+  "trigger": "https://dannb.org/blog/2023/how-kagi-beats-google/ plus closure of FlatFootFox critic batch deleg_76f7d1a6",
+  "sources": [
+    "https://dannb.org/blog/2023/how-kagi-beats-google/",
+    "https://flatfootfox.com/a-three-month-review-of-kagi-search-the-orion-web-browser/",
+    "https://help.kagi.com/kagi/search-details/search-quality.html",
+    "https://help.kagi.com/kagi/ai/quick-answer.html"
+  ],
+  "article_lessons_applied": [
+    "User-funded, ad-free incentives -> explicit provenance badges (Google snippet vs Query-extracted), direct answer caution, no SEO-padded result count; curated 6/8/10 by intent.",
+    "Query taxonomy (instructions/event/fact/solution/exploration) and 'steps to satisfying answer' -> Web / Docs-Code / Recent / Research intent modes, relevance gate, 2-per-domain diversity cap, direct answer slot.",
+    "Kagi Lenses (shared preset search parameters) -> temporary per-search Lens selector (General / Official docs / Forums & Q&A / Source repos) boosting domains without mutating saved rules.",
+    "Bangs -> !serper, !perplexity, !docs, !web, !research query prefixes plus clickable bang chips.",
+    "Universal Summarizer / Quick Answers hallucination caution -> verification hint under direct answers and cited summaries; opt-in AI features toggle.",
+    "Deep browser integration is complex -> OpenSearch descriptor + /?q= URL + documented private-browsing and iOS Safari limitations instead of a custom browser."
+  ],
+  "critics": {
+    "batch": "deleg_76f7d1a6",
+    "models": ["thinkingmachines/inkling-2-mini"],
+    "gap_findings": 15,
+    "security_findings": 16,
+    "deduplicated_groups": 14
+  },
+  "applied_fixes": [
+    {"id": "G-01", "impact": "high", "fix": "README.md, .env.example and UI now accurately document OPENROUTER_API_KEY / FIREWORKS_API_KEY opt-in model calls; /api/health key status shown in UI."},
+    {"id": "SEC-05", "impact": "high", "fix": "docs/PRIVACY.md discloses exact payload sent to OpenRouter/Fireworks only on explicit Synthesize/Smart rerank; UI displays same and a verification caution."},
+    {"id": "G-02", "impact": "medium", "fix": "AI features on/off toggle hides Synthesize and Smart rerank buttons and persists per browser."},
+    {"id": "SEC-01", "impact": "medium", "fix": "db/schema.sql users.role CHECK now includes 'child' so Postgres RLS mode accepts child upserts."},
+    {"id": "SEC-16", "impact": "medium", "fix": "/api/models and /api/models/refresh now enforce identity allowlist + rate limiter; /api/health stays unauthenticated solely for container HEALTHCHECK and returns no user data."},
+    {"id": "SEC-14", "impact": "low", "fix": "PATCH clickedUrl validated as http(s) URL <= 2048 chars."},
+    {"id": "SEC-11", "impact": "low", "fix": "docs/PRIVACY.md documents displayName on /api/identity."},
+    {"id": "SEC-15", "impact": "low", "fix": "README.md corrected: Postgres 5432 is expose-only inside Docker, not published to host."},
+    {"id": "SEC-12", "impact": "low", "fix": "ADMIN_EMAILS documented in README.md and .env.example."},
+    {"id": "SEC-09", "impact": "low", "fix": "docs/PRIVACY.md corrected: demo uses local JSON files under .data/, not in-memory zero-persistence."},
+    {"id": "SEC-10", "impact": "medium", "fix": "Child role model allowlist enforced on /api/summarize and /api/rerank (empty child_allowed blocks model calls by default)."},
+    {"id": "G-03", "impact": "medium", "fix": "Direct answer and cited summary show verification caution."},
+    {"id": "G-04", "impact": "medium", "fix": "Per-search Lens selector + Ranker.LensBonus (docs/forums/source) without persisting rules."},
+    {"id": "G-05", "impact": "medium", "fix": "Bang prefix parsing + quick chips for !serper / !perplexity / !docs."},
+    {"id": "G-07", "impact": "medium", "fix": "Cost hint next to AI buttons computed from selected model costInput/costOutput."},
+    {"id": "G-08", "impact": "medium", "fix": "RateLimitInfo (limit/remaining) displayed in status; 429 returns JSON message + retryAfterSeconds."},
+    {"id": "G-09", "impact": "medium", "fix": "HistoryEvent stores mode + lens + providers; Replay restores mode/lens/model/providers and creates a new event."},
+    {"id": "G-10", "impact": "low", "fix": "Score parts shown inline without click."},
+    {"id": "G-11", "impact": "medium", "fix": "Research mode auto-enables Perplexity Standard."},
+    {"id": "G-12", "impact": "medium", "fix": "/api/models All now returns the full deduplicated scored catalog (413) while picker stays curated top-10; UI shows '10 shown from 413 scored'."},
+    {"id": "G-13", "impact": "low", "fix": "Provider error text displayed verbatim in status badges."},
+    {"id": "G-14", "impact": "medium", "fix": "Result link click records clickedUrl via PATCH."},
+    {"id": "G-15", "impact": "low", "fix": "Catalog updatedAt + source displayed in model note."},
+    {"id": "DOC-OPENSEARCH", "impact": "medium", "fix": "README.md corrected: browser default search URL is /?q=%s with /opensearch.xml autodiscovery, not POST /api/search; private browsing and iOS Safari caveats documented."}
+  ],
+  "deferred_explicitly": [
+    {"id": "SEC-02 / US-07", "reason": "Family vault share/copy/revoke/tombstone endpoints are a separate feature; PRIVACY.md and USER_STORIES.md now state Planned (not yet implemented) so no doc claims enforcement.", "acceptance": "Sharing OFF by default; explicit opt-in/revocation; only opted-in events enter family vault scope."},
+    {"id": "SEC-03 / SEC-04", "reason": "Admin cross-user deletion and cross-user aggregates in Postgres require RLS admin-bypass design; PRIVACY.md marks them planned.", "acceptance": "Admin may delete any user's events under audited RLS bypass while still seeing aggregate counts only."},
+    {"id": "SEC-08", "reason": "AGE mirror forget/purge on event deletion/retention requires storing memory_id per event and calling POST /memories/{id}/forget; PRIVACY.md marks it planned.", "acceptance": "Deleting or purging an event also forgets its AGE mirrored memory."},
+    {"id": "G-06", "reason": "URL Summarizer requires safe SSRF-guarded fetch/parse of arbitrary pages; not implemented.", "acceptance": "Allowlisted or SSRF-guarded URL fetch with cited summary and content-type checks."}
+  ],
+  "verification": {
+    "dotnet_build": "Build succeeded. 0 Warning(s) 0 Error(s)",
+    "node_check": "JS OK",
+    "bash_n": "BASH OK",
+    "http": "PHASE 10 HTTP SUITE PASS (models 10/413, 4 free + 6 paid, docs lens preference 0.6, rateLimit 30/min, clickedUrl 400/200, child synth 403, stranger /api/models 403, /api/models/refresh 200, history isolation, admin aggregates retentionDays=180)",
+    "browser": "10 model options, key status, catalog meta, docs lens badge, 23/30 budget badge, inline score parts, AI off hides buttons, Bang chip prefix + status badge"
+  }
+}

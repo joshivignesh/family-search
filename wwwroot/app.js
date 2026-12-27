@@ -24,11 +24,12 @@ const badgeClass = b => {
 };
 
 class ApiError extends Error {
-  constructor(msg, status) { super(msg); this.status = status; }
+  constructor(msg, status, data) { super(msg); this.status = status; this.data = data; }
 }
 
 let lastSearch = null; // last successful search payload
 let currentIdentity = null;
+let currentHealth = null;
 let allModels = [];
 let top10Ids = new Set();
 let historyCache = [];
@@ -40,7 +41,7 @@ async function api(path, opts) {
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
   if (!res.ok) {
     const msg = data && (data.error || data.message) ? (data.error || data.message) : 'HTTP ' + res.status;
-    throw new ApiError(msg, res.status);
+    throw new ApiError(msg, res.status, data);
   }
   return data;
 }
@@ -49,9 +50,12 @@ function friendlyError(e) {
   if (e instanceof ApiError || (e && e.status)) {
     const status = e.status;
     if (status === 403) return 'Access denied (403): you do not have permission to do that.';
-    if (status === 429) return 'Rate limited (429): too many requests — please wait and retry.';
     if (status === 404) return 'Not found (404): the requested resource does not exist.';
     if (status === 401) return 'Unauthorized (401): authentication required.';
+    if (status === 429) {
+      const retry = e.data && e.data.retryAfterSeconds ? ' Retry in ' + e.data.retryAfterSeconds + 's.' : '';
+      return 'Rate limited (429): too many requests — please wait and retry.' + retry;
+    }
   }
   const raw = e && e.message ? e.message : 'Unknown error';
   return raw.replace(/^HTTP\s*/, '');
@@ -108,7 +112,13 @@ async function loadIdentity() {
 async function loadHealth() {
   try {
     const h = await api('/api/health');
+    currentHealth = h;
     setMode(h.mode || 'demo');
+    const keys = h.subscriptionKeysConfigured || {};
+    const or = keys.openrouter ? 'OpenRouter key configured' : 'OpenRouter key not set';
+    const fw = keys['fireworks-ai'] ? 'Fireworks key configured' : 'Fireworks key not set';
+    const keyEl = $('keyStatus');
+    if (keyEl) keyEl.textContent = or + ' · ' + fw;
     return h;
   } catch (e) {
     setMode('demo');
@@ -129,8 +139,14 @@ async function loadModels() {
   try {
     const data = await api('/api/models');
     const top = (data && Array.isArray(data.top10)) ? data.top10 : [];
+    const allCount = (data && Array.isArray(data.all)) ? data.all.length : top.length;
     top10Ids = new Set(top.map(m => m.id || m.Id));
     allModels = top;
+    const metaEl = $('catalogMeta');
+    if (metaEl) {
+      const updated = data && data.updatedAt ? String(data.updatedAt).slice(0, 19).replace('T', ' ') : 'unknown';
+      metaEl.textContent = 'Catalog: ' + top.length + ' shown from ' + allCount + ' scored · updated ' + updated + ' UTC · ' + (data.source || 'offline');
+    }
     sel.innerHTML = '';
     if (!top.length) {
       sel.innerHTML = '<option value="">(no models available)</option>';
@@ -170,9 +186,33 @@ const MODE_HELP = {
   research: 'Research — up to 10 sources; enable Perplexity Standard ($5/1k) for deeper recall, then use Synthesize for a cited answer.'
 };
 
+function aiEnabled() {
+  const el = $('aiEnabled');
+  return el ? el.checked : true;
+}
+
+function selectedModel() {
+  return allModels.find(m => (m.id || m.Id) === $('modelPicker').value) || null;
+}
+
+function modelCostHint() {
+  const m = selectedModel();
+  if (!m) return '';
+  const isFree = !m.costInput && !m.costOutput;
+  return isFree
+    ? 'FREE model ($0/1M) — no model charge; provider terms still apply.'
+    : 'Paid model: ' + fmtUsdPer1M(m.costInput) + ' input / ' + fmtUsdPer1M(m.costOutput) + ' output per 1M tokens (~$' +
+      (m.costInput / 1000).toFixed(6) + ' per 1k input tokens; a 2k-token summary costs ~$' + (m.costInput * 0.002 + m.costOutput * 0.0003).toFixed(6) + ').';
+}
+
 function currentIntent() {
   const checked = document.querySelector('input[name="intent"]:checked');
   return checked ? checked.value : 'web';
+}
+
+function currentLens() {
+  const el = $('lensPicker');
+  return el ? el.value : 'general';
 }
 
 function updateModeHelp() {
@@ -204,17 +244,41 @@ function highlightTerms(text, terms) {
 
 async function search(opts) {
   opts = opts || {};
-  const q = opts.query !== undefined ? opts.query : $('q').value.trim();
+  let q = opts.query !== undefined ? opts.query : $('q').value.trim();
   if (!q) { showError('Enter a query.'); return; }
+  if (opts.mode) {
+    const radio = document.querySelector('input[name="intent"][value="' + opts.mode + '"]');
+    if (radio) radio.checked = true;
+  }
+  if (opts.lens) $('lensPicker').value = opts.lens;
+  if (opts.modelId) $('modelPicker').value = opts.modelId;
+  if (Array.isArray(opts.providerIds)) {
+    $('prov-serper').checked = opts.providerIds.includes('serper') || opts.providerIds.includes('demo-serper');
+    $('prov-perplexity-fast').checked = opts.providerIds.includes('perplexity-fast') || opts.providerIds.includes('demo-perplexity');
+    $('prov-perplexity-standard').checked = opts.providerIds.includes('perplexity-standard');
+  }
+  let providers = currentProviderIds();
+  let mode = currentIntent();
+  let bangLabel = '';
+  const bang = q.match(/^!(serper|perplexity|docs|web|research)\s+([\s\S]+)$/i);
+  if (bang) {
+    const token = bang[1].toLowerCase();
+    q = bang[2].trim();
+    if (token === 'serper') { providers = ['serper']; bangLabel = '!serper → Google via Serper only'; }
+    else if (token === 'perplexity') { providers = ['perplexity-fast']; bangLabel = '!perplexity → Perplexity Fast only'; }
+    else { mode = token; bangLabel = '!' + token + ' → ' + token + ' mode'; }
+  }
+  $('q').value = q;
   showError('');
   $('results').innerHTML = '<div class="empty">Searching…</div>';
   $('answerPanel').hidden = true;
   $('status').innerHTML = '';
-  const body = { query: q, modelId: $('modelPicker').value || '', providerIds: currentProviderIds(), mode: currentIntent() };
+  const body = { query: q, modelId: $('modelPicker').value || '', providerIds: providers, mode, lens: currentLens() };
   if (!body.providerIds.length) { showError('Select at least one provider.'); return; }
   try {
     const data = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     lastSearch = data;
+    if (bangLabel) data.bangLabel = bangLabel;
     const isDemo = String(data.mode || '').toLowerCase() === 'demo';
     setMode(data.mode || (isDemo ? 'demo' : 'live'));
     renderSearch(data);
@@ -240,6 +304,7 @@ function renderAnswer(data, demo) {
       (answer.title ? '<h2>' + esc(answer.title) + '</h2>' : '') +
       '<p>' + esc(answer.snippet || '') + '</p>' +
       (answer.url ? '<div class="url"><a href="' + esc(answer.url) + '" target="_blank" rel="noopener noreferrer">' + esc(answer.url) + '</a></div>' : '') +
+      '<div class="hint">Verify time-sensitive or high-stakes answers against the linked source. Direct answers and model summaries can be wrong.</div>' +
       '</div>';
   } else {
     html += '<div class="answer-note">' +
@@ -248,10 +313,15 @@ function renderAnswer(data, demo) {
         : 'No direct answer was returned for this query — use the ranked sources below.') +
       '</div>';
   }
+  if (!aiEnabled()) {
+    html += '<div class="synth-row"><span class="badge">AI features off</span><span class="hint">Synthesize and Smart rerank are hidden; no model API calls are made. Toggle “AI features on” above to enable them.</span></div>';
+    panel.innerHTML = html;
+    return;
+  }
   html += '<div class="synth-row">' +
     '<button type="button" class="ghost" id="synthBtn">Synthesize a cited summary with ' + esc(modelLabel) + '</button>' +
     '<button type="button" class="ghost" id="rerankBtn">Smart rerank (LLM 0–10)</button>' +
-    '<span class="hint">Model calls are opt-in: Serper/Perplexity supply the sources; a cheap model only reorders or summarizes them when you click.</span>' +
+    '<span class="hint">Opt-in model call: your query + the result titles, URLs and snippets shown below are sent to your configured OpenRouter/Fireworks model. ' + esc(modelCostHint()) + '</span>' +
     '<span id="synthResult" class="synth-result"></span>' +
     '<span id="rerankStatus" class="rerank-status"></span>' +
     '</div>';
@@ -316,19 +386,30 @@ function renderSearch(data) {
     const name = typeof p === 'string' ? p : (p.name || p.id || 'provider');
     const count = typeof p === 'object' ? (p.count !== undefined ? p.count : (Array.isArray(p.hits) ? p.hits.length : '—')) : '—';
     const ms = typeof p === 'object' && p.ms !== undefined ? ' / ' + p.ms + 'ms' : '';
-    return '<span class="badge">' + esc(name) + ' ' + esc(count) + ' hits' + esc(ms) + (typeof p === 'object' && p.error ? ' ERROR' : '') + '</span>';
+    const err = typeof p === 'object' && p.error ? ' · ' + p.error : '';
+    return '<span class="badge' + (err ? ' error' : '') + '">' + esc(name) + ' ' + esc(count) + ' hits' + esc(ms) + esc(err) + '</span>';
   }).join('');
   const shown = (data.results || []).length;
   const total = data.totalCandidates != null ? data.totalCandidates : shown;
+  const rl = data.rateLimit || {};
   $('status').innerHTML =
     (demo ? '<span class="badge demo">DEMO FIXTURES</span>' : '<span class="badge live">LIVE</span>') +
     '<span class="badge">' + esc(data.intent || 'web') + '</span>' +
+    (data.lens && data.lens !== 'general' ? '<span class="badge lens">' + esc(data.lens) + ' lens</span>' : '') +
+    (data.bangLabel ? '<span class="badge lens">' + esc(data.bangLabel) + '</span>' : '') +
     providers +
     '<span class="badge">' + shown + ' shown / ' + total + ' relevant</span>' +
+    (rl.limit != null ? '<span class="badge">' + esc(rl.remaining) + '/' + esc(rl.limit) + ' budget left</span>' : '') +
     (data.elapsedMs != null ? '<span class="badge">' + esc(data.elapsedMs) + 'ms</span>' : '');
 
   const results = data.results || [];
-  if (!results.length) { $('results').innerHTML = '<div class="empty">No relevant results. Try a different query, disable Docs / Code strictness, or check your domain rules.</div>'; return; }
+  if (!results.length) {
+    const reason = total === 0
+      ? 'No provider returned candidates. Check provider keys and network access.'
+      : 'All ' + total + ' candidates were filtered out by the relevance gate or your domain rules. Try a broader query, another Lens, or remove strict rules.';
+    $('results').innerHTML = '<div class="empty">No relevant results. ' + esc(reason) + '</div>';
+    return;
+  }
   $('results').innerHTML = results.map(r => {
     const p = r.parts || {};
     const badges = (r.seenIn || []).map(s => '<span class="badge">' + esc(s) + '</span>').join('');
@@ -349,7 +430,7 @@ function renderSearch(data) {
       (r.why ? '<div class="why">Why this result: ' + esc(r.why) + '</div>' : '') +
       llmReason +
       '<div class="meta">' + badges + matched + snippetKind + llmScore +
-        '<details class="score-details"><summary>score ' + fmt(r.score) + '</summary><span>src ' + src + ' + text ' + text + ' + date ' + rec + ' + pref ' + pref + '</span></details>' +
+        '<span class="score-parts" title="Rank score breakdown">score ' + fmt(r.score) + ' (src ' + src + ' + text ' + text + ' + date ' + rec + ' + pref ' + pref + ')</span>' +
         '<span class="actions">' +
           '<button data-action="boost">Boost</button>' +
           '<button data-action="demote">Demote</button>' +
@@ -376,6 +457,16 @@ function renderSearch(data) {
       search({ query: $('q').value });
     }));
   }
+
+  document.querySelectorAll('#results article.result h2 a').forEach(link => {
+    link.addEventListener('click', () => {
+      if (!data.eventId || !link.href) return;
+      api('/api/history/' + encodeURIComponent(data.eventId), {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clickedUrl: link.href })
+      }).then(() => loadHistory()).catch(() => {});
+    });
+  });
 
   document.querySelectorAll('.actions button').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -500,7 +591,14 @@ function renderHistory(events) {
       const item = btn.closest('.history-item');
       const q = item.querySelector('.h-query').dataset.query || '';
       $('q').value = q;
-      await search({ query: q });
+      const ev = historyCache.find(e => String(e.eventId) === String(btn.dataset.eventId)) || {};
+      await search({
+        query: q,
+        mode: ev.mode || undefined,
+        lens: ev.lens || undefined,
+        modelId: ev.modelId || undefined,
+        providerIds: Array.isArray(ev.providers) ? ev.providers : undefined
+      });
       $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
@@ -553,8 +651,10 @@ function renderAggregates(data) {
     return '<h3 class="agg-title">' + esc(title) + '</h3>' + rows;
   }).filter(Boolean).join('');
   if (!sections) { el.className = 'empty'; el.textContent = 'No aggregates reported.'; return; }
+  const retDays = data && (data.retentionDays ?? data.retention_days);
+  const retLine = retDays != null ? '<div class="hint">Retention: ' + esc(retDays) + ' days (admin / member; child 90 days)</div>' : '';
   el.className = '';
-  el.innerHTML = '<div class="admin-grid">' + sections + '</div>';
+  el.innerHTML = '<div class="admin-grid">' + sections + '</div>' + retLine;
 }
 
 async function loadAdmin() {
@@ -577,6 +677,18 @@ function init() {
 
   $('searchForm').addEventListener('submit', e => { e.preventDefault(); search(); });
   document.querySelectorAll('input[name="intent"]').forEach(el => el.addEventListener('change', updateModeHelp));
+  const aiToggle = $('aiEnabled');
+  if (aiToggle) {
+    aiToggle.checked = localStorage.getItem('familySearchAi') !== 'off';
+    aiToggle.addEventListener('change', () => {
+      localStorage.setItem('familySearchAi', aiToggle.checked ? 'on' : 'off');
+      if (lastSearch) renderAnswer(lastSearch, String(lastSearch.mode || '').toLowerCase() === 'demo');
+    });
+  }
+  document.querySelectorAll('.bang-chip').forEach(btn => btn.addEventListener('click', () => {
+    $('q').value = (btn.dataset.bang || '') + $('q').value.trim();
+    $('q').focus();
+  }));
   updateModeHelp();
   $('refreshPrefs').addEventListener('click', loadPrefs);
   $('refreshHistory').addEventListener('click', loadHistory);

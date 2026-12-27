@@ -23,7 +23,8 @@ public static class Ranker
         string query,
         IEnumerable<(string name, double weight, List<SearchHit> hits)> sources,
         IReadOnlyList<PrefRule> rules,
-        string intent = "web")
+        string intent = "web",
+        string lens = "general")
     {
         var byCanonicalUrl = new Dictionary<string, SearchHit>(StringComparer.OrdinalIgnoreCase);
 
@@ -64,6 +65,7 @@ public static class Ranker
         }
 
         var intentKey = NormaliseIntent(intent);
+        var lensKey = NormaliseLens(lens);
         var tokens = Regex.Matches(query.ToLowerInvariant(), @"[a-z0-9]{2,}")
             .Select(m => m.Value)
             .Where(t => !StopWords.Contains(t))
@@ -90,16 +92,17 @@ public static class Ranker
                 continue;
 
             var authority = IsAuthoritativeDoc(hit.Domain, phrase);
+            var lensDelta = LensBonus(lensKey, hit.Domain);
             hit.Parts.Text = TextScore(tokens, hit.Title, hit.Snippet) * (intentKey == "docs" ? 1.3 : 1.0);
             hit.Parts.Recency = RecencyBonus(hit.Date, intentKey);
-            hit.Parts.Preference = PreferenceDelta(rule);
+            hit.Parts.Preference = PreferenceDelta(rule) + lensDelta;
             var authorityBonus = authority && intentKey is "docs" or "web" ? 0.35 : 0.0;
             var phraseBonus = !string.IsNullOrWhiteSpace(phrase) && phrase.Length >= 6 &&
                               (lowerTitle.Contains(phrase, StringComparison.Ordinal) || lowerSnippet.Contains(phrase, StringComparison.Ordinal))
                 ? 0.25 : 0.0;
 
             hit.Score = Math.Round(hit.Parts.Source + hit.Parts.Text + hit.Parts.Recency + hit.Parts.Preference + authorityBonus + phraseBonus, 4);
-            hit.Why = BuildWhy(hit, tokens.Count, authority, pinned, hit.SeenIn.Count, phraseBonus > 0);
+            hit.Why = BuildWhy(hit, tokens.Count, authority, pinned, hit.SeenIn.Count, phraseBonus > 0, lensKey);
             merged.Add(hit);
         }
 
@@ -122,12 +125,13 @@ public static class Ranker
         return diversified;
     }
 
-    private static string BuildWhy(SearchHit hit, int totalTokens, bool authoritative, bool pinned, int sourceCount, bool exactPhrase)
+    private static string BuildWhy(SearchHit hit, int totalTokens, bool authoritative, bool pinned, int sourceCount, bool exactPhrase, string lens)
     {
         var bits = new List<string>();
         if (totalTokens > 0) bits.Add($"{hit.MatchedTerms.Count}/{totalTokens} query terms");
         if (exactPhrase) bits.Add("exact phrase");
         if (authoritative) bits.Add("official/authoritative domain");
+        if (lens != "general" && hit.Parts.Preference > 0) bits.Add($"{lens} lens");
         if (hit.Parts.Recency > 0) bits.Add("recent");
         if (sourceCount > 1) bits.Add($"{sourceCount} providers agree");
         if (pinned) bits.Add("pinned by your rule");
@@ -137,14 +141,48 @@ public static class Ranker
         return string.Join(" · ", bits);
     }
 
-    private static string NormaliseIntent(string? intent) =>
-        (intent ?? "web").Trim().ToLowerInvariant() switch
+    private static string NormaliseIntent(string? mode) =>
+        (mode ?? "web").Trim().ToLowerInvariant() switch
         {
             "docs" or "code" or "docs-code" => "docs",
             "recent" or "news" => "recent",
             "research" or "deep" => "research",
             _ => "web"
         };
+
+    private static string NormaliseLens(string? lens) =>
+        (lens ?? "general").Trim().ToLowerInvariant() switch
+        {
+            "docs" or "official" => "docs",
+            "forums" or "community" => "forums",
+            "source" or "repos" or "github" => "source",
+            _ => "general"
+        };
+
+    // Kagi-style Lenses: temporary, per-search domain presets (never persisted as user rules).
+    private static double LensBonus(string lens, string domain)
+    {
+        var d = domain.ToLowerInvariant();
+        return lens switch
+        {
+            "docs" => IsDocDomain(d) ? 0.6 : 0.0,
+            "forums" => IsForumDomain(d) ? 0.6 : (IsCommercialJunk(d) ? -0.2 : 0.0),
+            "source" => IsSourceDomain(d) ? 0.6 : 0.0,
+            _ => 0.0
+        };
+    }
+
+    private static bool IsDocDomain(string d) =>
+        d.StartsWith("docs.", StringComparison.Ordinal) || d.Contains("learn") || d.Contains("dev") || d.Contains("documentation");
+
+    private static bool IsForumDomain(string d) =>
+        d.Contains("stackoverflow") || d.Contains("reddit") || d.Contains("news.ycombinator") || d.Contains("dev.to") || d.Contains("forum");
+
+    private static bool IsSourceDomain(string d) =>
+        d.Contains("github") || d.Contains("gitlab") || d.Contains("bitbucket") || d.Contains("codeberg");
+
+    private static bool IsCommercialJunk(string d) =>
+        d.Contains("pinterest") || d.Contains("allrecipes") || d.Contains("pinterest.com");
 
     private static bool IsAuthoritativeDoc(string domain, string phrase)
     {

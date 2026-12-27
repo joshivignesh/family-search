@@ -1,54 +1,60 @@
 # Privacy Policy — Family Meta-Search & Search Memory Ledger
 
-Version: 0.2.0 (phase_2). Applies to the family-search app (local/Tailscale Serve, single-family deployment).
+Version: 0.3.0 (phase_10). Applies to the family-search app (local/Tailscale Serve, single-family deployment).
+This document describes **enforced behavior**, and labels planned controls explicitly as *Planned (not yet implemented)*.
 
 ## Scope
 
-The app is a private family search tool. It is NOT a public service. All data lives on the family's own host; no data is sent to any third party except the search providers (Serper/Perplexity) when a search is executed, and only the user's query string is transmitted (never user identity, history, or notes).
+The app is a private family search tool. It is NOT a public service. All stored data lives on the family's own host.
+
+Third-party transmission:
+- **Every search** sends the query string to the enabled search providers (Serper for Google, Perplexity). No user identity, history, notes, or preferences are sent to those providers.
+- **Only when you click Synthesize or Smart rerank** (with "AI features on") does the app call the selected OpenRouter or Fireworks model with your query and the displayed result titles, URLs, and snippets, truncated to a bounded payload. No notes, ratings, history, or user identity are included. Disable "AI features" in the UI to block those buttons entirely.
+- **Catalog refresh** fetches public metadata from `models.dev` and `ollama.com`; no user data is included.
 
 ## Data collected
 
 Per user (scope `family-search/u/<user-id>`):
-- Search events: query text, timestamp, providers used, model id, result count, topics, clicked URL, optional note/rating.
+- Search events: query text, timestamp, providers used, mode, lens, model id, result count, topics, clicked URL (recorded when you click a result link), optional note/rating, and a stored result snapshot (titles, URLs, snippets, scores).
 - Preferences: per-user domain rules (boost|demote|pin|block).
-- Identity: email (from authenticator header) and role (admin/member/child) — stored as identity metadata only.
+- Identity: email (from authenticator header), display name, and role (admin/member/child) — identity metadata only.
 
 Never collected: precise location, device identifiers beyond authenticated session, payment data, passwords.
 
 ## Identity & access
 
 - Identity source: `X-Forwarded-Email` header from Tailscale/authenticator; demo default `demo@family.local`.
-- Roles: `admin` (family owner), `member` (adult family member), `child` (minor).
-- Email allowlist: only emails on the allowlist in `family-policy.example.json` (config `family-policy.json`) can authenticate; all other requests are rejected.
-- Identity response (`GET /api/identity`) exposes `userId`, `email`, `role` only.
+- Roles: `admin` (family owner), `member` (adult family member), `child` (minor). `ADMIN_EMAILS` grants admin role in addition to the family policy.
+- Email allowlist: only emails on the allowlist in `config/family-policy.json` (template `family-policy.example.json`) can authenticate in live mode; all others are rejected with `403`. In demo mode the placeholder `demo@family.local` admin and arbitrary `demo+name@...` member identities are accepted.
+- `GET /api/health` is intentionally unauthenticated (container `HEALTHCHECK`); it returns only booleans and catalog metadata, no user data.
+- `GET /api/identity` exposes `userId`, `email`, `displayName`, `role`.
 
 ## Segregation
 
 - Every table carries `user_id`; Postgres RLS policy: `USING (user_id = current_setting('app.user_id', true))`.
-- AGE memory writes/reads always pass `scope=family-search/u/<user-id>`; no cross-scope reads.
-- A history query for user A must never return user B's events.
+- AGE memory writes/reads (when `AGE_MIRROR_URL` is configured) always pass `scope=family-search/u/<user-id>`; no cross-scope reads.
+- A history query for user A must never return user B's events; cross-user `PATCH`/`DELETE` returns `404`.
 
 ## Parental control
 
-- `child` role: search history and ledger entries are parents-visible (aggregates/counts), not child-editable without admin approval.
-- `child` role may be restricted to an allowlist/blocklist of providers and models.
-- Admins can view aggregate counts (event counts, topic frequency) — never private query contents, notes, or clicked URLs.
+- `child` role: 90-day retention (vs 180 days for admin/member), restricted providers from `policy.providers.child_allowed`, and model calls blocked unless `policy.models.child_allowed` explicitly lists the chosen model (empty by default = blocked).
+- Admins see family aggregate counts (event counts, topic/provider frequency, retentionDays) — **never** private query contents, notes, or clicked URLs.
+- *Planned (not yet implemented):* parents-visible child ledger reads/erasure and admin delete-any-user-data through Postgres RLS admin bypass.
 
 ## Consent & sharing
 
-- Family vault sharing is explicit opt-in per user: "share to family vault". Default is OFF.
-- Only explicitly opted-in events are copied/mirrored into the family vault scope; private history is never copied silently.
-- Admins see aggregate counts across the family (never private contents) unless a user explicitly shares.
+- *Planned (not yet implemented):* explicit opt-in "share to family vault" events, vault copy/mirror/revoke endpoints, and tombstoned aggregate counts. No sharing endpoints or vault scope exist yet; nothing is shared silently.
+- Admins see aggregate counts only, as stated above.
 
 ## Retention & deletion
 
-- Retention is configurable per role (default: 180 days for members, 90 days for children). Events older than retention are purged automatically.
-- Deletion: user can delete own events via API; admin can delete any user's events or the whole account (GDPR-style erasure).
-- On deletion, the ledger event, associated memory-scope entries, and notes are removed; tombstoned aggregate count is kept only if sharing was opted in.
+- Retention is enforced at startup and on search (default: 180 days for admin/member, 90 days for children). Events older than retention are purged automatically.
+- Users can delete their own events via `DELETE /api/history/{eventId}` and filter history by date range, query, and topic.
+- *Planned (not yet implemented):* admin delete-any-user-data and AGE mirror `forget`/purge on deletion. Deleting a JSON-store event removes it from the local history file; if an AGE mirror was configured, its mirrored memory is not yet forgotten automatically.
 - Model catalog refresh (models.dev + Ollama tags + retirement list) is not user data and is not retained per user.
 
 ## Non-negotiables
 
 - No secrets in the repo; no key values in files; `.env.example` placeholders only.
 - No Docker/VPN/service mutation during implementation.
-- Offline demo mode must run and be verifiable with zero keys; demo mode uses `demo@family.local` and an in-memory/zero-persistence store.
+- Offline demo mode runs and is verifiable with zero keys; it uses `demo@family.local` and a local JSON file store under `.data/` (not Postgres; not a zero-persistence in-memory store).

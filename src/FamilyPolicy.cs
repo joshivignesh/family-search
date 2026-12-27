@@ -24,6 +24,7 @@ public sealed class FamilyPolicy
     public List<AllowEntry> EmailAllowlist { get; set; } = new();
     public Dictionary<string, RolePolicy> Roles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<string> ChildAllowedProviders { get; set; } = new();
+    public List<string> ChildAllowedModels { get; set; } = new();
     public Dictionary<string, int> RetentionPerRole { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public static FamilyPolicy FailClosedPolicy(string? path) => new FamilyPolicy { FailClosed = true, FilePath = path };
@@ -91,6 +92,14 @@ public sealed class FamilyPolicy
                 if (providers.TryGetProperty("child_allowed", out var ca) && ca.ValueKind == JsonValueKind.Array)
                 {
                     policy.ChildAllowedProviders = ca.EnumerateArray().Select(v => v.GetString()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim().ToLowerInvariant()).ToList();
+                }
+            }
+
+            if (root.TryGetProperty("models", out var modelsNode) && modelsNode.ValueKind == JsonValueKind.Object)
+            {
+                if (modelsNode.TryGetProperty("child_allowed", out var cm) && cm.ValueKind == JsonValueKind.Array)
+                {
+                    policy.ChildAllowedModels = cm.EnumerateArray().Select(v => v.GetString()).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim().ToLowerInvariant()).ToList();
                 }
             }
 

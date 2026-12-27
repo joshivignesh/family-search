@@ -38,6 +38,10 @@ Tailscale Serve is configured on the Linux host (see below).
 | `SERPER_API_KEY` | yes | Google Search via Serper |
 | `PERPLEXITY_API_KEY` | yes | Perplexity Search |
 | `PERPLEXITY_SEARCH_TYPE` | no | `fast` (default) or `standard` |
+| `OPENROUTER_API_KEY` | no | Opt-in grounded Synthesize / Smart rerank for OpenRouter models in the top-10 picker |
+| `FIREWORKS_API_KEY` | no | Opt-in grounded Synthesize / Smart rerank for Fireworks models in the top-10 picker |
+| `MODEL_SUBSCRIPTIONS` | no | Catalog scope (default `openrouter,fireworks-ai`) |
+| `ADMIN_EMAILS` | no | Comma-separated emails granted admin role in addition to family policy |
 | `AGE_MIRROR_URL` | no | AGE memory mirror URL (empty = disabled) |
 | `DATABASE_URL` | no | Postgres connection string (defaults to compose service) |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | no | Container credentials |
@@ -57,7 +61,9 @@ Verify: `tailscale serve status`. Disable: `tailscale serve reset`.
 
 ## OpenSearch / browser configuration
 
-The app does **not** ship a custom browser. Use OpenSearch-compatible configuration: point your search provider/browser at the app's `/api/search` endpoint and configure your browser's default search to the tailnet URL, e.g. `https://<host>.<tailnet>.ts.net:5080`.
+The app does **not** ship a custom browser. Set your browser's default search engine to the tailnet URL with a `q` query parameter: `https://<host>.<tailnet>.ts.net:5080/?q=%s` (or autodiscover via `/opensearch.xml`). The JSON API is `/api/search` (POST); the browser search URL is `/?q=<terms>`.
+
+Private browsing: browsers do not apply custom search engines or `policies.json` consistently in private/incognito windows — open the tailnet URL directly or set the search engine inside the private profile. iOS Safari's fixed regional engine list does not allow a custom default; use a bookmark or a Home Screen shortcut.
 
 ## Rollback
 
@@ -90,4 +96,4 @@ For the Postgres volume: `docker run --rm -v family-search-pgdata:/data -v "$PWD
 ## Ports
 
 - `5080` — app (HTTP)
-- `5432` — Postgres (exposed for tooling; not required externally)
+- `5432` — Postgres **internal only** (`expose` inside Docker network; not published to the host)

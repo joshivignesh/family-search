@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": "9_design_brief_closure_verified",
+  "phase": 10,
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -143,6 +143,14 @@
         "Testability overrides SERPER_BASE_URL / PERPLEXITY_BASE_URL / LLM_BASE_URL for stub verification without secrets"
       ],
       "quality_score": 0.95
+    },
+    {
+      "phase": 10,
+      "trigger": "https://dannb.org/blog/2023/how-kagi-beats-google/ + FlatFootFox critic closure deleg_76f7d1a6",
+      "artifact": "artifacts/phase_10/dann_berg_and_critic_closure_v1.json",
+      "applied": "24 fixes incl. docs/UI honesty on opt-in model calls, AI kill switch, child model allowlist, Postgres child role, /api/models auth+rate limit, Lenses, Bangs, Replay fidelity, cost hints, rate-limit budget, clickedUrl validation, OpenSearch docs",
+      "deferred": "family vault sharing, admin cross-user Postgres RLS, AGE mirror forget, URL Summarizer \u2014 explicitly marked planned in PRIVACY.md / USER_STORIES.md",
+      "verification": "dotnet build 0 warnings 0 errors; node --check OK; HTTP suite PASS; browser UI PASS"
     }
   ],
   "verified_artifacts": [
@@ -187,7 +195,8 @@
     "wwwroot/app.js",
     "wwwroot/index.html",
     "wwwroot/opensearch.xml",
-    "wwwroot/style.css"
+    "wwwroot/style.css",
+    "artifacts/phase_10/dann_berg_and_critic_closure_v1.json"
   ],
   "model_routing": {
     "phase_2": "inherited configured cheap delegation route; live metadata to be verified from child transcripts"
@@ -201,6 +210,7 @@
     "deferred_with_acceptance_criteria": "artifacts/phase_5/improvement_loop_v1.json#deferred",
     "unverified_ledger": "artifacts/phase_5/improvement_loop_v1.json#unverified_ledger",
     "user_confirmed": "Keep agentic-orchestration as global approach with mandatory improvement loop; add API keys later",
-    "careeros_resume": "AGE scope careeros 2026-12-25 Daily Companion Rate limiting & throttling; learning-dashboard uncommitted rebuild; facts.json keys careeros_resume_2026_12_25, family_search_state_2026_12_25, global_orchestration_2026_12_25"
+    "careeros_resume": "AGE scope careeros 2026-12-25 Daily Companion Rate limiting & throttling; learning-dashboard uncommitted rebuild; facts.json keys careeros_resume_2026_12_25, family_search_state_2026_12_25, global_orchestration_2026_12_25",
+    "last_phase": 10
   }
 }

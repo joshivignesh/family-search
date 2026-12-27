@@ -215,7 +215,7 @@ public sealed class ModelCatalog
         return new CatalogResponse
         {
             Top10 = top10,
-            All = top10,
+            All = all,
             UpdatedAt = c.UpdatedAt.ToString("o"),
             Source = c.Source
         };

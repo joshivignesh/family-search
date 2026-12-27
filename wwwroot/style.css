@@ -180,6 +180,14 @@ button.remove-rule:hover { border-color: var(--danger); color: var(--danger); }
 mark { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--foreground); border-radius: 3px; padding: 0 2px; }
 .badge.snippet-kind { border-style: dashed; }
 .badge.llm-score { border-color: var(--live); color: var(--live); font-weight: 700; }
+.badge.error { border-color: var(--danger); color: var(--danger); }
+.badge.lens { border-color: var(--live); color: var(--live); }
+.score-parts { font-size: 11.5px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.lens-row, .bang-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.lens-wrap, .ai-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.lens-wrap select { padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+.bang-chip { padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); cursor: pointer; font-family: ui-monospace, monospace; font-size: 11.5px; }
+.bang-chip:hover { border-color: var(--live); }
 .rerank-status { width: 100%; }
 .related-panel { background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 13px 16px; }
 .related-panel h3 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground); }

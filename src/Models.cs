@@ -12,6 +12,27 @@ public sealed class SearchHit
     public int SourceRank { get; set; }
     public double Score { get; set; }
     public ScoreParts Parts { get; set; } = new();
+    public List<string> MatchedTerms { get; set; } = new();
+    public string Why { get; set; } = "";
+}
+
+public sealed class InstantAnswer
+{
+    public string Kind { get; set; } = "answerBox"; // answerBox | knowledgeGraph
+    public string Title { get; set; } = "";
+    public string Snippet { get; set; } = "";
+    public string Url { get; set; } = "";
+    public string Domain { get; set; } = "";
+    public string Source { get; set; } = "";
+}
+
+public sealed class SearchSummary
+{
+    public string Text { get; set; } = "";
+    public string ModelId { get; set; } = "";
+    public string Provider { get; set; } = "";
+    public string Status { get; set; } = ""; // generated | unavailable | rejected
+    public string Message { get; set; } = "";
 }
 
 public sealed class ScoreParts
@@ -34,10 +55,14 @@ public sealed class SearchResponse
 {
     public string Query { get; set; } = "";
     public string Mode { get; set; } = "";
+    public string Intent { get; set; } = "web";
     public long ElapsedMs { get; set; }
     public string EventId { get; set; } = "";
     public List<SearchHit> Results { get; set; } = new();
+    public int TotalCandidates { get; set; }
     public List<ProviderTiming> Providers { get; set; } = new();
+    public InstantAnswer? InstantAnswer { get; set; }
+    public SearchSummary? Summary { get; set; }
 }
 
 public sealed class PrefRule

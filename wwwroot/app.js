@@ -136,15 +136,24 @@ async function loadModels() {
       sel.innerHTML = '<option value="">(no models available)</option>';
       return;
     }
+    const isFree = m => !m.costInput && !m.costOutput;
+    const freeModels = top.filter(isFree);
+    const paidModels = top.filter(m => !isFree(m));
     const frag = document.createDocumentFragment();
-    for (const m of top) {
-      const id = m.id || m.Id || '';
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = modelOptionLabel(m) + (m.available === false ? ' (retired)' : '');
-      opt.disabled = m.available === false;
-      opt.dataset.modelId = id;
-      frag.appendChild(opt);
+    for (const [group, items] of [['FREE (' + freeModels.length + ')', freeModels], ['CHEAP PAID (' + paidModels.length + ')', paidModels]]) {
+      if (!items.length) continue;
+      const og = document.createElement('optgroup');
+      og.label = group;
+      for (const m of items) {
+        const id = m.id || m.Id || '';
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = modelOptionLabel(m) + (m.available === false ? ' (retired)' : '');
+        opt.disabled = m.available === false;
+        opt.dataset.modelId = id;
+        og.appendChild(opt);
+      }
+      frag.appendChild(og);
     }
     sel.appendChild(frag);
     return top;
@@ -152,6 +161,25 @@ async function loadModels() {
     sel.innerHTML = '<option value="">(models unavailable: ' + esc(friendlyError(e)) + ')</option>';
     return [];
   }
+}
+
+const MODE_HELP = {
+  web: 'Web — balanced Google (Serper) + Perplexity Fast, deduplicated and relevance-filtered. Best for everyday lookups.',
+  docs: 'Docs / Code — boosts official docs, GitHub and Stack Overflow, requires 2+ query-term matches, shows up to 8 sources.',
+  recent: 'Recent — boosts pages dated within the last year (2.4× freshness weight). Best for releases and "what changed".',
+  research: 'Research — up to 10 sources; enable Perplexity Standard ($5/1k) for deeper recall, then use Synthesize for a cited answer.'
+};
+
+function currentIntent() {
+  const checked = document.querySelector('input[name="intent"]:checked');
+  return checked ? checked.value : 'web';
+}
+
+function updateModeHelp() {
+  const mode = currentIntent();
+  $('modeHelp').textContent = MODE_HELP[mode] || MODE_HELP.web;
+  const std = $('prov-perplexity-standard');
+  if (mode === 'research' && !std.checked && !$('prov-perplexity-fast').checked) std.checked = true;
 }
 
 function currentProviderIds() {
@@ -162,14 +190,27 @@ function currentProviderIds() {
   return ids;
 }
 
+function highlightTerms(text, terms) {
+  const escaped = esc(text || '');
+  const list = (terms || []).filter(t => String(t).length >= 2).sort((a, b) => b.length - a.length);
+  let out = escaped;
+  for (const t of list) {
+    const token = esc(t);
+    // Only highlight whole-ish tokens so "10" does not mark inside "4100"
+    out = out.replace(new RegExp('(?<![\\w])(' + token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')(?![\\w])', 'gi'), '<mark>$1</mark>');
+  }
+  return out;
+}
+
 async function search(opts) {
   opts = opts || {};
   const q = opts.query !== undefined ? opts.query : $('q').value.trim();
   if (!q) { showError('Enter a query.'); return; }
   showError('');
   $('results').innerHTML = '<div class="empty">Searching…</div>';
+  $('answerPanel').hidden = true;
   $('status').innerHTML = '';
-  const body = { query: q, modelId: $('modelPicker').value || '', providerIds: currentProviderIds() };
+  const body = { query: q, modelId: $('modelPicker').value || '', providerIds: currentProviderIds(), mode: currentIntent() };
   if (!body.providerIds.length) { showError('Select at least one provider.'); return; }
   try {
     const data = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -177,10 +218,67 @@ async function search(opts) {
     const isDemo = String(data.mode || '').toLowerCase() === 'demo';
     setMode(data.mode || (isDemo ? 'demo' : 'live'));
     renderSearch(data);
+    renderAnswer(data, isDemo);
     await Promise.all([loadHistory(), loadAdmin()]);
   } catch (e) {
     $('results').innerHTML = '';
+    $('answerPanel').hidden = true;
     showError('Search failed: ' + friendlyError(e));
+  }
+}
+
+function renderAnswer(data, demo) {
+  const panel = $('answerPanel');
+  panel.hidden = false;
+  const answer = data.instantAnswer;
+  const modelId = $('modelPicker').value || '';
+  const modelLabel = modelId || 'selected model';
+  let html = '';
+  if (answer) {
+    html += '<div class="direct-answer">' +
+      '<div class="answer-label">Direct answer · ' + esc(answer.source || answer.kind || 'Serper') + '</div>' +
+      (answer.title ? '<h2>' + esc(answer.title) + '</h2>' : '') +
+      '<p>' + esc(answer.snippet || '') + '</p>' +
+      (answer.url ? '<div class="url"><a href="' + esc(answer.url) + '" target="_blank" rel="noopener noreferrer">' + esc(answer.url) + '</a></div>' : '') +
+      '</div>';
+  } else {
+    html += '<div class="answer-note">' +
+      (demo
+        ? 'Demo mode: no live direct answer is available. Serper returns an instant-answer card automatically when Google has one.'
+        : 'No direct answer was returned for this query — use the ranked sources below.') +
+      '</div>';
+  }
+  html += '<div class="synth-row">' +
+    '<button type="button" class="ghost" id="synthBtn">Synthesize a cited summary with ' + esc(modelLabel) + '</button>' +
+    '<span class="hint">Calls your selected OpenRouter / Fireworks model on the returned sources only · adds a small model cost</span>' +
+    '<span id="synthResult" class="synth-result"></span>' +
+    '</div>';
+  panel.innerHTML = html;
+  $('synthBtn').addEventListener('click', () => synthesize(data.eventId, $('modelPicker').value || '', demo));
+}
+
+async function synthesize(eventId, modelId, demo) {
+  const btn = $('synthBtn');
+  const out = $('synthResult');
+  if (!eventId) { out.textContent = 'Run a search first.'; return; }
+  btn.disabled = true;
+  out.innerHTML = '<span class="hint">Generating from stored sources…</span>';
+  try {
+    const res = await api('/api/summarize', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId, modelId })
+    });
+    if (res.status === 'generated') {
+      out.innerHTML = '<div class="summary-card"><div class="answer-label">Cited summary · ' + esc(res.modelId || modelId) + ' · ' + esc(res.provider || '') + '</div>' +
+        '<div class="summary-text">' + esc(res.text || '') + '</div>' +
+        '<div class="hint">' + esc(res.message || 'Verify against the cited sources.') + '</div></div>';
+    } else {
+      out.innerHTML = '<div class="answer-note">' + esc(res.message || 'Synthesis unavailable.') + '</div>';
+    }
+  } catch (e) {
+    out.innerHTML = '<div class="answer-note">' + esc(friendlyError(e)) + '</div>';
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -192,25 +290,31 @@ function renderSearch(data) {
     const ms = typeof p === 'object' && p.ms !== undefined ? ' / ' + p.ms + 'ms' : '';
     return '<span class="badge">' + esc(name) + ' ' + esc(count) + ' hits' + esc(ms) + (typeof p === 'object' && p.error ? ' ERROR' : '') + '</span>';
   }).join('');
+  const shown = (data.results || []).length;
+  const total = data.totalCandidates != null ? data.totalCandidates : shown;
   $('status').innerHTML =
     (demo ? '<span class="badge demo">DEMO FIXTURES</span>' : '<span class="badge live">LIVE</span>') +
+    '<span class="badge">' + esc(data.intent || 'web') + '</span>' +
     providers +
-    (data.elapsedMs != null ? '<span class="badge">' + esc(data.elapsedMs) + 'ms</span>' : '') +
-    (data.eventId ? '<span class="badge">event ' + esc(data.eventId) + '</span>' : '');
+    '<span class="badge">' + shown + ' shown / ' + total + ' relevant</span>' +
+    (data.elapsedMs != null ? '<span class="badge">' + esc(data.elapsedMs) + 'ms</span>' : '');
 
   const results = data.results || [];
-  if (!results.length) { $('results').innerHTML = '<div class="empty">No results.</div>'; return; }
+  if (!results.length) { $('results').innerHTML = '<div class="empty">No relevant results. Try a different query, disable Docs / Code strictness, or check your domain rules.</div>'; return; }
   $('results').innerHTML = results.map(r => {
     const p = r.parts || {};
     const badges = (r.seenIn || []).map(s => '<span class="badge">' + esc(s) + '</span>').join('');
+    const matched = (r.matchedTerms || []).length
+      ? '<span class="badge match">matched: ' + esc((r.matchedTerms || []).join(', ')) + '</span>' : '';
     const src = fmt(p.source ?? p.sourceScore); const text = fmt(p.text ?? p.textScore);
     const rec = fmt(p.recency ?? p.dateScore); const pref = fmt(p.preference ?? p.prefScore);
     return '<article class="result" data-domain="' + esc(r.domain || '') + '">' +
-      '<h2><a href="' + esc(r.url || '#') + '" target="_blank" rel="noopener noreferrer">' + esc(r.title || r.url || '(untitled)') + '</a></h2>' +
+      '<h2><a href="' + esc(r.url || '#') + '" target="_blank" rel="noopener noreferrer">' + highlightTerms(r.title || r.url || '(untitled)', r.matchedTerms) + '</a></h2>' +
       '<div class="url">' + esc(r.url || '') + (r.date ? ' · ' + esc(r.date) : '') + (r.domain ? ' · ' + esc(r.domain) : '') + '</div>' +
-      '<p class="snippet">' + esc(r.snippet || '') + '</p>' +
-      '<div class="meta">' + badges +
-        '<span class="score">score ' + fmt(r.score) + ' = src ' + src + ' + text ' + text + ' + date ' + rec + ' + pref ' + pref + '</span>' +
+      '<p class="snippet">' + highlightTerms(r.snippet || '', r.matchedTerms) + '</p>' +
+      (r.why ? '<div class="why">Why this result: ' + esc(r.why) + '</div>' : '') +
+      '<div class="meta">' + badges + matched +
+        '<details class="score-details"><summary>score ' + fmt(r.score) + '</summary><span>src ' + src + ' + text ' + text + ' + date ' + rec + ' + pref ' + pref + '</span></details>' +
         '<span class="actions">' +
           '<button data-action="boost">Boost</button>' +
           '<button data-action="demote">Demote</button>' +
@@ -418,6 +522,8 @@ function init() {
   if (initialQ) $('q').value = initialQ;
 
   $('searchForm').addEventListener('submit', e => { e.preventDefault(); search(); });
+  document.querySelectorAll('input[name="intent"]').forEach(el => el.addEventListener('change', updateModeHelp));
+  updateModeHelp();
   $('refreshPrefs').addEventListener('click', loadPrefs);
   $('refreshHistory').addEventListener('click', loadHistory);
   $('historyFilters').addEventListener('submit', e => { e.preventDefault(); loadHistory(); });

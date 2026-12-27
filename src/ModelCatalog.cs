@@ -259,6 +259,8 @@ public sealed class ModelCatalog
             .OrderByDescending(x => x.Eff).ThenBy(x => x.Model.CostInput).ThenBy(x => x.Model.Id)
             .Take(6).Select(x => x.Model).ToList();
 
+        // Free models first (newest/most capable within free), then cheap efficient paid.
+        // User requirement: "free models first and then the rest" — never interleave by recency.
         var top10 = free.Concat(paid).ToList();
         if (top10.Count < 10)
         {
@@ -268,9 +270,12 @@ public sealed class ModelCatalog
                 if (!top10.Any(x => x.Id == m.Id && x.Provider == m.Provider)) top10.Add(m);
             }
         }
-        top10 = top10
-            .OrderByDescending(m => RecentScore(m.ReleasedAt, now, MaxAgeDays))
+        top10 = free
+            .Concat(top10.Where(m => m.CostInput > 0))
+            .OrderBy(m => m.CostInput > 0 ? 1 : 0)
+            .ThenByDescending(m => m.CostInput > 0 ? Efficiency(m, now, MaxAgeDays) : RecentScore(m.ReleasedAt, now, MaxAgeDays))
             .ThenBy(m => m.CostInput)
+            .ThenBy(m => m.Id)
             .Take(10).ToList();
 
         foreach (var m in top10)
@@ -352,19 +357,20 @@ public sealed class ModelCatalog
 
     private static List<ModelEntry> CuratedFallback()
     {
-        // Offline curated top 10 following the same policy: 4 free + 6 cheap recent efficient.
+        // Offline curated top 10 following the same policy: 4 free + 6 cheap recent efficient,
+        // scoped to openrouter + fireworks-ai (no ollama/nano-gpt/chutes).
         return new List<ModelEntry>
         {
-            new() { Id = "hy4-flash", Provider = "ollama", Label = "Hy4 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-24", Available = true, Capability = 0.9, Source = "curated-fallback" },
-            new() { Id = "k3.2-flash", Provider = "ollama", Label = "K3.2 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-22", Available = true, Capability = 0.85, Source = "curated-fallback" },
-            new() { Id = "intellect-4:free", Provider = "ollama", Label = "Intellect 4 (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-19", Available = true, Capability = 0.9, Source = "curated-fallback" },
-            new() { Id = "longcat-2.6-flash:free", Provider = "ollama", Label = "LongCat 2.6 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-18", Available = true, Capability = 0.85, Source = "curated-fallback" },
-            new() { Id = "tencent/hy4.1-flash", Provider = "nano-gpt", Label = "Tencent Hy4.1 Flash (curated)", CostInput = 0.035, CostOutput = 0.1405, ReleasedAt = "2026-12-24", Available = true, Capability = 0.95, Source = "curated-fallback" },
-            new() { Id = "sn120/SN120-I-9B-TEE", Provider = "chutes", Label = "SN120-I-9B-TEE (curated)", CostInput = 0.0306, CostOutput = 0.1223, ReleasedAt = "2026-12-18", Available = true, Capability = 0.9, Source = "curated-fallback" },
-            new() { Id = "upstage/solar-mini-4-5", Provider = "openrouter", Label = "Solar Mini 4.5 (curated)", CostInput = 0.03, CostOutput = 0.12, ReleasedAt = "2026-12-03", Available = true, Capability = 0.85, Source = "curated-fallback" },
+            new() { Id = "z-ai/glm-5.4-uncensored:free", Provider = "openrouter", Label = "GLM 5.4 Uncensored (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-26", Available = true, Capability = 0.9, Source = "curated-fallback" },
+            new() { Id = "hy4-flash", Provider = "fireworks-ai", Label = "Hy4 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-24", Available = true, Capability = 0.9, Source = "curated-fallback" },
+            new() { Id = "k3.2-flash", Provider = "openrouter", Label = "K3.2 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-22", Available = true, Capability = 0.85, Source = "curated-fallback" },
+            new() { Id = "kimi-k3.2-flash", Provider = "fireworks-ai", Label = "Kimi K3.2 Flash (curated)", CostInput = 0, CostOutput = 0, ReleasedAt = "2026-12-22", Available = true, Capability = 0.85, Source = "curated-fallback" },
+            new() { Id = "tencent/hy4.1-flash", Provider = "fireworks-ai", Label = "Tencent Hy4.1 Flash (curated)", CostInput = 0.035, CostOutput = 0.1405, ReleasedAt = "2026-12-24", Available = true, Capability = 0.95, Source = "curated-fallback" },
+            new() { Id = "accounts/fireworks/models/hy4p1-flash", Provider = "fireworks-ai", Label = "Fireworks Hy4.1 Flash (curated)", CostInput = 0.07, CostOutput = 0.281, ReleasedAt = "2026-12-24", Available = true, Capability = 0.95, Source = "curated-fallback" },
+            new() { Id = "sn120/SN120-I-9B-TEE", Provider = "openrouter", Label = "SN120-I-9B-TEE (curated)", CostInput = 0.0306, CostOutput = 0.1223, ReleasedAt = "2026-12-18", Available = true, Capability = 0.9, Source = "curated-fallback" },
+            new() { Id = "mistral-5-nano", Provider = "openrouter", Label = "Mistral 5 Nano (curated)", CostInput = 0.042, CostOutput = 0.12, ReleasedAt = "2026-12-17", Available = true, Capability = 0.85, Source = "curated-fallback" },
             new() { Id = "qwen/qwen4-35b-a3b", Provider = "openrouter", Label = "Qwen4 35B A3B (curated)", CostInput = 0.0225, CostOutput = 0.15, ReleasedAt = "2026-12-04", Available = true, Capability = 0.95, Source = "curated-fallback" },
-            new() { Id = "inclusionai/ling-3.3-flash", Provider = "nano-gpt", Label = "Ling 3.3 Flash (curated)", CostInput = 0.3, CostOutput = 0.9, ReleasedAt = "2026-12-25", Available = true, Capability = 0.9, Source = "curated-fallback" },
-            new() { Id = "deepseek/deepseek-v4.1-flash", Provider = "nano-gpt", Label = "DeepSeek V4.1 Flash (curated)", CostInput = 0.05, CostOutput = 0.2, ReleasedAt = "2026-12-14", Available = true, Capability = 0.9, Source = "curated-fallback" }
+            new() { Id = "deepseek/deepseek-v4.1-flash", Provider = "openrouter", Label = "DeepSeek V4.1 Flash (curated)", CostInput = 0.05, CostOutput = 0.2, ReleasedAt = "2026-12-14", Available = true, Capability = 0.9, Source = "curated-fallback" }
         };
     }
 }

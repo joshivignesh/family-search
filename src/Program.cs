@@ -17,6 +17,7 @@ var openrouterKey = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
 var fireworksKey = Environment.GetEnvironmentVariable("FIREWORKS_API_KEY");
 var catalogScope = Environment.GetEnvironmentVariable("MODEL_SUBSCRIPTIONS") ?? "openrouter,fireworks-ai";
 var appBaseUrl = Environment.GetEnvironmentVariable("APP_BASE_URL");
+var llmBaseUrl = Environment.GetEnvironmentVariable("LLM_BASE_URL");
 var dataDir = Path.Combine(builder.Environment.ContentRootPath, ".data");
 Directory.CreateDirectory(dataDir);
 var mode = (string.IsNullOrWhiteSpace(serperKey) && string.IsNullOrWhiteSpace(perplexityKey)) ? "demo" : "live";
@@ -41,9 +42,10 @@ builder.Services.AddSingleton<IPreferencesStore>(sp =>
         return new PgPreferencesStore(databaseUrl);
     return new JsonPreferencesStore(Path.Combine(dataDir, "preferences.json"));
 });
-builder.Services.AddSingleton(new ModelCatalog(
+var catalogInstance = new ModelCatalog(
     new HttpClient { Timeout = TimeSpan.FromSeconds(20) },
-    Path.Combine(dataDir, "catalog-cache.json")));
+    Path.Combine(dataDir, "catalog-cache.json"));
+builder.Services.AddSingleton(catalogInstance);
 builder.Services.AddSingleton(new AgeMirror(new HttpClient { Timeout = TimeSpan.FromSeconds(10) }, ageMirrorUrl));
 builder.Services.AddSingleton<ISearchProvider>(sp =>
 {
@@ -60,6 +62,10 @@ builder.Services.AddSingleton<ISearchProvider>(sp =>
         : new PerplexityProvider(factory.CreateClient("perplexity"), perplexityKey!, perplexitySearchType);
 });
 builder.Services.AddSingleton<AppConfig>(new AppConfig(mode, serperKey, perplexityKey, perplexitySearchType, databaseUrl, ageMirrorUrl, appBaseUrl, adminEmails, dataDir));
+builder.Services.AddSingleton(new Summarizer(
+    new HttpClient { Timeout = TimeSpan.FromSeconds(45) },
+    catalogInstance,
+    openrouterKey, fireworksKey, llmBaseUrl));
 builder.Services.AddSingleton<RateLimiter>();
 builder.Services.AddSingleton<FamilyPolicy>(_ => policy);
 builder.Services.AddSingleton(new PolicyHolder(policy));
@@ -242,6 +248,7 @@ app.MapPost("/api/search", async Task<IResult> (
     // Retention sweep before AddAsync
     await history.PurgeAsync(identity.UserId, identity.Email, identity.Role, RetentionDays(policy2, identity.Role), ct);
 
+    var intent = NormaliseIntent(req.Mode);
     var overall = Stopwatch.StartNew();
     var calls = selections.Select(async sel =>
     {
@@ -249,19 +256,23 @@ app.MapPost("/api/search", async Task<IResult> (
         var sw = Stopwatch.StartNew();
         try
         {
-            var hits = await provider.SearchAsync(req.Query.Trim(), sel.SearchType, ct);
-            return (Name: provider.Name, Weight: provider.Weight, Hits: hits, Ms: sw.ElapsedMilliseconds, Error: "");
+            var (hits, answer) = await provider.SearchWithAnswerAsync(req.Query.Trim(), sel.SearchType, ct);
+            return (Name: provider.Name, Weight: provider.Weight, Hits: hits, Answer: answer, Ms: sw.ElapsedMilliseconds, Error: "");
         }
         catch (Exception ex)
         {
             Console.Error.WriteLine($"provider {provider.Name} error: {ex}");
-            return (Name: provider.Name, Weight: provider.Weight, Hits: new List<SearchHit>(), Ms: sw.ElapsedMilliseconds, Error: "provider unavailable");
+            return (Name: provider.Name, Weight: provider.Weight, Hits: new List<SearchHit>(), Answer: (InstantAnswer?)null, Ms: sw.ElapsedMilliseconds, Error: "provider unavailable");
         }
     });
     var responses = await Task.WhenAll(calls);
 
     var rules = await preferences.GetAllAsync(identity.UserId, identity.Email, identity.Role, ct);
-    var results = Ranker.Merge(req.Query, responses.Select(r => (r.Name, r.Weight, r.Hits)), rules);
+    var results = Ranker.Merge(req.Query, responses.Select(r => (r.Name, r.Weight, r.Hits)), rules, intent);
+    var totalCandidates = results.Count;
+    var displayCap = intent switch { "docs" => 8, "research" => 10, _ => 6 };
+    var displayResults = results.Take(displayCap).ToList();
+    var instantAnswer = responses.Select(r => r.Answer).FirstOrDefault(a => a is not null);
 
     var topics = req.Topics is { Count: > 0 } ? req.Topics : DeriveTopics(req.Query);
     var eventId = Guid.NewGuid().ToString();
@@ -272,7 +283,7 @@ app.MapPost("/api/search", async Task<IResult> (
         Query = req.Query,
         CreatedAt = DateTimeOffset.UtcNow,
         Topics = topics,
-        ResultCount = results.Count,
+        ResultCount = displayResults.Count,
         Providers = responses.Select(r => r.Name).ToList(),
         ModelId = req.ModelId ?? "",
         Notes = req.Note ?? "",
@@ -288,12 +299,43 @@ app.MapPost("/api/search", async Task<IResult> (
     {
         Query = req.Query,
         Mode = cfg.Mode,
+        Intent = intent,
         ElapsedMs = overall.ElapsedMilliseconds,
         EventId = eventId,
-        Results = results,
-        Providers = responses.Select(r => new ProviderTiming { Name = r.Name, Count = r.Hits.Count, Ms = r.Ms, Error = r.Error }).ToList()
+        Results = displayResults,
+        TotalCandidates = totalCandidates,
+        Providers = responses.Select(r => new ProviderTiming { Name = r.Name, Count = r.Hits.Count, Ms = r.Ms, Error = r.Error }).ToList(),
+        InstantAnswer = instantAnswer
     };
     return Results.Ok(response);
+});
+
+app.MapPost("/api/summarize", async Task<IResult> (
+    [FromBody] SummarizeRequest req,
+    [FromServices] Summarizer summarizer,
+    [FromServices] IHistoryStore history,
+    [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    [FromServices] RateLimiter limiter,
+    HttpContext ctx,
+    CancellationToken ct) =>
+{
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (string.IsNullOrWhiteSpace(req?.EventId) || !Guid.TryParse(req.EventId, out _))
+        return Results.BadRequest(new { error = "eventId must be a valid GUID" });
+    var rl = limiter.Allow(identity.UserId);
+    if (!rl.Allowed)
+    {
+        ctx.Response.Headers["Retry-After"] = rl.RetryAfterSeconds.ToString();
+        return Results.StatusCode(429);
+    }
+    var events = await history.ListAsync(identity.UserId, identity.Email, identity.Role, null, null, null, null, 200, ct);
+    var ev = events.FirstOrDefault(e => e.EventId.Equals(req!.EventId, StringComparison.OrdinalIgnoreCase));
+    if (ev is null) return Results.NotFound(new { error = "event not found" });
+
+    var (summary, status) = await summarizer.SynthesizeAsync(ev.Query, req!.ModelId ?? ev.ModelId ?? "", ev.Results, ct);
+    return Results.Json(summary, statusCode: status);
 });
 
 app.MapGet("/api/history", async Task<IResult> (
@@ -515,7 +557,17 @@ static string[] effectiveProviders(AppConfig cfg) => new[]
     string.IsNullOrWhiteSpace(cfg.PerplexityKey) ? "demo-perplexity" : "perplexity"
 };
 
-record SearchRequest(string? Query, string? ModelId, List<string>? ProviderIds, string? Note, List<string>? Topics);
+static string NormaliseIntent(string? mode) =>
+    (mode ?? "web").Trim().ToLowerInvariant() switch
+    {
+        "docs" or "code" or "docs-code" => "docs",
+        "recent" or "news" => "recent",
+        "research" or "deep" => "research",
+        _ => "web"
+    };
+
+record SearchRequest(string? Query, string? ModelId, List<string>? ProviderIds, string? Note, List<string>? Topics, string? Mode);
+record SummarizeRequest(string? EventId, string? ModelId);
 record HistoryPatch(string? ClickedUrl, string? Note, int? Rating, List<string>? Topics);
 record DeleteDomain(string? Domain);
 sealed record AppConfig(string Mode, string? SerperKey, string? PerplexityKey, string PerplexitySearchType, string? DatabaseUrl, string? AgeMirrorUrl, string? AppBaseUrl, string[] AdminEmails, string DataDir);

@@ -27,27 +27,46 @@
         <input id="q" type="search" placeholder="Search the family ledger…" aria-label="Search query" value="">
         <button class="primary" type="submit">Search</button>
       </div>
+      <div class="modes" role="radiogroup" aria-label="Search mode">
+        <label title="Balanced Serper + Perplexity Fast, top 6 relevant sources"><input type="radio" name="intent" value="web" checked> Web</label>
+        <label title="Official docs, GitHub &amp; Stack Overflow boosted; exact phrase match; top 8 sources"><input type="radio" name="intent" value="docs"> Docs / Code</label>
+        <label title="Favor recently dated pages and fresh releases"><input type="radio" name="intent" value="recent"> Recent</label>
+        <label title="Adds Perplexity Standard for deeper research, up to 10 sources"><input type="radio" name="intent" value="research"> Research</label>
+      </div>
+      <p id="modeHelp" class="mode-help" aria-live="polite"></p>
       <div class="controls-row">
         <label class="select-wrap">
-          <span class="label">Model</span>
+          <span class="label">Model <span class="hint">(free first, then cheap paid)</span></span>
           <select id="modelPicker" aria-label="Model">
             <option value="">Loading top 10 models…</option>
           </select>
-          <span class="model-note">Top 10 recent models: <strong>4 FREE + 6 cheap &amp; efficient</strong> from your OpenRouter &amp; Fireworks subscription catalogs (metadata: models.dev / ollama.com). Selecting a model records it in your search history; it does not call a model or change results.</span>
+          <span class="model-note">Top 10 recent models: <strong>4 FREE first, then 6 cheap &amp; efficient</strong> from your OpenRouter &amp; Fireworks subscription catalogs (metadata: models.dev / ollama.com). Selecting a model records it in history; use <strong>Synthesize</strong> on a result page to actually run that model on the returned sources (requires an OpenRouter/Fireworks key).</span>
           <span class="legend">FREE = $0 · $/1M = price per million tokens · badges: Best value, Cheapest, Newest, Most efficient, Free</span>
         </label>
         <fieldset class="toggles">
-          <legend class="label">Providers</legend>
-          <label><input type="checkbox" id="prov-serper" checked> Google via Serper</label>
-          <label><input type="checkbox" id="prov-perplexity-fast" checked> Perplexity Fast</label>
-          <label><input type="checkbox" id="prov-perplexity-standard"> Perplexity Standard</label>
+          <legend class="label">Providers <span class="hint">(when to use)</span></legend>
+          <label><input type="checkbox" id="prov-serper" checked> Google via Serper <span class="hint">· exact terms, broad index, official docs, direct answers</span></label>
+          <label><input type="checkbox" id="prov-perplexity-fast" checked> Perplexity Fast <span class="hint">· $1/1k, query-relevant page text, fresh semantic recall</span></label>
+          <label><input type="checkbox" id="prov-perplexity-standard"> Perplexity Standard <span class="hint">· $5/1k, deeper research; enable for hard questions</span></label>
         </fieldset>
       </div>
+      <details class="guide">
+        <summary>How to choose a mode, provider &amp; model</summary>
+        <div class="guide-grid">
+          <div><strong>Web</strong> — everyday lookups. Serper (Google) + Perplexity Fast, fused and deduplicated; 6 best sources.</div>
+          <div><strong>Docs / Code</strong> — API errors, framework docs. Boosts learn.microsoft.com, GitHub, Stack Overflow and exact phrases; requires at least 2 query-term matches; 8 sources.</div>
+          <div><strong>Recent</strong> — news, releases, "what changed". Applies a 2.4× freshness weight to pages dated within a year.</div>
+          <div><strong>Research</strong> — multi-part questions. Enable Perplexity Standard ($5/1k) plus Google; up to 10 sources, then click <em>Synthesize</em> for a cited summary.</div>
+          <div><strong>Models</strong> — FREE models are best for quick cited summaries; cheap paid (from $0.03/1M) when you want stronger reasoning. A model is only called when you click <em>Synthesize</em>; ordinary search uses Serper + Perplexity Search APIs (no model call).</div>
+          <div><strong>Domain rules</strong> — Boost / Demote / Pin / Block under any result change ranking for you only; pinned pages override the relevance gate.</div>
+        </div>
+      </details>
     </form>
   </section>
 
   <div id="error" class="error" role="alert" aria-live="assertive"></div>
   <div id="status" class="status" aria-live="polite"></div>
+  <section id="answerPanel" class="answer-panel" aria-label="Direct answer and synthesis" hidden></section>
 
   <section class="results" id="results" aria-label="Search results">
     <div class="empty">Run a search to see results.</div>

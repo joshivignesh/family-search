@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": "7_ux_clarity_verified",
+  "phase": "8_quality_and_ui_verified",
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -118,6 +118,20 @@
         "Error banner now offers a Retry button"
       ],
       "quality_score": 0.95
+    },
+    {
+      "run_id": "phase8_result_quality_and_ui_v1",
+      "phase_name": "8_result_quality_and_ui",
+      "key_findings": [
+        "Free-first model ordering: 4 FREE then 6 cheap paid, grouped in <optgroup FREE (4)> and <optgroup CHEAP PAID (6)>; curated subscription scope openrouter+fireworks-ai",
+        "Four explicit intent modes (Web, Docs/Code, Recent, Research) with inline 'when to use' help and collapsible guide mapping modes/providers/models to query types",
+        "Relevance gate in Ranker.Merge: drop results with zero query-term matches (Docs/Code requires >=2 terms); pinned domain rules override",
+        "Intent-aware scoring: Docs/Code boosts authoritative doc domains (learn.microsoft.com, github.com, stackoverflow.com, docs.*), exact phrase bonus and 1.3x text weight; Recent applies 2.4x recency weight; per-domain diversity cap of 2",
+        "Transparent ranking: matched terms badge, <mark> highlights, 'Why this result' line, collapsible score breakdown, 'N shown / M relevant' status",
+        "Answer surface: Serper answerBox/knowledgeGraph surfaced as Direct Answer card with source link; explicitly-triggered Synthesize endpoint uses selected curated OpenRouter/Fireworks model with grounded [n] citations and refuses clearly when key missing",
+        "Research mode raises display cap to 10 sources; Docs/Code 8; Web/Recent 6"
+      ],
+      "quality_score": 0.95
     }
   ],
   "verified_artifacts": [
@@ -136,6 +150,7 @@
     "artifacts/phase_5/improvement_loop_v1.json",
     "artifacts/phase_6/curated_top10_models_v1.json",
     "artifacts/phase_7/improvement_loop_v2.json",
+    "artifacts/phase_8/quality_and_ui_v1.json",
     "config/family-policy.example.json",
     "db/schema.sql",
     "db/seed.sql",

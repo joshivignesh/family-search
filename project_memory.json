@@ -58,7 +58,8 @@
     "models.dev cost.input / cost.output are already USD per 1M tokens; display directly without scaling",
     "Compose initializes Postgres from db/schema.sql and db/seed.sql via docker-entrypoint-initdb.d and persists app .data via named volume",
     "Model picker shows ONLY a curated top 10: recent (<=90d), 4 free + 6 cheap efficient paid (<= $1/1M input, <= $4/1M output), efficiency = 0.40*recency + 0.35*cheapness + 0.25*capability, deduped by canonical model ID; badges Best value / Cheapest / Newest / Most efficient; no filter, no Premium/expensive entries",
-    "Default MODEL_SUBSCRIPTIONS=openrouter,fireworks-ai; model picker shows only those subscription catalogs, 4 explicitly Free + 6 cheap efficient paid, and modelId is recorded in history but NOT routed to an LLM until OpenRouter/Fireworks adapters + keys are added"
+    "Default MODEL_SUBSCRIPTIONS=openrouter,fireworks-ai; model picker shows only those subscription catalogs, 4 explicitly Free + 6 cheap efficient paid, and modelId is recorded in history but NOT routed to an LLM until OpenRouter/Fireworks adapters + keys are added",
+    "Result quality contract: free-first top-10 (<optgroup> FREE (4) / CHEAP PAID (6)), intent modes web/docs/recent/research, zero-overlap relevance gate (docs requires >=2 terms), authority + recency + domain-diversity scoring, matched-term highlights + Why-line transparency, Serper answerBox direct answer card, and opt-in grounded [n]-cited synthesis via selected curated OpenRouter/Fireworks model (LLM_BASE_URL override for stub tests)"
   ],
   "rejected_options": [
     {

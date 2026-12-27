@@ -1,0 +1,36 @@
+{
+  "task_id": "phase8_result_quality_and_ui_v1",
+  "trigger": "User: arrange free models first; propose good UI for models/Perplexity/Serper and when to return which result; quality of 'dotnet 10 rate limiting' output is just 5-6 links with minimal snippets",
+  "research": {
+    "serper": "https://raw.githubusercontent.com/api-evangelist/serper/refs/heads/main/openapi/serper-search-api-openapi.yml \u2014 organic[] (title, link, snippet, position, date, sitelinks, attributes), answerBox (direct answer snippet, snippetHighlighted, title, link, date), knowledgeGraph, peopleAlsoAsk, relatedSearches",
+    "perplexity": "https://docs.perplexity.ai/docs/search/quickstart and https://docs.perplexity.ai/docs/search/how-search-works \u2014 POST /search returns ranked results[] with title, url, query-relevant extracted snippet, date, last_updated; no model call and no generated answer; cited answers require Agent API web_search tool",
+    "kagi_quality": "https://help.kagi.com/kagi/search-details/search-quality.html and https://www.niemanlab.org/2025/04/testing-kagi-a-premium-search-engine-for-a-broken-internet/ \u2014 relevance + user intent ranking, domain pin/boost/block, lenses, opt-in Quick Answer with citations, finite high-quality result set"
+  },
+  "design_decisions": [
+    "Free-first model ordering: 4 FREE then 6 cheap paid, grouped in <optgroup FREE (4)> and <optgroup CHEAP PAID (6)>; curated subscription scope openrouter+fireworks-ai",
+    "Four explicit intent modes (Web, Docs/Code, Recent, Research) with inline 'when to use' help and collapsible guide mapping modes/providers/models to query types",
+    "Relevance gate in Ranker.Merge: drop results with zero query-term matches (Docs/Code requires >=2 terms); pinned domain rules override",
+    "Intent-aware scoring: Docs/Code boosts authoritative doc domains (learn.microsoft.com, github.com, stackoverflow.com, docs.*), exact phrase bonus and 1.3x text weight; Recent applies 2.4x recency weight; per-domain diversity cap of 2",
+    "Transparent ranking: matched terms badge, <mark> highlights, 'Why this result' line, collapsible score breakdown, 'N shown / M relevant' status",
+    "Answer surface: Serper answerBox/knowledgeGraph surfaced as Direct Answer card with source link; explicitly-triggered Synthesize endpoint uses selected curated OpenRouter/Fireworks model with grounded [n] citations and refuses clearly when key missing",
+    "Research mode raises display cap to 10 sources; Docs/Code 8; Web/Recent 6"
+  ],
+  "api_contract_changes": [
+    "POST /api/search accepts mode: web|docs|recent|research; returns intent, totalCandidates, instantAnswer",
+    "POST /api/summarize {eventId, modelId} -> SearchSummary {text, modelId, provider, status, message}; 400 if key/model missing, 502 if provider fails",
+    "GET /api/models top10 guaranteed 4 free first then 6 paid"
+  ],
+  "verification": {
+    "build": "dotnet build -c Release -> 0 warnings, 0 errors; node --check app.js OK",
+    "api": "FREE-FIRST PASS [True]*4+[False]*6; all 4 modes return 4 relevant results with zero off-topic Kagi/Perplexity-docs rows; matchedTerms and Why populated; /api/summarize without key -> 400 unavailable with actionable message",
+    "synthesis_stub": "POST /api/summarize against local OpenAI-compatible stub with OPENROUTER_API_KEY stub value: status=generated, model matches selected entry, prompt includes numbered sources and query, auth header present; no real keys/credits used",
+    "browser": "optgroups FREE (4) / CHEAP PAID (6), 4 mode pills + help text + guide, 4 relevant result cards with 15 <mark> highlights and Why lines, answer panel + Synthesize refusal message, Docs/Code mode switch verified; layout clean"
+  },
+  "deferred": [
+    "Live Serper answerBox + live Serper/Perplexity result quality needs valid API keys (none usable in this environment)",
+    "Perplexity Agent API cited answers (web_search tool) not wired; current design uses Serper direct answers + user-selected OpenRouter/Fireworks synthesis",
+    "Cross-provider model dedupe: Hy4.1 Flash appears on both openrouter and fireworks-ai with different prices (intentional: provider choice affects synthesis cost)"
+  ],
+  "confidence": 0.95,
+  "blockers": []
+}

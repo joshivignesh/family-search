@@ -5,11 +5,25 @@ namespace FamilySearch;
 
 public static class Ranker
 {
-    // Reciprocal-rank fusion + lexical evidence + recency + per-user domain weights.
+    private static readonly HashSet<string> StopWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "and", "for", "with", "how", "to", "of", "in", "on", "is", "are", "a", "an", "or", "at", "by", "from", "what", "why"
+    };
+
+    private static readonly string[] AuthoritativeDocDomains =
+    {
+        "learn.microsoft.com", "github.com", "stackoverflow.com", "docs.microsoft.com",
+        "learn.microsoft.com", "developer.mozilla.org", "docs.python.org", "wikipedia.org",
+        "rfc-editor.org", "microsoft.com", "dot.net"
+    };
+
+    // Reciprocal-rank fusion + intent-aware lexical evidence + recency + domain rules.
+    // Relevance gate removes off-topic pages (no query terms at all) before scoring.
     public static List<SearchHit> Merge(
         string query,
         IEnumerable<(string name, double weight, List<SearchHit> hits)> sources,
-        IReadOnlyList<PrefRule> rules)
+        IReadOnlyList<PrefRule> rules,
+        string intent = "web")
     {
         var byCanonicalUrl = new Dictionary<string, SearchHit>(StringComparer.OrdinalIgnoreCase);
 
@@ -49,10 +63,13 @@ public static class Ranker
             }
         }
 
+        var intentKey = NormaliseIntent(intent);
         var tokens = Regex.Matches(query.ToLowerInvariant(), @"[a-z0-9]{2,}")
             .Select(m => m.Value)
+            .Where(t => !StopWords.Contains(t))
             .Distinct()
             .ToList();
+        var phrase = Regex.Replace(query.ToLowerInvariant(), @"\s+", " ").Trim();
 
         var merged = new List<SearchHit>();
         foreach (var hit in byCanonicalUrl.Values)
@@ -60,19 +77,83 @@ public static class Ranker
             var rule = rules.FirstOrDefault(r => MatchesDomain(r.Domain, hit.Domain));
             if (string.Equals(rule?.Action, "block", StringComparison.OrdinalIgnoreCase))
                 continue;
+            var pinned = string.Equals(rule?.Action, "pin", StringComparison.OrdinalIgnoreCase);
 
-            hit.Parts.Text = TextScore(tokens, hit.Title, hit.Snippet);
-            hit.Parts.Recency = RecencyBonus(hit.Date);
+            var lowerTitle = hit.Title.ToLowerInvariant();
+            var lowerSnippet = hit.Snippet.ToLowerInvariant();
+            var lowerCombined = lowerTitle + " " + lowerSnippet;
+            hit.MatchedTerms = tokens.Where(t => lowerCombined.Contains(t, StringComparison.Ordinal)).ToList();
+
+            // Relevance gate: never show a page that matches none of the query terms (unless pinned).
+            var minTerms = intentKey == "docs" ? Math.Min(2, tokens.Count) : 1;
+            if (!pinned && tokens.Count > 0 && hit.MatchedTerms.Count < minTerms)
+                continue;
+
+            var authority = IsAuthoritativeDoc(hit.Domain, phrase);
+            hit.Parts.Text = TextScore(tokens, hit.Title, hit.Snippet) * (intentKey == "docs" ? 1.3 : 1.0);
+            hit.Parts.Recency = RecencyBonus(hit.Date, intentKey);
             hit.Parts.Preference = PreferenceDelta(rule);
-            hit.Score = Math.Round(
-                hit.Parts.Source + hit.Parts.Text + hit.Parts.Recency + hit.Parts.Preference, 4);
+            var authorityBonus = authority && intentKey is "docs" or "web" ? 0.35 : 0.0;
+            var phraseBonus = !string.IsNullOrWhiteSpace(phrase) && phrase.Length >= 6 &&
+                              (lowerTitle.Contains(phrase, StringComparison.Ordinal) || lowerSnippet.Contains(phrase, StringComparison.Ordinal))
+                ? 0.25 : 0.0;
+
+            hit.Score = Math.Round(hit.Parts.Source + hit.Parts.Text + hit.Parts.Recency + hit.Parts.Preference + authorityBonus + phraseBonus, 4);
+            hit.Why = BuildWhy(hit, tokens.Count, authority, pinned, hit.SeenIn.Count, phraseBonus > 0);
             merged.Add(hit);
         }
 
-        return merged
+        var sorted = merged
             .OrderByDescending(h => h.Score)
             .ThenBy(h => h.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        // Domain diversity: at most 2 results per domain so one site cannot crowd out the page.
+        var perDomain = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var diversified = new List<SearchHit>();
+        foreach (var hit in sorted)
+        {
+            perDomain.TryGetValue(hit.Domain, out var count);
+            var isPinned = hit.Parts.Preference >= 2.0;
+            if (!isPinned && count >= 2) continue;
+            perDomain[hit.Domain] = count + 1;
+            diversified.Add(hit);
+        }
+        return diversified;
+    }
+
+    private static string BuildWhy(SearchHit hit, int totalTokens, bool authoritative, bool pinned, int sourceCount, bool exactPhrase)
+    {
+        var bits = new List<string>();
+        if (totalTokens > 0) bits.Add($"{hit.MatchedTerms.Count}/{totalTokens} query terms");
+        if (exactPhrase) bits.Add("exact phrase");
+        if (authoritative) bits.Add("official/authoritative domain");
+        if (hit.Parts.Recency > 0) bits.Add("recent");
+        if (sourceCount > 1) bits.Add($"{sourceCount} providers agree");
+        if (pinned) bits.Add("pinned by your rule");
+        else if (hit.Parts.Preference > 0) bits.Add("boosted by your rule");
+        else if (hit.Parts.Preference < 0) bits.Add("demoted by your rule");
+        if (bits.Count == 0) bits.Add("provider rank");
+        return string.Join(" · ", bits);
+    }
+
+    private static string NormaliseIntent(string? intent) =>
+        (intent ?? "web").Trim().ToLowerInvariant() switch
+        {
+            "docs" or "code" or "docs-code" => "docs",
+            "recent" or "news" => "recent",
+            "research" or "deep" => "research",
+            _ => "web"
+        };
+
+    private static bool IsAuthoritativeDoc(string domain, string phrase)
+    {
+        if (AuthoritativeDocDomains.Any(d => domain.Equals(d, StringComparison.OrdinalIgnoreCase) || domain.EndsWith("." + d, StringComparison.OrdinalIgnoreCase)))
+            return true;
+        if (domain.StartsWith("docs.", StringComparison.OrdinalIgnoreCase)) return true;
+        // Technical query heuristic: official documentation / API reference domains
+        return (phrase.Contains("dotnet") || phrase.Contains(".net") || phrase.Contains("api") || phrase.Contains("error")) &&
+               (domain.Contains("docs") || domain.Contains("learn") || domain.Contains("dev"));
     }
 
     private static double PreferenceDelta(PrefRule? rule)
@@ -108,17 +189,18 @@ public static class Ranker
             }
             total += count;
         }
-        return Math.Min(1.2, total * 0.12 / tokens.Count);
+        return Math.Min(1.6, total * 0.16 / tokens.Count);
     }
 
-    private static double RecencyBonus(string? date)
+    private static double RecencyBonus(string? date, string intent)
     {
         if (string.IsNullOrWhiteSpace(date)) return 0;
         if (!DateTime.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var parsed))
             return 0;
         var years = (DateTime.UtcNow - parsed).TotalDays / 365.25;
-        if (years <= 1) return 0.25;
-        if (years <= 3) return 0.12;
+        var scale = intent == "recent" ? 2.4 : 1.0;
+        if (years <= 1) return 0.25 * scale;
+        if (years <= 3) return 0.12 * scale;
         return 0;
     }
 

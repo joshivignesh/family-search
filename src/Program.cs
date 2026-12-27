@@ -111,6 +111,12 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path.Value is "/" or "/index.html" || ctx.Request.Path.StartsWithSegments("/app.js") || ctx.Request.Path.StartsWithSegments("/style.css"))
+        ctx.Response.Headers["Cache-Control"] = "no-cache, must-revalidate";
+    await next();
+});
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

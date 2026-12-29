@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
 
 namespace FamilySearch;
@@ -7,15 +9,53 @@ public sealed class ModelCatalog
 {
     private readonly HttpClient _http;
     private readonly string _cacheFile;
+    private readonly string _probeFile;
     private readonly object _lock = new();
     private Cache? _cache;
+    private Dictionary<string, string> _probes = new(StringComparer.OrdinalIgnoreCase);
+    private DateTimeOffset _probesAt = DateTimeOffset.MinValue;
 
     public ModelCatalog(HttpClient http, string cacheFile)
     {
         _http = http;
         _cacheFile = cacheFile;
+        _probeFile = Path.Combine(Path.GetDirectoryName(cacheFile)!, "model-probes.json");
         Directory.CreateDirectory(Path.GetDirectoryName(cacheFile)!);
         LoadDiskCache();
+        LoadProbes();
+    }
+
+    private sealed class ProbeCache
+    {
+        public DateTimeOffset UpdatedAt { get; set; }
+        public Dictionary<string, string> Results { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private void LoadProbes()
+    {
+        if (!File.Exists(_probeFile)) return;
+        try
+        {
+            var c = JsonSerializer.Deserialize<ProbeCache>(File.ReadAllText(_probeFile));
+            if (c is not null && (DateTimeOffset.UtcNow - c.UpdatedAt).TotalHours < 6)
+            {
+                _probes = c.Results;
+                _probesAt = c.UpdatedAt;
+            }
+        }
+        catch { /* ignore */ }
+    }
+
+    private void SaveProbes(Dictionary<string, string> results)
+    {
+        try
+        {
+            _probes = results;
+            _probesAt = DateTimeOffset.UtcNow;
+            File.WriteAllText(_probeFile, JsonSerializer.Serialize(new ProbeCache { UpdatedAt = _probesAt, Results = results }));
+            FileModes.Set(_probeFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        catch { /* ignore */ }
     }
 
     public interface IRefreshable { Task<CatalogResponse> RefreshAsync(bool force, CancellationToken ct); }
@@ -181,6 +221,10 @@ public sealed class ModelCatalog
             .Select(g => g.OrderByDescending(m => m.Capability).ThenBy(m => m.CostInput).First())
             .ToList();
 
+        // Verify free models actually answer text prompts (many :free entries are audio-only,
+        // tool-only, reasoning-only or upstream rate-limited). Unusable ones are marked unavailable.
+        await ProbeFreeModelsAsync(models, force, ct);
+
         // Score + badge + top 10
         foreach (var m in models)
         {
@@ -248,8 +292,17 @@ public sealed class ModelCatalog
         if (recent.Count < 10)
             recent = models.Where(m => m.Available).OrderByDescending(m => m.ReleasedAt).Take(10).ToList();
 
-        var free = recent
+        var freePool = recent
             .Where(m => m.CostInput <= 0 && m.CostOutput <= 0)
+            .ToList();
+        if (freePool.Count < 4)
+        {
+            // Verified free models can be slightly older than 90d; include up to 365d rather than
+            // filling the picker with broken new :free entries.
+            foreach (var m in models.Where(m => m.Available && WithinDays(m.ReleasedAt, now, 365) && m.CostInput <= 0 && m.CostOutput <= 0))
+                if (!freePool.Any(x => x.Id == m.Id)) freePool.Add(m);
+        }
+        var free = freePool
             .OrderByDescending(m => m.ReleasedAt).ThenByDescending(m => m.Capability).ThenBy(m => m.Id)
             .Take(4).ToList();
 
@@ -354,6 +407,124 @@ public sealed class ModelCatalog
         { "anthropic/claude-3-sonnet-20240229", "anthropic/claude-3-5-sonnet-latest" },
         { "anthropic/claude-3-opus-20240229", "anthropic/claude-3-5-sonnet-latest" }
     };
+
+    private async Task ProbeFreeModelsAsync(List<ModelEntry> models, bool force, CancellationToken ct)
+    {
+        var key = Environment.GetEnvironmentVariable("OPENROUTER_API_KEY");
+        if (string.IsNullOrWhiteSpace(key)) return;
+
+        // Metadata gate: exclude audio/image-output models and tool-call-only routers.
+        var meta = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, "https://openrouter.ai/api/v1/models");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            using var resp = await _http.SendAsync(req, ct);
+            if (resp.IsSuccessStatusCode)
+            {
+                using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+                if (doc.RootElement.TryGetProperty("data", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                    foreach (var el in arr.EnumerateArray())
+                        if (el.TryGetProperty("id", out var idEl) && idEl.GetString() is { Length: > 0 } id)
+                            meta[id] = el.Clone();
+            }
+        }
+        catch { /* metadata is best-effort; direct probes are authoritative */ }
+
+        var results = new Dictionary<string, string>(_probes, StringComparer.OrdinalIgnoreCase);
+        if (force || (DateTimeOffset.UtcNow - _probesAt).TotalHours >= 6) results.Clear();
+
+        var now = DateTime.UtcNow;
+        var freeModels = models
+            .Where(m => m.Provider.Equals("openrouter", StringComparison.OrdinalIgnoreCase) && m.CostInput <= 0 && m.CostOutput <= 0)
+            .ToList();
+
+        // Metadata gate applies to every free model: exclude audio/image-output models and
+        // tool-call-only routers from the picker even when they are not probed.
+        foreach (var m in freeModels)
+        {
+            if (!meta.TryGetValue(m.Id, out var el)) continue;
+            var outputs = el.TryGetProperty("architecture", out var arch) && arch.TryGetProperty("output_modalities", out var om) && om.ValueKind == JsonValueKind.Array
+                ? om.EnumerateArray().Select(x => x.GetString() ?? "").ToArray() : Array.Empty<string>();
+            if (!outputs.Contains("text", StringComparer.OrdinalIgnoreCase)) { m.Available = false; continue; }
+            var ps = el.TryGetProperty("supported_parameters", out var p) && p.ValueKind == JsonValueKind.Array
+                ? p.EnumerateArray().Select(x => x.GetString() ?? "").ToArray() : Array.Empty<string>();
+            if (ps.Contains("tools") && !ps.Contains("max_tokens") && !ps.Contains("max_completion_tokens"))
+                m.Available = false;
+        }
+
+        var candidates = freeModels
+            .Where(m => m.Available && WithinDays(m.ReleasedAt, now, 365))
+            .OrderByDescending(m => m.ReleasedAt).ThenByDescending(m => m.Capability)
+            .Take(16).ToList();
+
+        var toProbe = candidates.Where(m => !results.ContainsKey(m.Id)).ToList();
+        if (toProbe.Count > 0)
+        {
+            var tasks = toProbe.Select(async m =>
+            {
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                cts.CancelAfter(TimeSpan.FromSeconds(30));
+                string reason = "";
+                try
+                {
+                    var prompt =
+                        "You are a concise, helpful assistant answering from your own training knowledge only. " +
+                        "You have NO live web access and NO search results. Answer the topic in 3-5 short bullet points. " +
+                        "Do not invent citations, URLs, or exact post-cutoff facts. If the question is time-sensitive, " +
+                        "version-specific, or outside your knowledge, say so plainly and recommend enabling a search provider.\n\n" +
+                        "TOPIC: give me latest details on dotnet and versions";
+                    var body = JsonSerializer.Serialize(new
+                    {
+                        model = m.Id,
+                        messages = new[] { new { role = "user", content = prompt } },
+                        temperature = 0,
+                        max_tokens = 1800
+                    });
+                    using var req = new HttpRequestMessage(HttpMethod.Post, "https://openrouter.ai/api/v1/chat/completions")
+                    {
+                        Content = new StringContent(body, Encoding.UTF8, "application/json")
+                    };
+                    req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+                    using var resp = await _http.SendAsync(req, cts.Token);
+                    var text = await resp.Content.ReadAsStringAsync(cts.Token);
+                    if (!resp.IsSuccessStatusCode)
+                    {
+                        reason = $"HTTP {(int)resp.StatusCode}";
+                        try
+                        {
+                            using var err = JsonDocument.Parse(text);
+                            if (err.RootElement.TryGetProperty("error", out var e) && e.TryGetProperty("metadata", out var md) && md.TryGetProperty("raw", out var raw))
+                                reason += ": " + (raw.GetString() ?? "")[..Math.Min(90, (raw.GetString() ?? "").Length)];
+                        }
+                        catch { /* ignore */ }
+                    }
+                    else
+                    {
+                        using var doc = JsonDocument.Parse(text);
+                        var ch = doc.RootElement.GetProperty("choices")[0];
+                        var finish = ch.TryGetProperty("finish_reason", out var f) ? f.GetString() ?? "" : "";
+                        var content = ch.TryGetProperty("message", out var msg) && msg.TryGetProperty("content", out var c) ? c.GetString() ?? "" : "";
+                        if (content.Trim().Length < 20 || finish == "length" || finish == "tool_calls")
+                            reason = "empty/reasoning-only or token-capped response";
+                    }
+                }
+                catch (Exception ex) { reason = ex.GetType().Name; }
+                return (m.Id, reason);
+            });
+            foreach (var (id, reason) in await Task.WhenAll(tasks))
+            {
+                if (string.IsNullOrEmpty(reason)) results.Remove(id);
+                else results[id] = reason;
+            }
+            SaveProbes(results);
+        }
+
+        var failed = candidates.Where(m => results.TryGetValue(m.Id, out var r) && !string.IsNullOrEmpty(r)).ToList();
+        foreach (var m in failed) m.Available = false;
+        var passing = candidates.Count - failed.Count;
+        Console.Error.WriteLine($"MODEL-PROBE free passing={passing}/{candidates.Count} failed={string.Join(", ", failed.Select(m => m.Id + "(" + results[m.Id] + ")").Take(8))}");
+    }
 
     private static List<ModelEntry> CuratedFallback()
     {

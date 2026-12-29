@@ -62,7 +62,7 @@ public sealed class Summarizer
             model = modelId,
             messages = new[] { new { role = "user", content = prompt } },
             temperature = 0.1,
-            max_tokens = 800
+            max_tokens = 1800
         }), Encoding.UTF8, "application/json");
 
         try
@@ -162,7 +162,7 @@ public sealed class Summarizer
             model = modelId,
             messages = new[] { new { role = "user", content = prompt } },
             temperature = 0,
-            max_tokens = 600
+            max_tokens = 1800
         }), Encoding.UTF8, "application/json");
 
         try
@@ -237,7 +237,7 @@ public sealed class Summarizer
             model = modelId,
             messages = new[] { new { role = "user", content = prompt } },
             temperature = 0.1,
-            max_tokens = 800
+            max_tokens = 1800
         }), Encoding.UTF8, "application/json");
 
         try

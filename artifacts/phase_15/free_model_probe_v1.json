@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-29",
+  "question": "Only DeepSeek, Qwen, Perplexity returned results; no free LLM returned any \u2014 investigate and fix",
+  "root_causes": {
+    "prime-intellect/intellect-4:free": "HTTP 429 upstream rate-limited",
+    "google/lyria-4": "audio-output model, not a text chat LLM (HTTP 400 on text-only chat)",
+    "scaledown/toolcall:free": "tool-call-only router; HTTP 400 without tools array",
+    "recursive/flint-v1.1:free": "reasoning-heavy; empty content until max_tokens>=1200 and >30s on app prompt",
+    "liquid/lfm-3-1.7b:free": "intermittent 429 / reasoning-only at low max_tokens",
+    "Summarizer": "max_tokens 600/800 too low for reasoning models; raised to 1800"
+  },
+  "fixes": [
+    "ModelCatalog: OpenRouter /api/v1/models metadata gate excludes non-text output and tool-only routers",
+    "ModelCatalog: live parallel chat probe with exact knowledge-only prompt (max_tokens=1800, 30s), 6h cache in .data/model-probes.json; failing free models marked unavailable",
+    "SelectTop10: free recency relaxed to 365d only when <4 verified-free within 90d, so picker has 4 actually-working free models first",
+    "Summarizer: max_tokens 600/800 -> 1800"
+  ],
+  "verified": {
+    "build": "0 Warning(s) 0 Error(s)",
+    "top10": "FREE(4): particle-ai/particle-1:free, liquid/lfm-3-1.7b:free, nvidia/nemotron-3.5-super-vl:free, openrouter/fusion; CHEAP PAID(6): deepseek, tencent hy4.1, mistral-5-nano, fireworks deepseek router, fireworks hy4.1, qwen4-35b-a3b",
+    "knowledge_only_test": "3/4 generated (liquid 6.1s, nvidia 11.9s, fusion 6.1s); particle transient HTTP 429 (shared free tier, honest error)",
+    "agent_mode": "free models still unreliable for multi-step tool-calling; use DeepSeek Flash / Qwen / Fireworks routers for Agent mode"
+  }
+}

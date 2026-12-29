@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="Family Search">
 <title>Family Search — Meta-Search Workspace</title>
-<link rel="stylesheet" href="/style.css?v=20261227c">
+<link rel="stylesheet" href="/style.css?v=20261229e">
 </head>
 <body>
 <main class="container">
@@ -139,11 +139,24 @@
     </section>
   </div>
 
+  <section class="panel request-log-panel" id="requestLogPanel" aria-labelledby="requestLogHeading">
+    <div class="panel-head">
+      <h2 id="requestLogHeading">Browser request log</h2>
+      <div class="rl-tools">
+        <label class="rl-optout" title="Logs stay in this browser only; turn off to stop recording queries"><input type="checkbox" id="rlEnabled" checked> Log requests</label>
+        <button id="clearRequestLog" type="button" class="ghost">Clear all</button>
+        <span id="rlCount" class="hint"></span>
+      </div>
+    </div>
+    <div class="rl-note">Local to this browser (localStorage) — never sent to any server. Grouped by query + action so repeats collapse instead of piling up. Server-backed <strong>History</strong> above is separate and durable.</div>
+    <div id="requestLogBody" class="empty" aria-live="polite">No searches logged yet.</div>
+  </section>
+
   <footer class="footer">
     <span id="footerMode">Mode: unknown</span>
     <span>Family Search · search providers: Serper / Perplexity · model catalog: models.dev + ollama.com, scoped to your subscriptions</span>
   </footer>
 </main>
-<script src="/app.js?v=20261227c" defer></script>
+<script src="/app.js?v=20261229e" defer></script>
 </body>
 </html>

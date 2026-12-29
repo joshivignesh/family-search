@@ -221,3 +221,29 @@ mark { background: color-mix(in srgb, var(--accent) 20%, transparent); color: va
 .related-questions { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted-foreground); }
 .related-questions li { margin-bottom: 5px; }
 .related-questions a { color: var(--accent); }
+
+/* Browser request log — grouped, capped, local-only */
+.request-log-panel { margin-top: 0; }
+.request-log-panel .panel-head { flex-wrap: wrap; gap: 8px; }
+.rl-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rl-optout { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted-foreground); cursor: pointer; }
+.rl-note { font-size: 11.5px; color: var(--muted-foreground); margin-bottom: 10px; }
+#requestLogBody { max-height: 330px; overflow-y: auto; padding-right: 2px; }
+.rl-group { border: 1px solid var(--border); border-radius: 9px; margin-bottom: 7px; background: var(--card); }
+.rl-group-head { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; width: 100%; text-align: left; padding: 8px 10px; background: transparent; border: 0; color: var(--foreground); cursor: pointer; font-size: 12.5px; border-radius: 9px; }
+.rl-group-head:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.rl-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: 0 0 auto; }
+.rl-dot.ok { background: #22c55e; }
+.rl-dot.error { background: #ef4444; }
+.rl-dot.off { background: #eab308; }
+.rl-dot.unavailable { background: #f97316; }
+.rl-query { font-weight: 600; flex: 1 1 180px; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-action, .rl-chip { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted-foreground); white-space: nowrap; }
+.rl-chip.provider { border-color: var(--live); color: var(--live); }
+.rl-meta { margin-left: auto; color: var(--muted-foreground); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rl-clear-group { font-size: 10.5px; color: var(--muted-foreground); border: 0; background: transparent; cursor: pointer; padding: 2px 4px; }
+.rl-clear-group:hover { color: var(--danger); }
+.rl-prior { border-top: 1px solid var(--border); }
+.rl-prior summary { cursor: pointer; padding: 6px 10px; color: var(--muted-foreground); font-size: 11.5px; }
+.rl-prior-row { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 11.5px; color: var(--muted-foreground); border-top: 1px dashed var(--border); }
+.rl-prior-row span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

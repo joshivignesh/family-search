@@ -42,16 +42,33 @@ let top10Ids = new Set();
 let historyCache = [];
 
 async function api(path, opts) {
-  const res = await fetch(path, Object.assign({ headers: { 'Accept': 'application/json' } }, opts));
-  const text = await res.text();
-  let data = null;
-  try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
-  if (!res.ok) {
-    const msg = data && (data.error || data.message || data.Error || data.Message)
-      ? (data.error || data.message || data.Error || data.Message) : 'HTTP ' + res.status;
-    throw new ApiError(msg, res.status, data);
+  const method = ((opts && opts.method) || 'GET').toUpperCase();
+  const bodyText = String((opts && opts.body) || '');
+  const rlStart = performance.now();
+  let resStatus = 0;
+  const explicit = path === '/api/search' || path === '/api/agent' || path === '/api/rerank'
+    || (path === '/api/summarize' && (bodyText.includes('knowledgeOnly') || bodyText.includes('eventId')));
+  try {
+    const res = await fetch(path, Object.assign({ headers: { 'Accept': 'application/json' } }, opts));
+    resStatus = res.status;
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+    if (!res.ok) {
+      const msg = data && (data.error || data.message || data.Error || data.Message)
+        ? (data.error || data.message || data.Error || data.Message) : 'HTTP ' + res.status;
+      throw new ApiError(msg, res.status, data);
+    }
+    return data;
+  } finally {
+    // Catch-all for other mutating browser requests (domain rules, history note/delete, click tracking)
+    // so no state-changing request goes unlogged, without double-logging the explicit call sites.
+    if (method !== 'GET' && !explicit && typeof logRequest === 'function') {
+      logRequest({ action: 'request', query: (typeof $ === 'function' && $('q') ? $('q').value.trim() : ''),
+        providers: [method], model: '', mode: path, status: resStatus >= 200 && resStatus < 300 ? 'ok' : 'error',
+        ms: Math.round(performance.now() - rlStart), results: 0, message: method + ' ' + path + ' → ' + (resStatus || 'network error') });
+    }
   }
-  return data;
 }
 
 function friendlyError(e) {
@@ -104,8 +121,138 @@ function showInfo(msg) {
   if (el) el.textContent = msg || '';
 }
 
+/* Browser request log: local-only, grouped by query + action so repeats collapse. */
+const RL_KEY = 'familySearchRequestLog:v1';
+const RL_ENABLE_KEY = 'familySearchLogEnabled:v1';
+const RL_MAX_GROUPS = 40, RL_MAX_PER_GROUP = 20, RL_MAX_BYTES = 200000;
+let rlMemory = [];
+function rlIsEnabled() { try { return localStorage.getItem(RL_ENABLE_KEY) !== '0'; } catch (e) { return true; } }
+function rlNormalize(q) { return String(q || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').slice(0, 120); }
+function rlGroupKey(e) {
+  return [rlNormalize(e.query), e.action || 'search', e.mode || '', [...new Set(e.providers || [])].sort().join(',')].join('|');
+}
+function rlValid(e) {
+  return e && typeof e === 'object' && typeof e.id === 'string' && typeof e.ts === 'string'
+    && !isNaN(Date.parse(e.ts)) && typeof e.query === 'string'
+    && Number.isFinite(Number(e.ms)) && Number(e.ms) >= 0
+    && Number.isFinite(Number(e.results)) && Number(e.results) >= 0;
+}
+function rlClean(e) {
+  return {
+    id: String(e.id).slice(0, 40), ts: String(e.ts).slice(0, 30),
+    action: String(e.action || 'search').slice(0, 24), query: String(e.query || '').slice(0, 500),
+    providers: Array.isArray(e.providers) ? e.providers.slice(0, 8).map(String) : [],
+    model: String(e.model || '').slice(0, 120), mode: String(e.mode || '').slice(0, 24),
+    status: String(e.status || 'ok').slice(0, 20), ms: Math.max(0, Math.round(Number(e.ms) || 0)),
+    results: Math.max(0, Math.round(Number(e.results) || 0)), message: String(e.message || '').slice(0, 140)
+  };
+}
+function rlPrune(entries) {
+  const clean = entries.filter(rlValid).map(rlClean).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  const kept = [];
+  const counts = new Map();
+  for (const e of clean) {
+    const k = rlGroupKey(e);
+    if (counts.size >= RL_MAX_GROUPS && !counts.has(k)) continue;
+    const n = counts.get(k) || 0;
+    if (n >= RL_MAX_PER_GROUP) continue;
+    counts.set(k, n + 1);
+    kept.push(e);
+  }
+  while (kept.length > 1 && JSON.stringify(kept).length > RL_MAX_BYTES) kept.pop();
+  return kept;
+}
+function rlLoad() {
+  try {
+    const raw = localStorage.getItem(RL_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? rlPrune(arr) : [];
+  } catch (e) { return rlMemory; }
+}
+function rlSave(entries) {
+  rlMemory = entries;
+  try { localStorage.setItem(RL_KEY, JSON.stringify(entries)); } catch (e) { /* memory-only fallback */ }
+}
+function logRequest(partial) {
+  if (!rlIsEnabled()) return;
+  const entry = Object.assign({
+    id: 'rl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+    ts: new Date().toISOString(), action: 'search', query: '', providers: [],
+    model: '', mode: '', status: 'ok', ms: 0, results: 0, message: ''
+  }, partial);
+  rlSave(rlPrune([entry].concat(rlLoad())));
+  renderRequestLog();
+}
+function rlTime(iso) {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function renderRequestLog() {
+  const body = $('requestLogBody');
+  const count = $('rlCount');
+  const toggle = $('rlEnabled');
+  if (!body) return;
+  if (toggle) toggle.checked = rlIsEnabled();
+  if (!rlIsEnabled()) {
+    body.className = 'empty';
+    body.textContent = 'Browser logging is off — no requests are recorded.';
+    if (count) count.textContent = 'off';
+    return;
+  }
+  const entries = rlLoad();
+  if (!entries.length) {
+    body.className = 'empty';
+    body.textContent = 'No searches logged yet.';
+    if (count) count.textContent = '0 runs';
+    return;
+  }
+  body.className = '';
+  const groups = new Map();
+  entries.forEach((e, idx) => {
+    const key = rlGroupKey(e);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ e, idx });
+  });
+  const html = [...groups.entries()].map(([key, items], gi) => {
+    const latest = items[0].e, prior = items.slice(1);
+    const chips = (latest.providers || []).map(p => '<span class="rl-chip provider">' + esc(p) + '</span>').join('');
+    const modelChip = latest.model ? '<span class="rl-chip">' + esc(latest.model) + '</span>' : '';
+    const statusDot = '<span class="rl-dot ' + esc(latest.status) + '" title="' + esc(latest.status) + '"></span>';
+    const msg = latest.message ? '<div class="rl-prior-row"><span>' + esc(latest.message) + '</span></div>' : '';
+    let priorHtml = '';
+    if (prior.length) {
+      const rows = prior.map(({ e }) => '<div class="rl-prior-row">' +
+        statusDot + '<span>' + esc(rlTime(e.ts)) + '</span><span>' + esc(e.status) + '</span>' +
+        '<span>' + esc(e.ms) + 'ms · ' + esc(e.results) + ' results</span>' +
+        '<span>' + esc(e.message || e.model || '') + '</span></div>').join('');
+      priorHtml = '<details class="rl-prior"><summary>' + prior.length + ' earlier ' + (prior.length === 1 ? 'attempt' : 'attempts') +
+        ' · latest ' + esc(rlTime(latest.ts)) + '</summary>' + rows + '</details>';
+    }
+    return '<div class="rl-group"><div class="rl-group-head">' + statusDot +
+      '<span class="rl-query" title="' + esc(latest.query) + '">' + esc(latest.query) + '</span>' +
+      '<span class="rl-action">' + esc(latest.action) + '</span>' + chips + modelChip +
+      '<span class="rl-meta">' + esc(latest.ms) + 'ms · ' + esc(latest.results) + ' results · ' + esc(rlTime(latest.ts)) + '</span>' +
+      '<button type="button" class="rl-clear-group" data-rl-key="' + esc(key) + '" title="Remove this query group">×</button></div>' +
+      msg + priorHtml + '</div>';
+  }).join('');
+  body.innerHTML = html;
+  const kb = (JSON.stringify(entries).length / 1024).toFixed(1);
+  if (count) count.textContent = groups.size + ' groups · ' + entries.length + ' runs · ' + kb + ' KB (local)';
+}
+function rlClearGroupKey(key) {
+  rlSave(rlLoad().filter(e => rlGroupKey(e) !== key));
+  renderRequestLog();
+}
+function rlClearAll() {
+  if (!window.confirm('Clear all browser request logs on this device? Server History is not affected.')) return;
+  rlSave([]);
+  renderRequestLog();
+}
+
 async function askModelOnly(query) {
   showError('');
+  const rlStart = performance.now();
   $('results').innerHTML = '<div class="empty">Asking model from its own knowledge (no live search)…</div>';
   $('answerPanel').hidden = true;
   try {
@@ -115,6 +262,9 @@ async function askModelOnly(query) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, modelId, knowledgeOnly: true })
     });
+    logRequest({ action: 'summarize', query, providers: [], model: modelId, mode: 'knowledge',
+      status: r.status === 'generated' ? 'ok' : 'unavailable', ms: Math.round(performance.now() - rlStart),
+      results: r.status === 'generated' ? 1 : 0, message: r.message || '' });
     if (r.status === 'generated') {
       showInfo('Model knowledge only — no live search, no citations.');
       $('results').innerHTML = '<section class="answer-panel" id="knowledgeAnswer">' +
@@ -126,13 +276,18 @@ async function askModelOnly(query) {
       showError(r.message || 'Model could not answer.');
       $('results').innerHTML = '';
     }
-  } catch (e) { showError(friendlyError(e)); showInfo(''); $('results').innerHTML = ''; }
+  } catch (e) {
+    logRequest({ action: 'summarize', query, providers: [], model: $('modelPicker').value || '', mode: 'knowledge',
+      status: 'error', ms: Math.round(performance.now() - rlStart), results: 0, message: friendlyError(e) });
+    showError(friendlyError(e)); showInfo(''); $('results').innerHTML = '';
+  }
 }
 
 async function runAgent() {
   const query = ($('q').value || '').trim();
   if (!query) { showError('Enter a question first.'); return; }
   showError('');
+  const rlStart = performance.now();
   showInfo('Agent running — model is searching and composing an answer (free reasoning models can take up to 55s)…');
   $('results').innerHTML = '<div class="empty">Agent is deciding what to search and answering…</div>';
   $('answerPanel').hidden = true;
@@ -142,6 +297,9 @@ async function runAgent() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ query, modelId: $('modelPicker').value || '' })
     });
+    logRequest({ action: 'agent', query, providers: ['agent'], model: $('modelPicker').value || '', mode: 'agent',
+      status: r.status === 'generated' ? 'ok' : 'unavailable', ms: Math.round(performance.now() - rlStart),
+      results: (r.sources || []).length, message: r.message || (r.status === 'generated' ? (r.steps || []).length + ' web_search steps' : '') });
     if (r.status !== 'generated') { showError(r.message || 'Agent could not answer.'); $('results').innerHTML = ''; return; }
     showInfo(r.message || '');
     const steps = (r.steps || []).map(s => '<li>' + esc(s.tool) + ': ' + esc(s.query) + ' (' + s.resultCount + ' sources, ' + s.ms + 'ms)</li>').join('');
@@ -154,7 +312,11 @@ async function runAgent() {
       (steps ? '<details class="snippet-more"><summary>' + (r.steps || []).length + ' web_search steps</summary><ul class="related-questions">' + steps + '</ul></details>' : '') +
       (sources ? '<details class="snippet-more" open><summary>' + (r.sources || []).length + ' sources</summary><ul class="related-questions">' + sources + '</ul></details>' : '') +
       '</section>';
-  } catch (e) { showError(friendlyError(e)); showInfo(''); $('results').innerHTML = ''; }
+  } catch (e) {
+    logRequest({ action: 'agent', query, providers: ['agent'], model: $('modelPicker').value || '', mode: 'agent',
+      status: 'error', ms: Math.round(performance.now() - rlStart), results: 0, message: friendlyError(e) });
+    showError(friendlyError(e)); showInfo(''); $('results').innerHTML = '';
+  }
 }
 
 function renderMarkdown(text, sources) {
@@ -407,11 +569,14 @@ async function search(opts) {
   }
   $('q').value = q;
   showError('');
+  const rlStart = performance.now();
   $('results').innerHTML = '<div class="empty">Searching…</div>';
   $('answerPanel').hidden = true;
   $('status').innerHTML = '';
   const body = { query: q, modelId: $('modelPicker').value || '', providerIds: providers, mode, lens: currentLens() };
   if (!body.providerIds.length) {
+    logRequest({ action: 'search', query: q, providers: [], model: body.modelId, mode: mode,
+      status: 'off', ms: Math.round(performance.now() - rlStart), results: 0, message: 'No search provider selected' });
     const error = $('error');
     error.innerHTML = 'Select a search provider (Perplexity or Google via Serper) for fresh, cited results. ' +
       'Or <button type="button" class="ghost" id="agentFromGuardBtn">let the model search via web_search</button> ' +
@@ -424,6 +589,9 @@ async function search(opts) {
   }
   try {
     const data = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    logRequest({ action: 'search', query: q, providers, model: body.modelId, mode: mode,
+      status: 'ok', ms: Math.round(performance.now() - rlStart), results: (data.results || []).length,
+      message: (data.providers || []).map(p => p.name + ':' + (p.count !== undefined ? p.count : (Array.isArray(p.hits) ? p.hits.length : '—')) + ' hits/' + p.ms + 'ms').join(', ') });
     lastSearch = data;
     if (bangLabel) data.bangLabel = bangLabel;
     const isDemo = String(data.mode || '').toLowerCase() === 'demo';
@@ -432,6 +600,8 @@ async function search(opts) {
     renderAnswer(data, isDemo);
     await Promise.all([loadHistory(), loadAdmin()]);
   } catch (e) {
+    logRequest({ action: 'search', query: q, providers, model: body.modelId, mode: mode,
+      status: 'error', ms: Math.round(performance.now() - rlStart), results: 0, message: friendlyError(e) });
     $('results').innerHTML = '';
     $('answerPanel').hidden = true;
     showError('Search failed: ' + friendlyError(e));
@@ -481,6 +651,7 @@ async function rerank(eventId, modelId) {
   const btn = $('rerankBtn');
   const out = $('rerankStatus');
   if (!eventId) { out.textContent = 'Run a search first.'; return; }
+  const rlStart = performance.now(), rlQuery = ($('q').value || '').trim();
   btn.disabled = true;
   out.innerHTML = '<span class="hint">Scoring top candidates with ' + esc(modelId || 'selected model') + '…</span>';
   try {
@@ -488,6 +659,9 @@ async function rerank(eventId, modelId) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ eventId, modelId })
     });
+    logRequest({ action: 'rerank', query: rlQuery, providers: ['model'], model: modelId, mode: 'rerank',
+      status: res.status === 'reranked' ? 'ok' : 'unavailable', ms: Math.round(performance.now() - rlStart),
+      results: (res.results || []).length, message: res.message || '' });
     if (res.status === 'reranked' && Array.isArray(res.results)) {
       lastSearch = Object.assign({}, lastSearch, { results: res.results });
       renderSearch(lastSearch);
@@ -497,6 +671,8 @@ async function rerank(eventId, modelId) {
         (res.status === 'unavailable' ? ' Add the key to <code>.env</code> in the family-search folder and restart the app.' : '') + '</div>';
     }
   } catch (e) {
+    logRequest({ action: 'rerank', query: rlQuery, providers: ['model'], model: modelId, mode: 'rerank',
+      status: 'error', ms: Math.round(performance.now() - rlStart), results: 0, message: friendlyError(e) });
     out.innerHTML = '<div class="answer-note">' + esc(friendlyError(e)) + '</div>';
   } finally {
     btn.disabled = false;
@@ -507,6 +683,7 @@ async function synthesize(eventId, modelId, demo) {
   const btn = $('synthBtn');
   const out = $('synthResult');
   if (!eventId) { out.textContent = 'Run a search first.'; return; }
+  const rlStart = performance.now(), rlQuery = ($('q').value || '').trim();
   btn.disabled = true;
   out.innerHTML = '<span class="hint">Generating from stored sources…</span>';
   try {
@@ -514,6 +691,9 @@ async function synthesize(eventId, modelId, demo) {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ eventId, modelId })
     });
+    logRequest({ action: 'summarize', query: rlQuery, providers: ['model'], model: modelId, mode: 'synthesize',
+      status: res.status === 'generated' ? 'ok' : 'unavailable', ms: Math.round(performance.now() - rlStart),
+      results: res.status === 'generated' ? 1 : 0, message: res.message || '' });
     if (res.status === 'generated') {
       out.innerHTML = '<div class="summary-card"><div class="answer-label">Cited summary · ' + esc(res.modelId || modelId) + ' · ' + esc(res.provider || '') + '</div>' +
         '<div class="summary-text">' + esc(res.text || '') + '</div>' +
@@ -523,6 +703,8 @@ async function synthesize(eventId, modelId, demo) {
         (res.status === 'unavailable' ? ' Add the key to <code>.env</code> in the family-search folder and restart the app.' : '') + '</div>';
     }
   } catch (e) {
+    logRequest({ action: 'summarize', query: rlQuery, providers: ['model'], model: modelId, mode: 'synthesize',
+      status: 'error', ms: Math.round(performance.now() - rlStart), results: 0, message: friendlyError(e) });
     out.innerHTML = '<div class="answer-note">' + esc(friendlyError(e)) + '</div>';
   } finally {
     btn.disabled = false;
@@ -633,7 +815,7 @@ function renderSearch(data) {
     });
   });
 
-  function fmt(v) { return (typeof v === 'number' && isFinite(v)) ? v.toFixed(3) : (v ?? '—'); }
+  function fmt(v) { return (typeof v === 'number' && isFinite(v)) ? v.toFixed(3) : esc(String(v ?? '—')); }
 }
 
 async function loadPrefs() {
@@ -861,6 +1043,19 @@ function init() {
   $('refreshHistory').addEventListener('click', loadHistory);
   $('historyFilters').addEventListener('submit', e => { e.preventDefault(); loadHistory(); });
   $('refreshAdmin').addEventListener('click', loadAdmin);
+  renderRequestLog();
+  const clearLog = $('clearRequestLog');
+  if (clearLog) clearLog.addEventListener('click', rlClearAll);
+  const rlToggle = $('rlEnabled');
+  if (rlToggle) rlToggle.addEventListener('change', () => {
+    try { localStorage.setItem(RL_ENABLE_KEY, rlToggle.checked ? '1' : '0'); } catch (e) { /* ignore */ }
+    renderRequestLog();
+  });
+  const rlBody = $('requestLogBody');
+  if (rlBody) rlBody.addEventListener('click', e => {
+    const btn = e.target.closest('.rl-clear-group');
+    if (btn) rlClearGroupKey(btn.getAttribute('data-rl-key') || '');
+  });
 
   (async () => {
     await Promise.all([loadIdentity(), loadHealth()]);

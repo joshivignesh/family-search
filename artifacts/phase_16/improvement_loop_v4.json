@@ -50,5 +50,20 @@
     "browser": "3 repeats -> 1 group + '2 earlier attempts'; 40-group / 200KB cap; XSS string inert; corrupt localStorage -> empty state; clear-group and clear-all work; mutation fallback logged; final clean screenshot 2 groups / 3 runs / 0.9 KB",
     "quality_before": 0.74,
     "quality_after": 0.97
+  },
+  "phase_17_history_answer_clarity": {
+    "issue": "History row 'Searched: dotnet 10 rate limiting ... model particle-ai/particle-1:free' + 6 links read as model output; actually ordinary /api/search provider links",
+    "fixes": [
+      "History meta now states 'N provider result links' and 'AI model selected ... (links come from search providers, not the model)'",
+      "Replay -> 'Replay links' with explicit info line",
+      "Added 'Answer with model' button per history item invoking askModelOnly(query, ev.modelId)",
+      "askModelOnly renders renderMarkdown() instead of escaped plain <p>"
+    ],
+    "free_model_status_2026-12-29": {
+      "knowledge_only": "4/4 generated (particle, liquid, nvidia super-vl, fusion)",
+      "agent_mode": "2/4 generated with markdown + citations (openrouter/fusion 16.1s 5 headings/9 cites/10 sources; nvidia super-vl 28.9s 3 steps/10 sources); particle HTTP 429 transient, liquid 55s timeout"
+    },
+    "verified": "build 0 warnings; node --check; clicked 'Answer with model' on exact event 33a89e58 -> formatted bullets, 0 result links; browser Agent with openrouter/fusion -> 5 headings, 9 cite links, 10 sources",
+    "cache_bust": "20261229g"
   }
 }

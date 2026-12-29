@@ -262,13 +262,13 @@ function rlClearAll() {
   renderRequestLog();
 }
 
-async function askModelOnly(query) {
+async function askModelOnly(query, modelOverride) {
   showError('');
   const rlStart = performance.now();
   $('results').innerHTML = '<div class="empty">Asking model from its own knowledge (no live search)…</div>';
   $('answerPanel').hidden = true;
   try {
-    const modelId = $('modelPicker').value || '';
+    const modelId = modelOverride || $('modelPicker').value || '';
     const r = await api('/api/summarize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -281,7 +281,7 @@ async function askModelOnly(query) {
       showInfo('Model knowledge only — no live search, no citations.');
       $('results').innerHTML = '<section class="answer-panel" id="knowledgeAnswer">' +
         '<div class="answer-label">Model knowledge only · ' + esc(r.provider || 'model') + ' · ' + esc(r.modelId || modelId) + '</div>' +
-        '<p>' + esc(r.text) + '</p>' +
+        '<div class="answer-body">' + renderMarkdown(r.text || '', []) + '</div>' +
         '<div class="hint">' + esc(r.message || 'No live web access; verify time-sensitive facts.') + '</div>' +
         '</section>';
     } else {
@@ -900,7 +900,7 @@ function renderHistory(events) {
     const hasSnapshot = Array.isArray(ev.results) && ev.results.length > 0;
     return '<div class="history-item" data-event-id="' + esc(ev.eventId) + '">' +
       '<div class="h-query" data-query="' + esc(ev.query || '') + '"><strong>Searched:</strong> ' + esc(ev.query || '(untitled)') + '</div>' +
-      '<div class="h-meta"><span>' + esc(date) + '</span><span>' + esc(ev.resultCount ?? 0) + ' results</span><span>model ' + esc(ev.modelId || '—') + '</span>' + (ev.clickedUrl ? '<span>clicked ' + esc(ev.clickedUrl) + '</span>' : '') + '</div>' +
+      '<div class="h-meta"><span>' + esc(date) + '</span><span>' + esc(ev.resultCount ?? 0) + ' provider result links</span><span>AI model selected: ' + esc(ev.modelId || 'none') + ' (links come from search providers, not the model)</span>' + (ev.clickedUrl ? '<span>clicked ' + esc(ev.clickedUrl) + '</span>' : '') + '</div>' +
       '<div class="h-meta">' + topics + '</div>' +
       '<div class="h-notes">' +
         '<input type="text" class="note-input" placeholder="Add a note…" value="' + esc(ev.notes || '') + '" aria-label="Note">' +
@@ -911,7 +911,8 @@ function renderHistory(events) {
       '</div>' +
       '<div class="h-actions">' +
         '<button class="view" data-event-id="' + esc(ev.eventId) + '">' + (hasSnapshot ? 'Hide results' : 'View results') + '</button>' +
-        '<button class="replay" data-event-id="' + esc(ev.eventId) + '">Replay</button>' +
+        '<button class="replay" data-event-id="' + esc(ev.eventId) + '">Replay links</button>' +
+        '<button class="answer-model" data-event-id="' + esc(ev.eventId) + '" data-query="' + esc(ev.query || '') + '" data-model="' + esc(ev.modelId || '') + '">Answer with model</button>' +
         '<button class="delete" data-event-id="' + esc(ev.eventId) + '">Delete</button>' +
       '</div>' +
       '<div class="snapshot-slot" data-event-id="' + esc(ev.eventId) + '"' + (hasSnapshot ? '' : ' hidden') + '>' + (hasSnapshot ? snapshotBlock(ev) : '') + '</div>' +
@@ -945,6 +946,18 @@ function renderHistory(events) {
         modelId: ev.modelId || undefined,
         providerIds: Array.isArray(ev.providers) ? ev.providers : undefined
       });
+      $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showInfo('Replayed search providers for fresh links. The AI model is called only when you click Synthesize, Smart rerank, Agent, or Answer with model.');
+    });
+  });
+  document.querySelectorAll('.history-item .answer-model').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const q = btn.getAttribute('data-query') || '';
+      const model = btn.getAttribute('data-model') || $('modelPicker').value || '';
+      if (!q) return;
+      $('q').value = q;
+      if (model) $('modelPicker').value = model;
+      await askModelOnly(q, model);
       $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });

@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "family_name": "Example Family",
   "identity": {
-    "identity_source": "X-Forwarded-Email header from Tailscale/authenticator",
+    "identity_source": "Tailscale-User-Login header from Tailscale Serve (or X-Forwarded-Email from reverse proxy)",
     "demo_default_email": "demo@family.local",
     "scope_template": "family-search/u/<user-id>"
   },

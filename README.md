@@ -46,24 +46,40 @@ Tailscale Serve is configured on the Linux host (see below).
 | `DATABASE_URL` | no | Postgres connection string (defaults to compose service) |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | no | Container credentials |
 
-## Tailscale Serve (private, no domain)
+## Tailscale Serve (private, no domain) — browse from any device on your tailnet
 
-On the always-on Linux host (not the app machine):
+Works on this laptop now and on the mini PC later. The app binds only to `127.0.0.1:5080`; Tailscale Serve proxies `https://<host>.<tailnet>.ts.net` (port 443, **no `:5080` suffix**) to localhost:5080.
+
+One-time install + login on the host (run in your own terminal; sudo password is never given to the agent):
 
 ```bash
-tailscale status   # must be authenticated
-tailscale serve --bg 5080    # or run: bash scripts/setup-tailscale.sh
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up        # sign in with the same Tailscale account on every device
 ```
 
-The app is then reachable at `https://<host>.<tailnet>.ts.net:5080`. Never use `tailscale funnel` — Serve keeps traffic inside the tailnet.
+Start serving (idempotent, safe to re-run on the laptop or the future mini PC):
 
-Verify: `tailscale serve status`. Disable: `tailscale serve reset`.
+```bash
+bash scripts/setup-tailscale.sh
+# equivalent: tailscale serve --bg 5080 http://127.0.0.1:5080
+tailscale serve status
+```
 
-## OpenSearch / browser configuration
+Then open `https://<host>.<tailnet>.ts.net` on **any signed-in device** (phone, tablet, other laptop). The URL is printed by `bash scripts/setup-tailscale.sh`. Never use `tailscale funnel` — Serve keeps traffic inside the tailnet and injects `Tailscale-User-Login` identity headers so each family member gets their own allowlisted role and private history. Disable with `tailscale serve reset`.
 
-The app does **not** ship a custom browser. Set your browser's default search engine to the tailnet URL with a `q` query parameter: `https://<host>.<tailnet>.ts.net:5080/?q=%s` (or autodiscover via `/opensearch.xml`). The JSON API is `/api/search` (POST); the browser search URL is `/?q=<terms>`.
+## Add the search URL to any device browser
 
-Private browsing: browsers do not apply custom search engines or `policies.json` consistently in private/incognito windows — open the tailnet URL directly or set the search engine inside the private profile. iOS Safari's fixed regional engine list does not allow a custom default; use a bookmark or a Home Screen shortcut.
+1. **Autodiscover (desktop Chrome/Edge/Firefox):** visit `https://<host>.<tailnet>.ts.net` once — `/opensearch.xml` is advertised via `<link rel="search">`, so the browser can add "Family Search".
+2. **Manual default search engine (Chrome/Edge/Firefox desktop):** Settings → Search engine → Manage search engines → Add:
+   - Name: `Family Search`
+   - Shortcut: `family`
+   - URL with `%s`: `https://<host>.<tailnet>.ts.net/?q=%s`
+   Then select it as default (or type `family` + Tab in the address bar).
+3. **Android Chrome:** Settings → Search engine → Add search engine → Name `Family Search`, Shortcut `family`, URL `https://<host>.<tailnet>.ts.net/?q=%s`.
+4. **iOS Safari:** Safari has a fixed regional engine list; add a bookmark or Home Screen shortcut to `https://<host>.<tailnet>.ts.net` and open it directly.
+5. **Browser address bar from anywhere:** open the tailnet URL directly and search, or use the bookmark. All devices must be signed into the same Tailscale tailnet.
+
+Private/incognito windows do not consistently apply custom search engines or `policies.json` — open the tailnet URL directly or configure it inside the private profile. The JSON API is `/api/search` (POST); the browser search URL is `/?q=<terms>`.
 
 ## Rollback
 

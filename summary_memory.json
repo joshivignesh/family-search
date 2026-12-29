@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": 16,
+  "phase": 18,
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -166,6 +166,20 @@
       "next_phase_dependencies": [],
       "quality_score": 0.97,
       "artifact": "artifacts/phase_16/improvement_loop_v4.json"
+    },
+    {
+      "run_id": "phase18_20261230",
+      "phase_name": "18_fresh_start_tailscale",
+      "key_findings": [
+        "cleared all history + browser log with backup",
+        "Tailscale-User-Login identity support + README device browser guide",
+        "Tailscale CLI absent on laptop; user to run install/up/setup-tailscale.sh"
+      ],
+      "resolved_blockers": [],
+      "next_phase_dependencies": [
+        "tailscale_live_verification"
+      ],
+      "quality_score": null
     }
   ],
   "verified_artifacts": [

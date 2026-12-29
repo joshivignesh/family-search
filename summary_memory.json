@@ -1,20 +1,231 @@
 {
-  "phase": "16",
-  "status": "verified",
-  "specialists": [
-    "frontend-spec",
-    "read-only-critic",
-    "2 independent improvement critics"
+  "project": "family-search",
+  "phase": 16,
+  "runs": [
+    {
+      "run_id": "phase_b_20261221",
+      "phase_name": "1_orchestrator",
+      "key_findings": [
+        "project_memory.json written as immutable baseline",
+        "Phase 2 dispatched to product_privacy, data_storage and infra_installer with disjoint write paths",
+        "No Docker daemon, VPN, service or cron mutation authorized in this pass"
+      ],
+      "resolved_blockers": [],
+      "next_phase_dependencies": [
+        "2_design_parallel"
+      ],
+      "quality_score": null
+    },
+    {
+      "run_id": "phase2_verified",
+      "phase_name": "2_design_parallel",
+      "key_findings": [
+        "3 specialists completed; all contracts returned confidence 0.85-0.90, zero blockers",
+        "Parent verified: 6 JSON files parse, bash -n on install.sh and setup-tailscale.sh, YAML compose parse, secret scan clean",
+        "7 Postgres tables with RLS on user_id, HNSW vector and GIN topics indexes",
+        "Aggregator fixed Dockerfile curl dependency and .env.example/compose DATABASE_URL password mismatch",
+        "Verified delegation model metadata: thinkingmachines/inkling-2-mini for all three Phase 2 workers"
+      ],
+      "resolved_blockers": [
+        "docker-compose healthcheck curl missing in aspnet:10.0 base image - added curl install in Dockerfile",
+        "DATABASE_URL password placeholder mismatch between .env.example and POSTGRES_PASSWORD - aligned to dev value"
+      ],
+      "next_phase_dependencies": [
+        "3_build_parallel"
+      ],
+      "quality_score": 0.88
+    },
+    {
+      "run_id": "phase3_parallel_complete",
+      "phase_name": "3_build_parallel",
+      "key_findings": [
+        "Backend: 9 files under src/, net10.0 build 0 warnings/errors, all 8 API endpoints implemented, JSON history fallback + Npgsql/RLS + AGE mirror coded",
+        "Frontend: 4 files under wwwroot/, responsive workspace, top-10 model picker, provider toggles, results with score breakdown and domain rules, history panel with replay/note/rating, OpenSearch descriptor",
+        "Integrator fixed 8 integration defects and ran full E2E HTTP + browser verification"
+      ],
+      "quality_score": 0.87
+    },
+    {
+      "run_id": "phase4_qa_verification_v1",
+      "phase_name": "4_qa_integration",
+      "key_findings": [
+        "src/Program.cs: added UseDefaultFiles + UseStaticFiles (UI was 404)",
+        "src/Program.cs + src/Providers.cs: mapped UI provider aliases perplexity-fast/perplexity-standard to registered providers with per-request search_type (fast/web)",
+        "src/ModelCatalog.cs: guaranteed Best value / Cheapest / Newest / Premium archetypes are included and badged inside the displayed top 10",
+        "wwwroot/app.js: fixed 1e6 price inflation; models.dev cost is already USD per 1M tokens",
+        "Dockerfile: installed curl in aspnet:10.0 runtime for healthcheck",
+        "docker-compose.yml: mounted db/schema.sql and db/seed.sql into Postgres initdb, added appdata volume for .data, aligned DATABASE_URL dev password",
+        ".env.example: aligned DATABASE_URL dev password",
+        ".gitignore: ignore .data/ and src/.data/",
+        "Full E2E smoke PASS including browser UI render and history isolation"
+      ],
+      "resolved_blockers": [
+        "Static files returned 404 - added UseDefaultFiles/UseStaticFiles",
+        "Frontend provider IDs mismatch backend - alias mapping + per-request search_type",
+        "Badges missing from top10 - guaranteed archetypes included",
+        "Price per 1M inflated 1e6x in UI - corrected"
+      ],
+      "next_phase_dependencies": [
+        "5_live_credentials_and_minipc_install"
+      ],
+      "quality_score": 0.87
+    },
+    {
+      "run_id": "phase5_improvement_loop_v1",
+      "phase_name": "5_improvement_loop",
+      "key_findings": [
+        "2 read-only critics (gaps + security) returned 30 findings",
+        "2 disjoint implementers + parent central fix applied 11 grouped improvements",
+        "Full build/HTTP/browser/security verification PASS; quality 0.87 -> 0.92"
+      ],
+      "resolved_blockers": [
+        "allowlist fail-closed",
+        "full model catalog UI",
+        "admin aggregates",
+        "retention/delete",
+        "result snapshots",
+        "dynamic OpenSearch",
+        "LAN exposure"
+      ],
+      "next_phase_dependencies": [
+        "5_live_credentials_and_minipc_install"
+      ],
+      "quality_score": 0.92
+    },
+    {
+      "run_id": "phase6_curated_top10_models_v1",
+      "phase_name": "6_model_curation_correction",
+      "key_findings": [
+        "Corrected full-catalog interpretation to curated top 10 only (4 free recent + 6 cheap efficient recent)",
+        "Live catalog result: 10 unique models, max $0.07/1M input, 1-13 days old, all 4 badges",
+        "UI shows 10 options, no filter, no redundant \u2605 top 10 flag"
+      ],
+      "quality_score": 0.94
+    },
+    {
+      "run_id": "phase7_improvement_loop_v2",
+      "phase_name": "7_improvement_loop",
+      "key_findings": [
+        "Rebuilt/restarted stale server so FREE badges, $0/1M labels, dedupe and inline history snapshots are actually live",
+        "Fixed Replay and Delete confirm regression: read dataset.query instead of '.h-query'.textContent (which included 'Searched: ' label)",
+        "Default MODEL_SUBSCRIPTIONS=openrouter,fireworks-ai so top 10 only lists the user's two subscriptions",
+        "Explicit 'Free' badge + 'FREE ($0/1M)' price on all 4 zero-cost models; legend explains FREE, $/1M and badge meanings",
+        "Plain-language model note: selection recorded in history, does not call a model or change results",
+        "History rows now show 'Searched: <query>' and stored result snapshots inline by default with 'Stored results for:' heading",
+        "Provenance banner/footer state demo fixtures vs Serper/Perplexity, and model catalog metadata source",
+        "Added /api/models?provider=... filter and /api/health catalogScope + subscriptionKeysConfigured booleans",
+        "docker-compose.yml + .env.example pass MODEL_SUBSCRIPTIONS, OPENROUTER_API_KEY, FIREWORKS_API_KEY",
+        "Error banner now offers a Retry button"
+      ],
+      "quality_score": 0.95
+    },
+    {
+      "run_id": "phase8_result_quality_and_ui_v1",
+      "phase_name": "8_result_quality_and_ui",
+      "key_findings": [
+        "Free-first model ordering: 4 FREE then 6 cheap paid, grouped in <optgroup FREE (4)> and <optgroup CHEAP PAID (6)>; curated subscription scope openrouter+fireworks-ai",
+        "Four explicit intent modes (Web, Docs/Code, Recent, Research) with inline 'when to use' help and collapsible guide mapping modes/providers/models to query types",
+        "Relevance gate in Ranker.Merge: drop results with zero query-term matches (Docs/Code requires >=2 terms); pinned domain rules override",
+        "Intent-aware scoring: Docs/Code boosts authoritative doc domains (learn.microsoft.com, github.com, stackoverflow.com, docs.*), exact phrase bonus and 1.3x text weight; Recent applies 2.4x recency weight; per-domain diversity cap of 2",
+        "Transparent ranking: matched terms badge, <mark> highlights, 'Why this result' line, collapsible score breakdown, 'N shown / M relevant' status",
+        "Answer surface: Serper answerBox/knowledgeGraph surfaced as Direct Answer card with source link; explicitly-triggered Synthesize endpoint uses selected curated OpenRouter/Fireworks model with grounded [n] citations and refuses clearly when key missing",
+        "Research mode raises display cap to 10 sources; Docs/Code 8; Web/Recent 6"
+      ],
+      "quality_score": 0.95
+    },
+    {
+      "run_id": "phase9_design_brief_closure_v1",
+      "phase_name": "9_design_brief_closure",
+      "key_findings": [
+        "Snippet provenance labels: 'Google snippet' (Serper), 'Query-extracted' (Perplexity), 'Demo snippet' (fixtures); Perplexity date falls back to last_updated",
+        "Opt-in pointwise LLM-as-reranker POST /api/rerank: scores top 8 candidates 0-10 with one-line reason, reorders results, attaches LLM score + reason chips; refuses clearly when no subscription key",
+        "Serper relatedSearches + peopleAlsoAsk parsing and clickable 'Explore further' chips/question rows",
+        "Testability overrides SERPER_BASE_URL / PERPLEXITY_BASE_URL / LLM_BASE_URL for stub verification without secrets"
+      ],
+      "quality_score": 0.95
+    },
+    {
+      "phase": 10,
+      "trigger": "https://dannb.org/blog/2023/how-kagi-beats-google/ + FlatFootFox critic closure deleg_76f7d1a6",
+      "artifact": "artifacts/phase_10/dann_berg_and_critic_closure_v1.json",
+      "applied": "24 fixes incl. docs/UI honesty on opt-in model calls, AI kill switch, child model allowlist, Postgres child role, /api/models auth+rate limit, Lenses, Bangs, Replay fidelity, cost hints, rate-limit budget, clickedUrl validation, OpenSearch docs",
+      "deferred": "family vault sharing, admin cross-user Postgres RLS, AGE mirror forget, URL Summarizer \u2014 explicitly marked planned in PRIVACY.md / USER_STORIES.md",
+      "verification": "dotnet build 0 warnings 0 errors; node --check OK; HTTP suite PASS; browser UI PASS"
+    },
+    {
+      "run_id": "phase16_20261229",
+      "phase_name": "16_browser_request_log",
+      "key_findings": [
+        "local-only browser request log grouped by query+action (repeats collapse)",
+        "40 groups / 20 per group / 200KB cap; opt-out + clear all + per-group clear",
+        "catch-all api() fallback logs other mutating browser requests; fmt() XSS fix",
+        "2 independent read-only critics -> fixes -> full re-verify; quality 0.74 -> 0.95"
+      ],
+      "resolved_blockers": [],
+      "next_phase_dependencies": [],
+      "quality_score": 0.95,
+      "artifact": "artifacts/phase_16/improvement_loop_v4.json"
+    }
   ],
-  "green_gates": [
-    "build",
-    "node --check",
-    "browser grouped log + caps + XSS + corrupt storage + clear",
-    "critic fixes re-verified"
+  "verified_artifacts": [
+    ".dockerignore",
+    ".env.example",
+    ".gitattributes",
+    ".gitignore",
+    "Dockerfile",
+    "README.md",
+    "artifacts/phase_2/data_storage_v1.json",
+    "artifacts/phase_2/infra_installer_v1.json",
+    "artifacts/phase_2/product_privacy_v1.json",
+    "artifacts/phase_3/backend_dotnet_v1.json",
+    "artifacts/phase_3/frontend_ui_v1.json",
+    "artifacts/phase_4/qa_verification_v1.json",
+    "artifacts/phase_5/improvement_loop_v1.json",
+    "artifacts/phase_6/curated_top10_models_v1.json",
+    "artifacts/phase_7/improvement_loop_v2.json",
+    "artifacts/phase_8/quality_and_ui_v1.json",
+    "artifacts/phase_9/design_brief_closure_v1.json",
+    "config/family-policy.example.json",
+    "db/schema.sql",
+    "db/seed.sql",
+    "docker-compose.yml",
+    "docs/PRIVACY.md",
+    "docs/STORAGE.md",
+    "docs/USER_STORIES.md",
+    "install.ps1",
+    "install.sh",
+    "project_memory.json",
+    "scripts/setup-tailscale.sh",
+    "src/AgeMirror.cs",
+    "src/FamilyPolicy.cs",
+    "src/FamilySearch.csproj",
+    "src/IdentityResolver.cs",
+    "src/ModelCatalog.cs",
+    "src/Models.cs",
+    "src/Program.cs",
+    "src/Providers.cs",
+    "src/Ranker.cs",
+    "src/Storage.cs",
+    "wwwroot/app.js",
+    "wwwroot/index.html",
+    "wwwroot/opensearch.xml",
+    "wwwroot/style.css",
+    "artifacts/phase_10/dann_berg_and_critic_closure_v1.json"
   ],
-  "unverified": [],
-  "artifacts": [
-    "/home/vignesh/Documents/My-All-Code/Github/family-search/artifacts/phase_16/improvement_loop_v4.json"
-  ],
-  "cache_bust": "20261229e"
+  "model_routing": {
+    "phase_2": "inherited configured cheap delegation route; live metadata to be verified from child transcripts"
+  },
+  "rollback_path": "No system changes applied; remove family-search/ folder if needed",
+  "handoff": {
+    "date": "2026-12-25",
+    "resume": "2026-12-26",
+    "verified_state": "Phase 5 improvement loop complete, quality 0.87 -> 0.92, commit c3a7c07 pushed to github.com/joshivignesh/family-search, demo live on http://127.0.0.1:5080 with zero keys",
+    "exact_next_step": "Create config/family-policy.json with real family email allowlist; run install.sh with real SERPER_API_KEY and PERPLEXITY_API_KEY (never commit); verify live provider calls, Postgres/RLS/result_snapshots/retention purge, AGE mirror, Docker build + healthcheck on mini PC",
+    "deferred_with_acceptance_criteria": "artifacts/phase_5/improvement_loop_v1.json#deferred",
+    "unverified_ledger": "artifacts/phase_5/improvement_loop_v1.json#unverified_ledger",
+    "user_confirmed": "Keep agentic-orchestration as global approach with mandatory improvement loop; add API keys later",
+    "careeros_resume": "AGE scope careeros 2026-12-25 Daily Companion Rate limiting & throttling; learning-dashboard uncommitted rebuild; facts.json keys careeros_resume_2026_12_25, family_search_state_2026_12_25, global_orchestration_2026_12_25",
+    "last_phase": 10
+  },
+  "2026-12-27_handoff": "Knowledge-only model mode verified; Brave signup FAQ + SerpApi researched; see artifacts/phase_12/knowledge_only_and_provider_research.json and AGE 82e9dffa."
 }

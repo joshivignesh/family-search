@@ -129,7 +129,8 @@ let rlMemory = [];
 function rlIsEnabled() { try { return localStorage.getItem(RL_ENABLE_KEY) !== '0'; } catch (e) { return true; } }
 function rlNormalize(q) { return String(q || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '').slice(0, 120); }
 function rlGroupKey(e) {
-  return [rlNormalize(e.query), e.action || 'search', e.mode || '', [...new Set(e.providers || [])].sort().join(',')].join('|');
+  return [rlNormalize(e.query), e.action || 'search', e.mode || '', e.lens || '',
+    [...new Set(e.providers || [])].sort().join(',')].join('|');
 }
 function rlValid(e) {
   return e && typeof e === 'object' && typeof e.id === 'string' && typeof e.ts === 'string'
@@ -143,12 +144,15 @@ function rlClean(e) {
     action: String(e.action || 'search').slice(0, 24), query: String(e.query || '').slice(0, 500),
     providers: Array.isArray(e.providers) ? e.providers.slice(0, 8).map(String) : [],
     model: String(e.model || '').slice(0, 120), mode: String(e.mode || '').slice(0, 24),
+    lens: String(e.lens || '').slice(0, 24), eventId: String(e.eventId || '').slice(0, 40),
     status: String(e.status || 'ok').slice(0, 20), ms: Math.max(0, Math.round(Number(e.ms) || 0)),
     results: Math.max(0, Math.round(Number(e.results) || 0)), message: String(e.message || '').slice(0, 140)
   };
 }
 function rlPrune(entries) {
-  const clean = entries.filter(rlValid).map(rlClean).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  const cutoff = Date.now() - 30 * 86400000;
+  const clean = entries.filter(e => rlValid(e) && Date.parse(e.ts) >= cutoff)
+    .map(rlClean).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
   const kept = [];
   const counts = new Map();
   for (const e of clean) {
@@ -214,16 +218,24 @@ function renderRequestLog() {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ e, idx });
   });
-  const html = [...groups.entries()].map(([key, items], gi) => {
+  const rlDot = e => '<span class="rl-dot ' + (/^[a-z-]+$/.test(String(e.status)) ? esc(e.status) : 'off') + '" title="' + esc(e.status) + '"></span>';
+  const html = [...groups.entries()].map(([key, items]) => {
     const latest = items[0].e, prior = items.slice(1);
     const chips = (latest.providers || []).map(p => '<span class="rl-chip provider">' + esc(p) + '</span>').join('');
     const modelChip = latest.model ? '<span class="rl-chip">' + esc(latest.model) + '</span>' : '';
-    const statusDot = '<span class="rl-dot ' + esc(latest.status) + '" title="' + esc(latest.status) + '"></span>';
+    const lensChip = latest.lens ? '<span class="rl-chip lens">' + esc(latest.lens) + '</span>' : '';
+    const statusDot = rlDot(latest);
+    const okCount = items.filter(x => x.e.status === 'ok').length;
+    const errCount = items.length - okCount;
+    const summaryChip = items.length > 1
+      ? '<span class="rl-chip">' + okCount + '/' + items.length + ' ok' + (errCount ? ' · ' + errCount + ' err' : '') + '</span>' : '';
+    const histLink = latest.eventId
+      ? '<button type="button" class="rl-history-link" data-rl-history="' + esc(latest.eventId) + '" title="Scroll to this run in server History">History</button>' : '';
     const msg = latest.message ? '<div class="rl-prior-row"><span>' + esc(latest.message) + '</span></div>' : '';
     let priorHtml = '';
     if (prior.length) {
       const rows = prior.map(({ e }) => '<div class="rl-prior-row">' +
-        statusDot + '<span>' + esc(rlTime(e.ts)) + '</span><span>' + esc(e.status) + '</span>' +
+        rlDot(e) + '<span>' + esc(rlTime(e.ts)) + '</span><span>' + esc(e.status) + '</span>' +
         '<span>' + esc(e.ms) + 'ms · ' + esc(e.results) + ' results</span>' +
         '<span>' + esc(e.message || e.model || '') + '</span></div>').join('');
       priorHtml = '<details class="rl-prior"><summary>' + prior.length + ' earlier ' + (prior.length === 1 ? 'attempt' : 'attempts') +
@@ -231,14 +243,14 @@ function renderRequestLog() {
     }
     return '<div class="rl-group"><div class="rl-group-head">' + statusDot +
       '<span class="rl-query" title="' + esc(latest.query) + '">' + esc(latest.query) + '</span>' +
-      '<span class="rl-action">' + esc(latest.action) + '</span>' + chips + modelChip +
+      '<span class="rl-action">' + esc(latest.action) + '</span>' + chips + modelChip + lensChip + summaryChip + histLink +
       '<span class="rl-meta">' + esc(latest.ms) + 'ms · ' + esc(latest.results) + ' results · ' + esc(rlTime(latest.ts)) + '</span>' +
-      '<button type="button" class="rl-clear-group" data-rl-key="' + esc(key) + '" title="Remove this query group">×</button></div>' +
+      '<button type="button" class="rl-clear-group" data-rl-key="' + esc(key) + '" aria-label="Remove this query group" title="Remove this query group">×</button></div>' +
       msg + priorHtml + '</div>';
   }).join('');
   body.innerHTML = html;
   const kb = (JSON.stringify(entries).length / 1024).toFixed(1);
-  if (count) count.textContent = groups.size + ' groups · ' + entries.length + ' runs · ' + kb + ' KB (local)';
+  if (count) count.textContent = groups.size + ' groups · ' + entries.length + ' runs · ' + kb + ' KB (local · 30d max)';
 }
 function rlClearGroupKey(key) {
   rlSave(rlLoad().filter(e => rlGroupKey(e) !== key));
@@ -589,8 +601,8 @@ async function search(opts) {
   }
   try {
     const data = await api('/api/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    logRequest({ action: 'search', query: q, providers, model: body.modelId, mode: mode,
-      status: 'ok', ms: Math.round(performance.now() - rlStart), results: (data.results || []).length,
+    logRequest({ action: 'search', query: q, providers, model: body.modelId, mode: mode, lens: body.lens,
+      status: 'ok', ms: Math.round(performance.now() - rlStart), results: (data.results || []).length, eventId: data.eventId || '',
       message: (data.providers || []).map(p => p.name + ':' + (p.count !== undefined ? p.count : (Array.isArray(p.hits) ? p.hits.length : '—')) + ' hits/' + p.ms + 'ms').join(', ') });
     lastSearch = data;
     if (bangLabel) data.bangLabel = bangLabel;
@@ -600,7 +612,7 @@ async function search(opts) {
     renderAnswer(data, isDemo);
     await Promise.all([loadHistory(), loadAdmin()]);
   } catch (e) {
-    logRequest({ action: 'search', query: q, providers, model: body.modelId, mode: mode,
+    logRequest({ action: 'search', query: q, providers, model: body.modelId, mode: mode, lens: body.lens,
       status: 'error', ms: Math.round(performance.now() - rlStart), results: 0, message: friendlyError(e) });
     $('results').innerHTML = '';
     $('answerPanel').hidden = true;
@@ -1013,9 +1025,9 @@ function init() {
   document.querySelectorAll('input[name="intent"]').forEach(el => el.addEventListener('change', updateModeHelp));
   const aiToggle = $('aiEnabled');
   if (aiToggle) {
-    aiToggle.checked = localStorage.getItem('familySearchAi') !== 'off';
+    try { aiToggle.checked = localStorage.getItem('familySearchAi') !== 'off'; } catch (e) { aiToggle.checked = true; }
     aiToggle.addEventListener('change', () => {
-      localStorage.setItem('familySearchAi', aiToggle.checked ? 'on' : 'off');
+      try { localStorage.setItem('familySearchAi', aiToggle.checked ? 'on' : 'off'); } catch (e) { /* storage blocked */ }
       if (aiToggle.checked && !currentProviderIds().length) {
         const sKeys = (currentHealth && currentHealth.searchKeysConfigured) || {};
         if (sKeys.perplexity || (!sKeys.serper && !sKeys.perplexity)) $('prov-perplexity-fast').checked = true;
@@ -1053,8 +1065,19 @@ function init() {
   });
   const rlBody = $('requestLogBody');
   if (rlBody) rlBody.addEventListener('click', e => {
-    const btn = e.target.closest('.rl-clear-group');
-    if (btn) rlClearGroupKey(btn.getAttribute('data-rl-key') || '');
+    const clr = e.target.closest('.rl-clear-group');
+    if (clr) { rlClearGroupKey(clr.getAttribute('data-rl-key') || ''); return; }
+    const hist = e.target.closest('.rl-history-link');
+    if (hist) {
+      const target = document.querySelector('.history-item[data-event-id="' + CSS.escape(hist.getAttribute('data-rl-history') || '') + '"]');
+      if (target) { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); target.classList.add('rl-highlight'); setTimeout(() => target.classList.remove('rl-highlight'), 1600); }
+      return;
+    }
+    const head = e.target.closest('.rl-group-head');
+    if (head) {
+      const d = head.parentElement.querySelector('details.rl-prior');
+      if (d) d.open = !d.open;
+    }
   });
 
   (async () => {

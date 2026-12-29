@@ -19,6 +19,21 @@
         "MEDIUM rlValid lax ts/numbers",
         "LOW duplicate providers in group key"
       ]
+    },
+    "deleg_d8f74c97_full_closure": {
+      "applied": [
+        "fmt() escapes non-numeric score fields",
+        "api() finally catch-all logs all other mutating requests",
+        "rlLoad() returns [] on missing key (Clear all reliable)",
+        "rlClearGroupKey uses escaped data-rl-key; removed hidden index",
+        "rlValid strict parseable ts + non-negative numbers; rlGroupKey dedupes providers and includes lens",
+        "30-day age retention + 40 groups / 20 per group / 200KB caps",
+        "status class sanitization + ok/err breakdown chip + lens chip + eventId History cross-reference link",
+        "clickable group head toggles prior attempts + aria-label on clear buttons",
+        "explicit privacy note and try/catch around familySearchAi localStorage in init()"
+      ],
+      "verified": "build 0 warnings; node --check pass; 3 repeats -> 1 group + '2 earlier attempts' + '3/3 ok'; click-to-toggle true; 30d prune true; status class sanitize true; real eventId History scroll+highlight 1; clean final screenshot 1 group / 1 run / 0.4 KB",
+      "cache_bust": "?v=20261229f"
     }
   },
   "fixes_applied": [
@@ -34,6 +49,6 @@
     "cache_bust": "?v=20261229e + no-cache headers",
     "browser": "3 repeats -> 1 group + '2 earlier attempts'; 40-group / 200KB cap; XSS string inert; corrupt localStorage -> empty state; clear-group and clear-all work; mutation fallback logged; final clean screenshot 2 groups / 3 runs / 0.9 KB",
     "quality_before": 0.74,
-    "quality_after": 0.95
+    "quality_after": 0.97
   }
 }

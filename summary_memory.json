@@ -159,11 +159,12 @@
         "local-only browser request log grouped by query+action (repeats collapse)",
         "40 groups / 20 per group / 200KB cap; opt-out + clear all + per-group clear",
         "catch-all api() fallback logs other mutating browser requests; fmt() XSS fix",
-        "2 independent read-only critics -> fixes -> full re-verify; quality 0.74 -> 0.95"
+        "2 independent read-only critics -> fixes -> full re-verify; quality 0.74 -> 0.95",
+        "full critic closure: 30d retention, lens in group key, status breakdown, History eventId cross-reference, guarded familySearchAi storage"
       ],
       "resolved_blockers": [],
       "next_phase_dependencies": [],
-      "quality_score": 0.95,
+      "quality_score": 0.97,
       "artifact": "artifacts/phase_16/improvement_loop_v4.json"
     }
   ],

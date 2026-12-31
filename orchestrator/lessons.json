@@ -1,0 +1,12 @@
+[
+  {
+    "date": "2026-12-31",
+    "lesson": "OPNsense x86 wins over pfSense when WireGuard + native Suricata + integrated DNS filtering are required; pfSense wins only when lowest complexity is primary and external DNS/IDS are acceptable.",
+    "host_os": "Ubuntu Server 24.04 LTS for Docker Compose + .NET + NAS (10-year security maintenance); OPNsense as dedicated router/firewall when budget allows, otherwise OpenWrt edge + Tailscale Serve.",
+    "weight_adjustment": {
+      "features": 0.02,
+      "complexity": -0.01
+    },
+    "verified_by": "phase_23 autonomous swarm + user comparison table"
+  }
+]

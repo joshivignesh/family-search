@@ -419,8 +419,33 @@ app.MapPost("/api/summarize", async Task<IResult> (
         if (identity.Role == "child" && (holder.Policy.ChildAllowedModels.Count == 0 ||
             !holder.Policy.ChildAllowedModels.Contains(modelForKnowledge.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
             return Results.Json(new SearchSummary { Status = "rejected", Message = "Model calls are not allowed for the child role." }, statusCode: 403);
-        var (knowledge, kStatus) = await summarizer.AnswerFromKnowledgeAsync(req.Query ?? "", modelForKnowledge, ct);
-        return Results.Json(knowledge, statusCode: kStatus);
+        using var kBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        kBudget.CancelAfter(TimeSpan.FromSeconds(60));
+        var allowedK = identity.Role == "child" ? holder.Policy.ChildAllowedModels : null;
+        var kCandidates = ModelFailover.Candidates(modelForKnowledge, allowedK);
+        SearchSummary? kBest = null; var kBestStatus = 502;
+        var kMax = Math.Min(kCandidates.Count, ModelFailover.MaxAttempts);
+        for (var i = 0; i < kMax; i++)
+        {
+            try
+            {
+                var (knowledge, kStatus) = await summarizer.AnswerFromKnowledgeAsync(req.Query ?? "", kCandidates[i], kBudget.Token);
+                if (knowledge.Status == "generated")
+                {
+                    var note = ModelFailover.FailoverNote(i + 1, knowledge.ModelId, modelForKnowledge);
+                    if (note != "") knowledge.Message = (knowledge.Message != "" ? knowledge.Message + " " : "") + note;
+                    return Results.Json(knowledge, statusCode: kStatus);
+                }
+                kBest = knowledge; kBestStatus = kStatus;
+            }
+            catch (Exception ex)
+            {
+                kBest = new SearchSummary { Status = "unavailable", ModelId = kCandidates[i], Message = $"Model {kCandidates[i]} failed ({ex.GetType().Name})." };
+                kBestStatus = 502;
+                if (kBudget.IsCancellationRequested) break;
+            }
+        }
+        return Results.Json(kBest ?? new SearchSummary { Status = "unavailable", Message = "All model fallbacks failed." }, statusCode: kBestStatus);
     }
 
     if (string.IsNullOrWhiteSpace(req?.EventId) || !Guid.TryParse(req.EventId, out _))
@@ -434,8 +459,33 @@ app.MapPost("/api/summarize", async Task<IResult> (
         !holder.Policy.ChildAllowedModels.Contains(modelForSynth.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
         return Results.Json(new SearchSummary { Status = "rejected", Message = "Model calls are not allowed for the child role." }, statusCode: 403);
 
-    var (summary, status) = await summarizer.SynthesizeAsync(ev.Query, modelForSynth, ev.Results, ct);
-    return Results.Json(summary, statusCode: status);
+    using var sBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    sBudget.CancelAfter(TimeSpan.FromSeconds(60));
+    var allowedSynth = identity.Role == "child" ? holder.Policy.ChildAllowedModels : null;
+    var sCandidates = ModelFailover.Candidates(modelForSynth, allowedSynth);
+    SearchSummary? sBest = null; var sBestStatus = 502;
+    var sMax = Math.Min(sCandidates.Count, ModelFailover.MaxAttempts);
+    for (var i = 0; i < sMax; i++)
+    {
+        try
+        {
+            var (summary, status) = await summarizer.SynthesizeAsync(ev.Query, sCandidates[i], ev.Results, sBudget.Token);
+            if (summary.Status == "generated")
+            {
+                var note = ModelFailover.FailoverNote(i + 1, summary.ModelId, modelForSynth);
+                if (note != "") summary.Message = (summary.Message != "" ? summary.Message + " " : "") + note;
+                return Results.Json(summary, statusCode: status);
+            }
+            sBest = summary; sBestStatus = status;
+        }
+        catch (Exception ex)
+        {
+            sBest = new SearchSummary { Status = "unavailable", ModelId = sCandidates[i], Message = $"Model {sCandidates[i]} failed ({ex.GetType().Name})." };
+            sBestStatus = 502;
+            if (sBudget.IsCancellationRequested) break;
+        }
+    }
+    return Results.Json(sBest ?? new SearchSummary { Status = "unavailable", Message = "All model fallbacks failed." }, statusCode: sBestStatus);
 });
 
 app.MapPost("/api/agent", async Task<IResult> (
@@ -456,21 +506,43 @@ app.MapPost("/api/agent", async Task<IResult> (
         return Results.Json(new { error = "rate_limit_exceeded", message = $"Limit {rl.Limit}/min reached. Retry in {rl.RetryAfterSeconds}s.", retryAfterSeconds = rl.RetryAfterSeconds }, statusCode: 429);
     }
     var modelForAgent = req?.ModelId ?? "";
+    var allowedAgent = identity.Role == "child" ? holder.Policy.ChildAllowedModels : null;
     if (identity.Role == "child" && (holder.Policy.ChildAllowedModels.Count == 0 ||
         !holder.Policy.ChildAllowedModels.Contains(modelForAgent.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
         return Results.Json(new SearchSummary { Status = "rejected", Message = "Model calls are not allowed for the child role." }, statusCode: 403);
 
-    try
+    using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    budget.CancelAfter(TimeSpan.FromSeconds(90));
+    AgentResponse? last = null;
+    var lastStatus = 502;
+    var candidates = ModelFailover.Candidates(modelForAgent, allowedAgent);
+    var maxAttempts = Math.Min(candidates.Count, ModelFailover.MaxAttempts);
+    for (var i = 0; i < maxAttempts; i++)
     {
-        var (response, status) = await agent.RunAsync(req?.Query ?? "", modelForAgent, ct);
-        return Results.Json(response, statusCode: status);
+        var attemptModel = candidates[i];
+        try
+        {
+            var (response, status) = await agent.RunAsync(req?.Query ?? "", attemptModel, budget.Token);
+            if (status == 200 && response.Status == "generated")
+            {
+                var note = ModelFailover.FailoverNote(i + 1, response.ModelId, modelForAgent);
+                return Results.Json(response with { Attempts = i + 1, Message = string.IsNullOrEmpty(response.Message) ? note : response.Message + (note != "" ? " " + note : "") }, statusCode: status);
+            }
+            last = response with { Attempts = i + 1 };
+            lastStatus = status;
+        }
+        catch (Exception ex)
+        {
+            last = new AgentResponse("", attemptModel, "", "unavailable",
+                $"Model {attemptModel} failed ({ex.GetType().Name}); trying next fallback.",
+                new List<AgentStep>(), new List<SearchHit>(), i + 1);
+            lastStatus = 502;
+            if (budget.IsCancellationRequested) break;
+        }
     }
-    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-    {
-        return Results.Json(new AgentResponse("", modelForAgent, "", "unavailable",
-            "Agent timed out after 55s on this model. Retry or pick a faster model (e.g. DeepSeek Flash or a Fireworks router).",
-            new List<AgentStep>(), new List<SearchHit>()), statusCode: 502);
-    }
+    return Results.Json(last ?? new AgentResponse("", modelForAgent, "", "unavailable",
+        "All model fallbacks failed. Retry or check OPENROUTER_API_KEY.",
+        new List<AgentStep>(), new List<SearchHit>(), maxAttempts), statusCode: lastStatus);
 });
 
 app.MapPost("/api/rerank", async Task<IResult> (
@@ -502,8 +574,32 @@ app.MapPost("/api/rerank", async Task<IResult> (
         !holder.Policy.ChildAllowedModels.Contains(modelForRerank.ToLowerInvariant(), StringComparer.OrdinalIgnoreCase)))
         return Results.Json(new { error = "forbidden", message = "Model calls are not allowed for the child role." }, statusCode: 403);
 
-    var (hits, status, message, provider) = await summarizer.RerankAsync(ev.Query, modelForRerank, ev.Results, ct);
-    return Results.Json(new { results = hits, status, message, provider, modelId = modelForRerank }, statusCode: status == "reranked" ? 200 : 400);
+    using var rBudget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    rBudget.CancelAfter(TimeSpan.FromSeconds(60));
+    var allowedR = identity.Role == "child" ? holder.Policy.ChildAllowedModels : null;
+    var rCandidates = ModelFailover.Candidates(modelForRerank, allowedR);
+    List<SearchHit>? rBestHits = null; var rBestStatus = "unavailable"; var rBestMsg = ""; var rBestProvider = "";
+    var rMax = Math.Min(rCandidates.Count, ModelFailover.MaxAttempts);
+    for (var i = 0; i < rMax; i++)
+    {
+        try
+        {
+            var (hits, status, message, provider) = await summarizer.RerankAsync(ev.Query, rCandidates[i], ev.Results, rBudget.Token);
+            if (status == "reranked")
+            {
+                var note = ModelFailover.FailoverNote(i + 1, rCandidates[i], modelForRerank);
+                return Results.Json(new { results = hits, status, message = note != "" ? message + " " + note : message, provider, modelId = rCandidates[i], attempts = i + 1 }, statusCode: 200);
+            }
+            rBestHits = hits; rBestStatus = status; rBestMsg = message; rBestProvider = provider;
+        }
+        catch (Exception ex)
+        {
+            rBestMsg = $"Model {rCandidates[i]} failed ({ex.GetType().Name}).";
+            rBestStatus = "unavailable";
+            if (rBudget.IsCancellationRequested) break;
+        }
+    }
+    return Results.Json(new { results = rBestHits ?? ev.Results, status = rBestStatus, message = rBestMsg, provider = rBestProvider, modelId = modelForRerank, attempts = rMax }, statusCode: 400);
 });
 
 app.MapGet("/api/history", async Task<IResult> (

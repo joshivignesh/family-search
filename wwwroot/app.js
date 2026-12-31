@@ -319,7 +319,7 @@ async function runAgent() {
       '<li>' + (s.url ? '<a href="' + esc(safeHref(s.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title || s.domain || 'source') + '</a>' : esc(s.title || 'source')) +
       (s.domain ? ' · ' + esc(s.domain) : '') + '</li>').join('');
     $('results').innerHTML = '<section class="answer-panel" id="agentAnswer">' +
-      '<div class="answer-label">Agent answer · ' + esc(r.modelId || '') + ' · ' + esc(r.provider || '') + '</div>' +
+      '<div class="answer-label">Agent answer · ' + esc(r.modelId || '') + ' · ' + esc(r.provider || '') + (r.attempts > 1 ? ' · failover (' + esc(r.attempts) + ' models tried)' : '') + '</div>' +
       '<div class="answer-body">' + renderMarkdown(r.text, r.sources) + '</div>' +
       (steps ? '<details class="snippet-more"><summary>' + (r.steps || []).length + ' web_search steps</summary><ul class="related-questions">' + steps + '</ul></details>' : '') +
       (sources ? '<details class="snippet-more" open><summary>' + (r.sources || []).length + ' sources</summary><ul class="related-questions">' + sources + '</ul></details>' : '') +

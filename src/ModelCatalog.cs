@@ -306,11 +306,20 @@ public sealed class ModelCatalog
             .OrderByDescending(m => m.ReleasedAt).ThenByDescending(m => m.Capability).ThenBy(m => m.Id)
             .Take(4).ToList();
 
-        var paid = recent
-            .Where(m => m.CostInput > 0 && m.CostInput <= MaxCheapInputPer1M && m.CostOutput <= MaxCheapOutputPer1M)
+        var paid = models
+            .Where(m => m.Available && WithinDays(m.ReleasedAt, now, 365)
+                && m.CostInput > 0 && m.CostInput <= MaxCheapInputPer1M && m.CostOutput <= MaxCheapOutputPer1M)
             .Select(m => (Model: m, Eff: Efficiency(m, now, MaxAgeDays)))
             .OrderByDescending(x => x.Eff).ThenBy(x => x.Model.CostInput).ThenBy(x => x.Model.Id)
-            .Take(6).Select(x => x.Model).ToList();
+            .Take(4).Select(x => x.Model).ToList();
+        // Pin proven cheap high-quality models (Inkling + Nemotron 120B + DeepSeek Flash)
+        foreach (var pin in new[] { "thinkingmachines/inkling-2-mini", "nvidia/nemotron-3-super-120b-a12b", "deepseek/deepseek-v4.1-flash-1214" })
+        {
+            var m = models.FirstOrDefault(x => x.Id.Equals(pin, StringComparison.OrdinalIgnoreCase)
+                && x.Available && x.CostInput > 0 && x.CostInput <= MaxCheapInputPer1M && x.CostOutput <= MaxCheapOutputPer1M);
+            if (m is not null && !paid.Any(p => p.Id.Equals(pin, StringComparison.OrdinalIgnoreCase))) paid.Add(m);
+        }
+        paid = paid.OrderByDescending(m => Efficiency(m, now, MaxAgeDays)).ThenBy(m => m.CostInput).Take(6).ToList();
 
         // Free models first (newest/most capable within free), then cheap efficient paid.
         // User requirement: "free models first and then the rest" — never interleave by recency.
@@ -359,6 +368,7 @@ public sealed class ModelCatalog
     private static readonly string[] PreferredCheapHighQuality =
     {
         "thinkingmachines/inkling-2-mini",
+        "nvidia/nemotron-3-super-120b-a12b",
         "deepseek/deepseek-v4.1-flash-1214",
         "qwen/qwen4-35b-a3b",
         "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex-spot"

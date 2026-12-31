@@ -13,7 +13,8 @@ public sealed record AgentResponse(
     string Status,
     string Message,
     List<AgentStep> Steps,
-    List<SearchHit> Sources);
+    List<SearchHit> Sources,
+    int Attempts = 1);
 
 // Model-driven tool-use mode: the selected model decides when to call web_search,
 // which executes against the configured Perplexity / Serper provider(s).

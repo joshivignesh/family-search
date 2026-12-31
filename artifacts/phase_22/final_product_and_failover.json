@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-31",
+  "status": "final product verified",
+  "orchestration": "Ollama cloud swarm (plan/specialists/aggregator) + 2 critic loops (installer security + failover correctness) -> patches -> full re-verify",
+  "model_lineup": "4 free (liquid/lfm-3-1.7b:free, nvidia/nemotron-3.5-super-vl:free, nvidia/nemotron-3.5-lightning:free, openrouter/fusion) + 6 cheap paid (fireworks deepseek flex-spot, inkling-2-mini, tencent hy4.1-flash, mistral-5-nano, deepseek-v4.1-flash-1214, nvidia/nemotron-3-super-120b-a12b)",
+  "nemotron_evaluation": {
+    "paid_winner": "nvidia/nemotron-3-super-120b-a12b ($0.075/$0.40, 5.7s, 8 cites)",
+    "paid_rejected": [
+      "nemotron-3.5-super-vl",
+      "nemotron-3.5-lightning",
+      "nemotron-3-ultra-550b-a55b"
+    ],
+    "free_winners": [
+      "nvidia/nemotron-3.5-super-vl:free (11s, 10 cites)",
+      "nvidia/nemotron-3.5-lightning:free (14.5s, 8 cites)"
+    ]
+  },
+  "failover": {
+    "chain": [
+      "thinkingmachines/inkling-2-mini",
+      "nvidia/nemotron-3-super-120b-a12b",
+      "deepseek/deepseek-v4.1-flash-1214",
+      "qwen/qwen4-35b-a3b",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "nvidia/nemotron-3.5-lightning:free"
+    ],
+    "max_attempts": 4,
+    "budget_seconds": {
+      "agent": 90,
+      "summarize": 60,
+      "rerank": 60
+    },
+    "verified": "liquid/lfm-3-1.7b:free -> inkling-2-mini (attempts=2, 10 sources) in 19.2s; UI shows failover (2 models tried)"
+  },
+  "critic_fixes": [
+    "aggregate timeout budgets + try/catch all transport errors",
+    "MaxAttempts=4 cost/DoS cap",
+    "actual response.ModelId attribution + note on all attempts>1",
+    "removed openrouter/fusion from agent chain (0 citations)"
+  ],
+  "docs": [
+    "docs/FINAL_PRODUCT.md",
+    "docs/DEPLOYMENT_FINAL.md",
+    "README.md"
+  ],
+  "unverified": [
+    "real Windows/OpenWrt runs",
+    "Docker daemon up",
+    "OPNsense/pfSense UI",
+    "India exit node"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-31",
+  "user_request": "pick cheap high quality models; inkling-2-mini was okay earlier",
+  "change": "Efficiency reweighted from 0.40 recency / 0.35 cheapness / 0.25 capability to 0.45 capability / 0.35 cheapness / 0.20 recency + 0.10 proven cheap high-quality bonus (inkling-2-mini, deepseek-v4.1-flash-1214, qwen4-35b-a3b, fireworks deepseek flex-spot)",
+  "top10_after": [
+    "4 verified free",
+    "fireworks/deepseek-v4p1-flash-1214-flex-spot ($0.0375/$0.30)",
+    "thinkingmachines/inkling-2-mini ($0.02475/$0.099)",
+    "tencent/hy4.1-flash ($0.035/$0.1405)",
+    "mistralai/mistral-5-nano ($0.042/$0.12)",
+    "qwen/qwen4-35b-a3b:tee ($0.029/$0.175)",
+    "deepseek/deepseek-v4.1-flash-1214 ($0.15/$0.60)"
+  ],
+  "verified": "build 0 warnings; /api/models top10 includes inkling; browser Agent with inkling -> 1 heading, 8 clickable citations, no error; history cleared after verification",
+  "price_cap": "<= $1.0 input / $4.0 output per 1M"
+}

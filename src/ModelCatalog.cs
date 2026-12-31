@@ -356,12 +356,22 @@ public sealed class ModelCatalog
         return Math.Clamp(1.0 - (now - dt).TotalDays / days, 0, 1);
     }
 
+    private static readonly string[] PreferredCheapHighQuality =
+    {
+        "thinkingmachines/inkling-2-mini",
+        "deepseek/deepseek-v4.1-flash-1214",
+        "qwen/qwen4-35b-a3b",
+        "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex-spot"
+    };
+
     private static double Efficiency(ModelEntry m, DateTime now, int days)
     {
         var recency = RecentScore(m.ReleasedAt, now, days);
         var cheapness = 1.0 / (1.0 + m.CostInput * 10.0);
         var capability = Math.Clamp(m.Capability, 0, 1);
-        return 0.40 * recency + 0.35 * cheapness + 0.25 * capability;
+        // Quality + cheapness lead; recency is a tie-breaker, not a gate against proven cheap models.
+        var proven = PreferredCheapHighQuality.Contains(m.Id, StringComparer.OrdinalIgnoreCase) ? 0.10 : 0.0;
+        return 0.45 * capability + 0.35 * cheapness + 0.20 * recency + proven;
     }
 
     private static string DedupKey(string id)

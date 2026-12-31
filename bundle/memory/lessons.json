@@ -29,5 +29,12 @@
     "lesson": "Unify OS-specific installers by delegating to one Python installer; export agentic memory + search data as a secret-free compose overlay so both travel with the search UI; keep Docker/VPN mutation confirmation-gated.",
     "verified_by": "phase_25 autonomous gates + critic",
     "gates_pass": true
+  },
+  {
+    "date": "2026-12-31",
+    "phase": 25,
+    "lesson": "Unify OS-specific installers by delegating to one Python installer; export agentic memory + search data as a secret-free compose overlay so both travel with the search UI; keep Docker/VPN mutation confirmation-gated.",
+    "verified_by": "phase_25 autonomous gates + critic",
+    "gates_pass": true
   }
 ]

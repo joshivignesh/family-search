@@ -27,7 +27,7 @@ def age_search(query: str, limit: int = 50):
     body = json.dumps({"query": query, "limit": limit}).encode()
     req = urllib.request.Request(AGE + "/memories/search", data=body,
                                  headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=8) as r:
+    with urllib.request.urlopen(req, timeout=12) as r:
         return json.loads(r.read().decode()).get("hits", [])
 
 
@@ -39,14 +39,22 @@ def main():
     args = p.parse_args()
     AGE = args.age_url
     out = Path(args.out)
-    mem = out / "memory"
-    search = out / "search-data"
+    prev_file = out / "memory" / "age_memories.json"
+    prev_hits: dict[str, dict] = {}
+    if prev_file.exists():
+        try:
+            for h in json.loads(clean(prev_file.read_text(encoding="utf-8"))):
+                prev_hits[h["document_id"]] = h
+        except Exception as e:
+            print("Previous bundle read warning:", e)
     if out.exists():
         shutil.rmtree(out)
+    mem = out / "memory"
+    search = out / "search-data"
     mem.mkdir(parents=True)
     search.mkdir(parents=True)
 
-    hits = {}
+    hits = dict(prev_hits)
     for q in ["family-search", "Tailscale", "career", "handoff", "Nemotron", "orchestrator", "mini PC", "memory"]:
         try:
             for h in age_search(q):

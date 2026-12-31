@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-31T13:30:51",
+  "date": "2026-12-31T13:43:46",
   "mode": "autonomous",
   "questions_asked": 0,
   "gates": {
@@ -7,7 +7,7 @@
       "cmd": "/home/vignesh/.dotnet/dotnet build src/FamilySearch.csproj -c Release --nologo",
       "rc": 0,
       "ok": true,
-      "out": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  FamilySearch -> /home/vignesh/Documents/My-All-Code/Github/family-search/src/bin/Release/net10.0/FamilySearch.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:01.72"
+      "out": "Determining projects to restore...\n  All projects are up-to-date for restore.\n  FamilySearch -> /home/vignesh/Documents/My-All-Code/Github/family-search/src/bin/Release/net10.0/FamilySearch.dll\n\nBuild succeeded.\n    0 Warning(s)\n    0 Error(s)\n\nTime Elapsed 00:00:03.03"
     },
     "node_check": {
       "cmd": "node --check wwwroot/app.js",
@@ -49,7 +49,7 @@
       "cmd": "python3 install.py --dry-run --non-interactive --with-nas --with-tailscale --with-memory-bundle",
       "rc": 0,
       "ok": true,
-      "out": "AGE search warning: family-search timed out\nAGE search warning: mini PC timed out\n{\n  \"schema_version\": 1,\n  \"exported_at\": \"2026-12-31T13:30:30\",\n  \"product\": \"family-search\",\n  \"contains\": {\n    \"search_ui\": true,\n    \"search_data\": true,\n    \"agentic_memory\": true\n  },\n  \"age_memories\": 107,\n  \"memory_files\": [\n    \"DEPLOYMENT_FINAL.md\",\n    \"FINAL_PRODUCT.md\",\n    \"HANDOVER.md\",\n    \"OS_AND_TOOLS_DECISION.md\",\n    \"age_memories.json\",\n    \"facts.json\",\n    \"lessons.json\",\n    \"project_memory.json\",\n    \"summary_memory.json\"\n  ],\n  \"search_data_files\": [\n    \"catalog-cache.json\",\n    \"model"
+      "out": "AGE search warning: family-search timed out\nAGE search warning: career timed out\nAGE search warning: mini PC timed out\nAGE search warning: memory timed out\n{\n  \"schema_version\": 1,\n  \"exported_at\": \"2026-12-31T13:43:33\",\n  \"product\": \"family-search\",\n  \"contains\": {\n    \"search_ui\": true,\n    \"search_data\": true,\n    \"agentic_memory\": true\n  },\n  \"age_memories\": 109,\n  \"memory_files\": [\n    \"DEPLOYMENT_FINAL.md\",\n    \"FINAL_PRODUCT.md\",\n    \"HANDOVER.md\",\n    \"OS_AND_TOOLS_DECISION.md\",\n    \"age_memories.json\",\n    \"facts.json\",\n    \"lessons.json\",\n    \"project_memory.json\",\n    \"summary_memor"
     },
     "edge_dry_run": {
       "cmd": "python3 install.py --dry-run --mode edge --edge-host-ip 192.168.1.50",
@@ -100,7 +100,7 @@
       "ok": true,
       "installed": true,
       "files": 11,
-      "ageMemories": 107
+      "ageMemories": 109
     },
     "history": {
       "ok": true,
@@ -109,14 +109,14 @@
   },
   "manifest": {
     "schema_version": 1,
-    "exported_at": "2026-12-31T13:30:30",
+    "exported_at": "2026-12-31T13:43:33",
     "product": "family-search",
     "contains": {
       "search_ui": true,
       "search_data": true,
       "agentic_memory": true
     },
-    "age_memories": 107,
+    "age_memories": 109,
     "memory_files": [
       "DEPLOYMENT_FINAL.md",
       "FINAL_PRODUCT.md",
@@ -135,13 +135,13 @@
     "sha256": {
       "memory/DEPLOYMENT_FINAL.md": "44784724133ab12c3a97b38af6d84f8c78fd3da93dae62f4a0f736789bba7d5a",
       "memory/FINAL_PRODUCT.md": "a84464e722f83ebc6b9c1cf6f463042558a47fc90c7457c864dc96a5096291ce",
-      "memory/HANDOVER.md": "50df65f7ae162d1376dc0b72b29af6088466bb9dbe2496dd7e9a73a1ee44d516",
+      "memory/HANDOVER.md": "a515ce110dd68036fcfe21d01ded00632ce3fb0fa0b765c4d41c7b6f25e8acfd",
       "memory/OS_AND_TOOLS_DECISION.md": "2ada122726b62fc8e67fb3a7221cfdf494e71f3225e9ccc33f1c2d458c1cc76b",
-      "memory/age_memories.json": "035f27a995a288225d7c697ef3fcd049f84e3f9f28936384c4944556bdd05834",
-      "memory/facts.json": "134ca367d02edb52fd2928fb8a540c68fb9e1ad4745b92c7e38981862a6d746e",
-      "memory/lessons.json": "0c77b5812b630358e90f588b70458cfa0218383103dc50db25c5f1492d7c976c",
+      "memory/age_memories.json": "f1cc9d163efb7ab73aed4f5451c2170cfc6f64ab47295ef7c0dea83a763b29d5",
+      "memory/facts.json": "eeb2a5f9c503e87ed734f561c59b8f2081587685fe399b6fee69cd6c2869e0e1",
+      "memory/lessons.json": "64412c83d360362857aaf0630cb1d3a104f4c85e974b488ef0b5433466bd1dd3",
       "memory/project_memory.json": "52aca759f151bbd9b8806a24d3d483f996761f6095b5589c262ce5611aa761c9",
-      "memory/summary_memory.json": "d04dec2b36d655221eb8dea04fc6a676b328b2b50711e1a663760030f55a59cf",
+      "memory/summary_memory.json": "e496f7b1d8d8f60ef8defcaadbe6aeb61e15632b9ba8b0bc35bec71a12eb2b44",
       "search-data/catalog-cache.json": "8942e82ccf2b179976b5000907e41b86f75875fa50a64922f71ac3405e822e70",
       "search-data/model-probes.json": "5b46643c6ca7718c86f6ffe70649cd3e79456010ac91a6d60b568a3f537372f1"
     },
@@ -155,6 +155,6 @@
     "secret_free": true,
     "bundle_has_search_ui_and_memory": true
   },
-  "critic": "**Independent critique \u2014 5 remaining gaps:**\n\n1. **HIGH \u2014 Installer correctness:** Every gate is dry-run only (`host_dry_run`, `edge_dry_run`, `rollback_noop`). `rollback_noop` proves doing nothing works \u2014 not rollback after a real mid-install failure. No bare-metal Ubuntu 24.04 install, no forced-failure drill; .py/.sh/.ps1 parity is untested on target hardware.\n\n2. **HIGH \u2014 Memory portability:** sha256 hashes verify files at rest, not importability. No restore-from-bundle drill loading `age_memories.json` (107 memories) into a fresh instance; `schema_version: 1` has no migration/compat policy; hashes are self-referential (no signature, so tamper-evidence is weak). `history.events: 0` suggests event history doesn't survive export \u2014 portability is partial.\n\n3. **HIGH \u2014 Secrets:** Redaction means the bundle ships *without* secrets, but no re-provisioning flow is gated (age/sops/vault/install-prompt). `secret_scan` is static; nothing checks runtime secret storage, host file permissions, or env leakage into images. Privacy note mandates \"Tailscale host only,\" yet no gate installs or authenticates Tailscale.\n\n4. **MEDIUM \u2014 Offline behavior:** No degraded-WAN or power-cut test despite Indian broadband reality. Install-time image/model pulls lack resumability; a dropped connection leaves untested partial state (compounds #1). Runtime outage behavior \u2014 local fallback, staleness signaling \u2014 unverified.\n\n5. **MEDIUM \u2014 Failover honesty:** `health.ok` is a snapshot, not supervision. No watchdog, auto-restart, or mini-PC/OPNsense boot-ordering evidence; one dated export, no scheduled backup. \"Always-on\" is asserted, never demonstrated.",
-  "self_learning_lessons": 4
+  "critic": "**1. HIGH \u2014 Secrets bootstrap is undefined.** Redaction is correct for the bundle, but nothing documents how `.env`/API keys get onto the new host: no SOPS/age/vault flow, no required-env checklist, no file-permission/ownership gate. Installer passes its checks on a host where secrets presumably already exist; first-run on a blank PC is unproven.\n\n**2. HIGH \u2014 Failover is prose, not proof.** Only `host_dry_run` / `edge_dry_run` gates exist; `rollback_noop` tests the *no-op* path, never rollback after a partially-created install (data dirs written, services half-registered). The OPNsense/dual-WAN angle is a decision memo, not a tested broadband-outage fallback (PPPoE reset, DNS failure, CGNAT).\n\n**3. MEDIUM \u2014 Offline behavior unspecified.** `catalog-cache.json`/`model-probes.json` have no documented TTL or staleness policy; degraded mode when upstream endpoints are unreachable is untested. No evidence images are digest-pinned/pre-pulled for slow/flaky links, and no gate for autostart-after-hard-power-cut (restart policies) \u2014 critical for an always-on box.\n\n**4. MEDIUM \u2014 Memory import semantics unstated.** `bundle_integrity` ran here, but no gate shows the installer *verifies sha256 fail-closed before activating*. Merge-vs-overwrite of an existing memory dir is undefined; `schema_version: 1` has no migration path; the Tailscale-only PII note is advisory \u2014 no test that services bind to the tailnet IP, not 0.0.0.0.\n\n**5. MEDIUM \u2014 No idempotent re-run or uninstall.** Dry-run \u2260 re-run on a dirty host. No uninstall/reset path is evidenced.",
+  "self_learning_lessons": 6
 }

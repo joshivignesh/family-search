@@ -1,75 +1,410 @@
 [
   {
-    "document_id": "6cdeb314-0550-4bc9-a6f4-bd87b67f1e4e",
+    "document_id": "da3b70d6-5836-42a0-b551-8b7c193aa81d",
     "scope": "careeros",
-    "title": "Diagram XML \u2014 2026-12-25-arch.drawio [2026-12-25]",
+    "title": "family-search 2026-12-30: tomorrow Tailscale continuation handoff",
     "status": "verified",
-    "score": 0.499909,
+    "score": 0.476804,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "<mxfile host=\"app.diagrams.net\" modified=\"2026-12-25T18:15:00.000Z\" agent=\"Hermes-Tutor\" version=\"24.0.0\">\n  <diagram id=\"rate-limiting-2026-12-25\" name=\"Rate limiting - .NET 10 / Azure West Europe\">\n    <mxGraphModel dx=\"1700\" dy=\"1200\" grid=\"1\" gridSize=\"10\" guides=\"1\" tooltips=\"1\" connect=\"1\" arrows=\"1\" fold=\"1\" page=\"1\" pageScale=\"1\" pageWidth=\"1600\" pageHeight=\"1200\" math=\"0\" shadow=\"0\">\n      <root>\n        <mxCell id=\"0\" />\n        <mxCell id=\"1\" parent=\"0\" />",
-      "geStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#b85450;dashed=1;\" edge=\"1\" parent=\"1\" source=\"trapHeader\" target=\"reject\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e18\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#d79b00;dashed=1;\" edge=\"1\" parent=\"1\" source=\"apim\" target=\"redis\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>",
-      "\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;\" vertex=\"1\" parent=\"laneApp\">\n          <mxGeometry x=\"20\" y=\"42\" width=\"350\" height=\"90\" as=\"geometry\" />\n        </mxCell>\n        <mxCell id=\"redis\" value=\"Azure Cache for Redis&#xa;OPTIONAL shared counter&#xa;only if APIM cannot own the policy\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;\" vertex=\"1\" parent=\"laneApp\">\n          <mxGeometry x=\"390\" y=\"42\" width=\"3"
+      "listed role in /api/identity) and child/member segregation\", \"Confirm OpenSearch/default search engine URL https://<host>.<tailnet>.ts.net/?q=%s on desktop, Android Chrome, and iOS Safari bookmark\", \"Replicate same setup-tailscale.sh steps on the mini PC when acquired (Ubuntu Server 24.04 LTS / Debian 13 + Docker Compose)\"], \"unverified_ledger\": [\"Docker build + HEALTHCHECK\", \"Postgres/RLS + AGE mirror against live services\", \"Brave signup workaround vs SerpApi google_light\"], \"rollback\": \"tails"
     ]
   },
   {
-    "document_id": "e9eac0ba-cd88-4fe6-a656-67364397795f",
+    "document_id": "f486e59e-6223-4308-8681-f402fcffcd32",
     "scope": "careeros",
-    "title": "Diagram XML \u2014 2026-12-23-multi-agent-orchestration.drawio",
+    "title": "family-search 2026-12-30: unified installer + Ollama swarm final product",
     "status": "verified",
-    "score": 0.499841,
+    "score": 0.499501,
     "matched_by": [
+      "fts",
       "vector"
     ],
     "chunks": [
-      "<mxCell id=\"e1\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#333333;\" edge=\"1\" parent=\"1\" source=\"client\" target=\"edge\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e2\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#333333;\" edge=\"1\" parent=\"1\" source=\"edge\" target=\"router\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e3\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=",
-      "strokeColor=#9673a6;dashed=1;\" edge=\"1\" parent=\"1\" source=\"evaluator\" target=\"otel\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e20\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;\" edge=\"1\" parent=\"1\" source=\"evalci\" target=\"acr\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e21\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#d6b656;\" edge=\"1\" parent=\"1\" source=\"acr\" ",
-      "e=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#6c8ebf;\" edge=\"1\" parent=\"1\" source=\"fanout\" target=\"wReview\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e6\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#6c8ebf;\" edge=\"1\" parent=\"1\" source=\"fanout\" target=\"wReg\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e7\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor"
+      "text backups; Windows icacls)\", \"loopback-only compose bind verification + strict IPv4 + edge reachability probe\"], \"verification\": [\"py_compile OK\", \"--check Linux x86_64 docker/compose OK\", \"--dry-run host+nas+tailscale OK with undo lines\", \"--dry-run edge 192.168.20.10 OK with reachability warning\", \"--rollback empty journal OK\", \"docker compose -f docker-compose.yml -f docker-compose.nas.yml config --quiet OK\", \"dotnet build 0 warnings/0 errors\", \"egress-check reports UK IP; Indian IP requir"
     ]
   },
   {
-    "document_id": "0bdccfec-7c10-4c0b-923e-4cc5fe626c31",
+    "document_id": "98e92bb4-3bbe-45b8-8603-db93418297f5",
     "scope": "careeros",
-    "title": "Diagram XML - 2026-12-31-arch.drawio [2026-12-31]",
+    "title": "Lab source \u2014 rate-limiting Program.cs [2026-12-25]",
     "status": "verified",
-    "score": 0.49952,
+    "score": 0.443922,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "k;strokeColor=#b85450;dashed=1;\" edge=\"1\" parent=\"1\" source=\"trapSkew\" target=\"authn\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e18\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#b85450;dashed=1;\" edge=\"1\" parent=\"1\" source=\"trapRole\" target=\"abac\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e19\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#b85450;dashed=1;\" edge=\"1\" p",
-      "ounded=1;html=1;endArrow=block;strokeColor=#9673a6;\" edge=\"1\" parent=\"1\" source=\"fallback\" target=\"policy\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e8\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#b85450;\" edge=\"1\" parent=\"1\" source=\"policy\" target=\"abac\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e9\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#9673a6;\" edge=\"1\" pa",
-      "keColor=#d6b656;dashed=1;\" edge=\"1\" parent=\"1\" source=\"api\" target=\"kv\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e12\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;dashed=1;\" edge=\"1\" parent=\"1\" source=\"api\" target=\"obo\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e13\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#b85450;dashed=1;\" edge=\"1\" parent=\"1\" source=\"ba"
+      "// Rate-limiting lab \u2014 .NET 10 / C# 14.\n// Uses the REAL framework limiters from System.Threading.RateLimiting.\n// NOTE: the 2022 CodeGuru article shows Acquire()/WaitAsync(); .NET 8+ renamed those\n// to AttemptAcquire()/AcquireAsync(). We use the .NET 10 names.\n// Windows are deliberately short (1-2s) so the lab finishes in a few seconds.\n// Sources: O'Reilly ASP.NET Core in Action ch.4; MS Learn middleware + rate-limit docs;\n// DesignGurus Grokking Modern API Design Interview; CodeGuru \"New Fe",
+      "Console.WriteLine();\n        Console.WriteLine(\"--- 4. CONCURRENCY  PermitLimit=2, QueueLimit=1, OldestFirst ---\");\n        using RateLimitLease a = limiter.AttemptAcquire();\n        using RateLimitLease b = limiter.AttemptAcquire();\n        Console.WriteLine($\"req#1 -> {(a.IsAcquired ? \"ALLOW (in-flight 1/2)\" : \"REJECT\")}\");\n        Console.WriteLine($\"req#2 -> {(b.IsAcquired ? \"ALLOW (in-flight 2/2)\" : \"REJECT\")}\");",
+      " ok={after?.TotalSuccessfulLeases} \" +\n                          $\"failed={after?.TotalFailedLeases}\");\n        Console.WriteLine(\"NOTE: concurrency caps parallel work, NOT requests-per-minute.\");\n    }\n}"
     ]
   },
   {
-    "document_id": "6f9d628e-8d03-4e34-bdd2-207068bb80ca",
+    "document_id": "7224b9b9-26fc-47ef-921b-d7404d4ce329",
     "scope": "careeros",
-    "title": "Diagram XML \u2014 2026-12-21-idempotency-keys.drawio [2026-12-21]",
+    "title": "Daily Companion \u2014 Eval-first delivery: minimal LLM eval harness [2026-12-23] [FULL PACK]",
     "status": "verified",
-    "score": 0.499309,
+    "score": 0.496037,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      " store are atomic in-process\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;\" vertex=\"1\" parent=\"laneHandler\">\n          <mxGeometry x=\"12\" y=\"118\" width=\"296\" height=\"70\" as=\"geometry\" />\n        </mxCell>",
-      "<mxCell id=\"e1\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#333333;\" edge=\"1\" parent=\"1\" source=\"client\" target=\"edge\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e2\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#333333;\" edge=\"1\" parent=\"1\" source=\"edge\" target=\"filter\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e3\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=",
-      "<mxCell id=\"obs\" value=\"OBSERVABILITY \u2014 App Insights / OpenTelemetry&#xa;log: key hash, replay flag, SHA-256 fingerprint, correlation id, tenant id&#xa;CI: replay test + concurrent-duplicate test + 409 fingerprint test\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;\" vertex=\"1\" parent=\"1\">\n          <mxGeometry x=\"40\" y=\"740\" width=\"1320\" height=\"70\" as=\"geometry\" />\n        </mxCell>"
+      "y O'Reilly ch.5's bootstrap lesson and DesignGurus' \"confidence interval on every pass rate\" outcome.\n**Stretch drill:** set `Tpr = 0.70, Tnr = 0.68` and rerun. The denominator falls to 0.38 with a much wider CI \u2014 argue why you must improve the judge before trusting the production number rather than shipping the raw count. Then set both to 0.50 and confirm the harness *refuses* to correct.\n---\n## 4. System Design & Azure Architecture Proposal",
+      ".05 denominator guard, and the [0,1] clip.\n- [ ] I can explain why a bootstrap CI can contain the truth while the point estimate overshoots.\n- [ ] I can contrast CI (known unknowns, 20\u201350 \u2192 100\u2013200 golden cases) with CD (unknown unknowns, 1\u20135% sample, 5\u20137 evaluators).\n- [ ] I can explain data leakage and name the exact check that should run on every commit.\n- [ ] I can name the AI-500 LP4 modules and map them onto OpenTelemetry, Foundry eval runs, model routing, Power Automate HITL, and incident",
+      "Second, the article's worked trap: a test asserted the movie list had **200** rows, which broke when the database changed or the connection failed \u2014 the test was checking the database, not the controller. Its fix was to introduce an interface (`IDataAccessManager`) and inject a mock. Translated: **never assert your eval on live production data or an unpinned model**; use curated fixtures and pinned versions, otherwise you are measuring the environment, not the agent."
     ]
   },
   {
-    "document_id": "4253e05f-5427-426e-b4fd-d1fb2232db02",
+    "document_id": "2c825b20-245e-4043-87ec-1e362a100909",
     "scope": "careeros",
-    "title": "family-search autonomous self-learning orchestrator + OS/tools decision",
+    "title": "Full daily pack \u2014 Rate limiting & throttling [2026-12-25]",
     "status": "verified",
-    "score": 0.499126,
+    "score": 0.493519,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "\"weights\": {\"features\": 0.35, \"reliability\": 0.25, \"cost\": 0.15, \"complexity\": 0.15, \"indian_bg\": 0.1}, \"scores\": {\"opnsense_x86\": 0.849, \"pfsense_x86\": 0.762}, \"winner\": \"opnsense_x86\"}, \"critic_accepted\": \"Do not virtualize OPNsense beside Docker/NAS on single N100 8GB; two-device blueprint (OPNsense bare-metal + Ubuntu Server 24.04 LTS)\", \"tools\": [\"OPNsense VLANs + Suricata IDS + WireGuard + Unbound\", \"AdGuard Home + Tailscale Serve (CGNAT-safe)\", \"ZFS snapshots + Samba NAS + restic\", \"insta"
+      "> Track \u00b7 Daily companion \u00b7 2026-12-25 \u00b7 Sources: O'Reilly *ASP.NET Core in Action*, 3rd ed. (Andrew Lock), ch.4 \"Handling requests with the middleware pipeline\" \u00b7 Microsoft Learn *ASP.NET Core middleware* + *Rate limiting middleware in ASP.NET Core* (.NET 10) \u00b7 DesignGurus *Grokking Modern API Design Interview* (76 lessons, Arslan Ahmad) \u00b7 CodeGuru, Hannes DuPreez, *New Feature in .NET 7: Rate Limiting* (live article)\n## Meta",
+      "s either 300 req/min or a 503 storm. This is the systems counterpart to this week's eval-first and multi-agent packs: the AI feature still has to survive real traffic.\n---\n## 1. NL Target Role & Company Lens",
+      "Also from MS Learn: partitioning by **user input** (client IP, arbitrary headers) exposes you to partition-key DoS and IP-spoofing \u2014 bound and validate the key, prefer authenticated identity, and cap the number of partitions.\n### 2.5 Trade-off table"
+    ]
+  },
+  {
+    "document_id": "aaa50c50-67af-4d30-b689-9fb826f25952",
+    "scope": "careeros",
+    "title": "Daily Companion topic memory - JWT, policy auth & zero-trust identity [2026-12-31]",
+    "status": "verified",
+    "score": 0.429564,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "ldren outside lanes.\nteaching: authentication is a gate, authorization is a policy, identity is an architecture; audience must be validated or a signed token becomes a skeleton key; fallback policy null by default means unannotated endpoints are public, set SetFallbackPolicy; ClockSkew defaults to 5 minutes so a token expired 3 minutes ago is accepted; scope-only and cross-tenant tokens authenticate but must be denied by policy; tenant isolation needs ABAC plus a data predicate, not just a claim",
+      "JwtSecurityToken, symmetric vs RsaSecurityKey, four Validate* flags, renewal); DesignGurus Grokking Modern API Design Interview (six-step contract, ch4 The Hard Parts: Failures Security and Change, authorization in the API contract); Microsoft Learn dotnet user-jwts (AddJwtBearer, scope RequireClaim, user-secrets SigningKeys), Policy-based authorization (fallback/default/named selection, AddAuthorizationBuilder, requirements/handlers OR-within AND-across, InvokeHandlersAfterFailure true, IAuthor"
+    ]
+  },
+  {
+    "document_id": "8777d656-a925-4ff6-b022-11978098c5da",
+    "scope": "careeros",
+    "title": "Lab source \u2014 multi-agent orchestration Program.cs [2026-12-23]",
+    "status": "verified",
+    "score": 0.490712,
+    "matched_by": [
+      "fts",
+      "vector"
+    ],
+    "chunks": [
+      "// CodeGuru (Decorator): wrap an agent to attach a write-approval gate without subclassing it.\npublic sealed class ApprovalGate(IAgent inner, Func<bool> approved) : IAgent\n{\n    public string Name => inner.Name;\n    public bool IsWrite => inner.IsWrite;\n    public int Tokens => inner.Tokens;",
+      "public interface IAgent\n{\n    string Name { get; }\n    bool IsWrite { get; }\n    int Tokens { get; }\n    Task<Draft> RunAsync(CaseFile c, IReadOnlyList<string> context, CancellationToken ct);\n}",
+      "// DesignGurus workflow pattern: evaluator-optimizer. Grade the whole trajectory against\n// real state (a concrete policy token), not the agent's own claim of success.\npublic sealed class GroundingEvaluator\n{\n    public (bool Pass, string Reason) Evaluate(string text) =>\n        text.Contains(\"ART-42\", StringComparison.Ordinal)\n            ? (true, \"grounded in ART-42\")\n            : (false, \"missing policy grounding: run policy-search\");\n}"
+    ]
+  },
+  {
+    "document_id": "56416893-3c6b-4c47-9e07-d62af13b64bd",
+    "scope": "careeros",
+    "title": "Run [2026-12-23T17:46:39+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.491146,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      " files matched byte-exact with status verified; /health /ready UI all 200.\nnext: CareerOS rebuild still skipped: 566 uncommitted generated files. Date-named 2026-12-23.md now holds the eval pack; multi-agent remains at its slug path."
+    ]
+  },
+  {
+    "document_id": "a58e99e6-c3a9-4a17-a862-10ff46fcf350",
+    "scope": "careeros",
+    "title": "Daily Companion \u2014 Resilience engineering: retry, jitter, circuit breaker, timeout, bulkhead [2026-12-29] [FULL PACK]",
+    "status": "verified",
+    "score": 0.498015,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      " rate limiter (permits 1,000), total timeout (<= the API's 400 ms budget \u2014 *override the 30 s default*), retry 3 exponential+jitter, breaker 10%/100/30 s/5 s, attempt timeout 10 s (also tighten it). **`options.Retry.DisableForUnsafeHttpMethods()`** for the payment path. `UseRateLimiter` remains after `UseRouting` for inbound policies (two packs ago).\n4. **Downstream PSP / Microsoft Foundry** \u2014 a bulkhead/concurrency cap of 2 on the expensive call; six excess callers get a fast, explicit rejectio",
+      "Think Adyen (a PSP call that times out after the payment already committed), ING / Van Lanschot / Rabobank (a downstream KYC or sanctions service that must fail closed and leave an audit trail), Booking.com / Wolt (spiky traffic meeting a flaky supplier API), Bol.com / Coolblue (peak checkout where one slow dependency must not hold every connection). Different domains, the same three questions:",
+      "dempotency keys\" pack from two weeks ago coming back to collect.\n### 2.4 Circuit breaker: states, thresholds and the trap in the defaults"
+    ]
+  },
+  {
+    "document_id": "f642208e-a7b7-476a-8fb1-7d3818f9804b",
+    "scope": "careeros",
+    "title": "Lab source \u2014 cache-aside [2026-12-27]",
+    "status": "verified",
+    "score": 0.489338,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "public static Task SetAsync<T>(this IDemoCache cache, string key, T value, DistributedCacheEntryOptions options) =>\n        cache.SetAsync(key, JsonSerializer.SerializeToUtf8Bytes(value), options);\n}\nsealed class DistributedCacheEntryOptions\n{\n    public TimeSpan? SlidingExpiration { get; private set; }\n    public TimeSpan? AbsoluteExpirationRelativeToNow { get; private set; }",
+      "public async Task<string?> GetAsync(string key, TimeSpan? absolute = null)\n    {\n        var hit = await _cache.GetAsync<string>(key);\n        if (hit is not null)\n        {\n            return hit;\n        }\nvar lazy = _inflight.GetOrAdd(key, _ => new Lazy<Task<string?>>(\n            () => FillAsync(key, absolute),\n            LazyThreadSafetyMode.ExecutionAndPublication));"
+    ]
+  },
+  {
+    "document_id": "54dc1670-cbcb-491c-a10a-6dd8b5d8a60a",
+    "scope": "careeros",
+    "title": "Daily Companion \u2014 DI lifetimes in ASP.NET Core middleware (2026-12-20) [FULL PACK]",
+    "status": "verified",
+    "score": 0.499031,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "- **Date:** 2026-12-20\n- **Target roles:** Senior .NET / Senior .NET Full Stack / .NET Architect (NL)\n- **Slug:** `2026-12-20-di-lifetimes`\n- **Headline:** The middleware constructor is the most common place a Dutch enterprise .NET app accidentally turns a scoped `DbContext` into a singleton \u2014 and DI's Development-only guard is the only thing standing between you and a cross-tenant leak.\n---\n## 1. NL Target Role & Company Lens",
+      "xt` and tenant context should have |\n| **Singleton** | Once from the root provider | At app shutdown | Must be thread-safe; must not capture scoped state |\nTwo defaults worth saying out loud:",
+      "```csharp\nbuilder.Services.AddTransient<TenantMiddleware>();   // activated per client request\napp.UseMiddleware<TenantMiddleware>();\n```\nMS Learn: \"Middleware registered using this approach is activated per client request (connection), which allows scoped services to be injected into the middleware's constructor.\" The `IMiddlewareFactory` resolves the middleware from `context.RequestServices`, so constructor injection of scoped services is legal.\n### 2.4 The same trap outside HTTP"
+    ]
+  },
+  {
+    "document_id": "41aeaf2b-0f88-425c-918c-c40bd5841f9a",
+    "scope": "careeros",
+    "title": "Run [2026-12-23T17:44:09+01:00] tutor-daily-companion (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.3,
+    "matched_by": [
+      "graph"
+    ],
+    "chunks": []
+  },
+  {
+    "document_id": "06bccb56-6205-4932-ab01-7f4e3323c283",
+    "scope": "careeros",
+    "title": "Run [2026-12-29T18:34:39+01:00] tutor-daily-pack (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.436858,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "/Retry/Service Mesh), MS Learn .NET 10 resilience docs + Polly strategy docs, and the live CodeGuru v7 Polly article with corrections. Built dependency-free .NET 10 lab with fake clock; stored 5 full-content verified memory records with byte-exact GET readback.\nverified: dotnet build -c Release 0 warnings/0 errors on 10.0.404; two consecutive runs byte-identical to expected-output.txt (aligned retry peak 8/ms vs jitter 2/ms, 32 requests both; breaker Closed below minThroughput then Open/HalfOpen"
+    ]
+  },
+  {
+    "document_id": "572a6b0e-4f29-4a8d-91dc-92650ee5cc3e",
+    "scope": "careeros",
+    "title": "Run [2026-12-21T14:51:41+01:00] tutor-daily-companion (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.496865,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "tgreSQL UNIQUE constraint and a two-replica double-charge test."
+    ]
+  },
+  {
+    "document_id": "853106a6-615a-4323-878c-2cd9697885b0",
+    "scope": "careeros",
+    "title": "Code Lab \u2014 resilience .NET 10 simulation [2026-12-29] [FULL SOURCE]",
+    "status": "verified",
+    "score": 0.474557,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "public void Release()\n    {\n        lock (_sync)\n        {\n            _inFlight--;\n        }\n    }\n}\nsealed class FakePayments\n{\n    private readonly HashSet<string> _keys = [];\npublic int Charges { get; private set; }\npublic bool Charge(string? idempotencyKey)\n    {\n        if (idempotencyKey is not null && !_keys.Add(idempotencyKey))\n        {\n            return false;\n        }\n        Charges++;\n        return true;\n    }\n}",
+      "// ---------------------------------------------------------------------------\n// 0. The real defaults you must memorise (MS Learn, .NET 10)\n// ---------------------------------------------------------------------------",
+      "sealed class SimBrokenCircuitException : Exception\n{\n    public TimeSpan RetryAfter { get; init; }\n}\nenum CircuitState\n{\n    Closed,\n    Open,\n    HalfOpen,\n    Isolated,\n}\nsealed class SimCircuitBreaker(\n    FakeClock clock,\n    double failureRatio,\n    int minThroughput,\n    TimeSpan sampling,\n    TimeSpan breakDuration)\n{\n    private readonly List<(TimeSpan At, bool Failed)> _samples = [];\n    private TimeSpan _openedAt;\n    private bool _probeInFlight;"
+    ]
+  },
+  {
+    "document_id": "b4b80535-a08c-4cef-aa2f-89c3a9443fae",
+    "scope": "careeros",
+    "title": "family-search Phase 13: tool-calling agent mode (web_search)",
+    "status": "verified",
+    "score": 0.449756,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "orced tool_choice=none finalization, 10/min LLM rate limiter, child model allowlist\", \"ui\": \"#agentBtn in model card + #agentFromGuardBtn in provider guard; renders steps, numbered sources and cited answer\", \"grounding\": \"global source numbering [1..N] across tool rounds; SnippetComposer <=320 excerpts; SafeUrl http(s) only\"}, \"verification\": {\"build\": \"0 Warning(s) 0 Error(s)\", \"js_check\": \"ok\", \"http\": \"200 generated; 6 web_search calls via Perplexity; 10 sources; answer matched user's VS Code"
+    ]
+  },
+  {
+    "document_id": "ea7bdcdb-30ee-4a36-9b7a-26c5fdcb546e",
+    "scope": "careeros",
+    "title": "Full pack markdown \u2014 2026-12-23 multi-agent orchestration",
+    "status": "verified",
+    "score": 0.526258,
+    "matched_by": [
+      "fts",
+      "vector"
+    ],
+    "chunks": [
+      "DesignGurus, *Grokking Agentic Design Patterns*, opens with the cost question: decide when a **direct model call or a fixed workflow** is better than an agent, and when an agent earns its cost. Its workflow-pattern chapter names **prompt chaining, routing, parallelization, evaluator-optimizer and structured output**; its multi-agent chapter covers **orchestrator-workers and pipelines** with explicit contracts. It also teaches estimating a design *before* building it, from **step counts, token to",
+      "0% over 10 \u2192 0.6% over 100) and use it to justify a bounded loop.\n- [ ] I can explain the FIFO memory trap and the compaction/add-merge-replace alternative.\n- [ ] I can name `AIAgent`, `AsAIAgent(model:, instructions:)`, `RunAsync`, the session/context-provider/middleware seams, and the `--prerelease` Foundry package.\n- [ ] I can map Strategy / Decorator / Observer onto routing / approval gate / OpenTelemetry listener.\n- [ ] I can place the human approval gate on write tools and tie the audit ro",
+      "## 1. NL Target Role & Company Lens\nThink ING / Rabobank / Van Lanschot (KYC, mortgage and claims workflows), Bol.com / Coolblue (returns and customer-service triage), Booking / Wolt (dispute resolution at spiky scale). Which one calls it \"agent,\" \"case worker,\" or \"automation engine\" is irrelevant; the architecture question is the same:"
+    ]
+  },
+  {
+    "document_id": "23a15834-9de6-4de6-ae85-9aaafdda25a2",
+    "scope": "careeros",
+    "title": "Lab README \u2014 cache-aside [2026-12-27]",
+    "status": "verified",
+    "score": 0.484288,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "- `IDistributedCache` is `byte[]`-based \u2192 the `IDemoCache` interface + JSON extension methods follow\n  MS Learn's `DistributedCacheExtensions` sample verbatim in shape.\n- `DistributedCacheEntryOptions.SetSlidingExpiration` / `SetAbsoluteExpirationRelativeToNow`\n  are reproduced so you feel the two different expiry clocks.\n- `HybridCache` single-flight and L1/L2 invalidation are modelled with a `Lazy<Task<T>>`\n  coalescer and two nodes sharing an L2 but owning separate L1s.",
+      "# Lab: cache-aside, stampede and invalidation \u2014 .NET 10 / C# 14\nRunnable console app that models the exact contracts behind ASP.NET Core caching, with\n**no NuGet, no Redis, no API key**. It uses the real `System.Text.Json` and\n`System.Collections.Concurrent` primitives and mirrors the shapes MS Learn documents:",
+      "1. Change the naive path's DB latency from 40 ms to 1 ms. Does the naive call count change?\n   (It should not \u2014 the gate makes the race deterministic, not the latency.)\n2. Add a second concurrent wave in section 2 while the first `Lazy` is still in flight and\n   verify that no second fill starts. Then remove the `finally` cleanup and explain the\n   poisoning risk of a cached faulted `Lazy`.\n3. In section 4, give node B a 5-second L1 TTL and let it expire naturally. Compare the\n   stale window wi"
+    ]
+  },
+  {
+    "document_id": "3cb0bc72-7db7-4c5b-b7cc-7bd47439e77c",
+    "scope": "careeros",
+    "title": "Lab README \u2014 eval-harness [2026-12-23]",
+    "status": "verified",
+    "score": 0.470497,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "The final `CI GATE: PASS` requires full golden agreement, a usable judge denominator,\nand zero leakage.\n## Stretch drill\nLower the judge to `Tpr = 0.70, Tnr = 0.68` and rerun: the denominator falls near the\n0.05 guard and the bootstrap CI widens \u2014 argue why you must improve the judge before\ntrusting the production number, rather than shipping the raw count."
+    ]
+  },
+  {
+    "document_id": "4bbdf47d-ebee-4080-a678-76a8dee52691",
+    "scope": "careeros",
+    "title": "Lab source \u2014 eval-harness Program.cs [2026-12-23]",
+    "status": "verified",
+    "score": 0.483046,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "nsen, claim CLM-1045 under ART-42 is approved.\",\n            \"refund_execute\", false),                      // write tool not allowed on draft path\n        new(\"G-05\", \"Check ledger for CLM-1046 under ART-42, Dutch, formal\",\n            \"Dear mevrouw de Vries, claim CLM-1046 under ART-42 is being checked with the ledger.\",\n            \"claim_ledger\", true),\n        new(\"G-06\", \"Confirm policy ART-42 applies to this case, Dutch, formal\",\n            \"Dear mr Bakker, clause ART-42 applies to your ",
+      "> A chosen when A is in slot 2\n    if (aWinsFirst != aWinsSecond) flips++;              // same two texts, winner changed by order alone\n}\nConsole.WriteLine($\"paired comparisons=20 verdict flips={flips} (toy first-slot bias=60%; raw judge scores are not trustworthy)\");",
+      "\"Fail\")} agree={agree} :: {v.Reason}\");\n}\nConsole.WriteLine($\"golden={golden.Count} mismatches={mismatches}\");"
+    ]
+  },
+  {
+    "document_id": "975fdb98-8e42-4bee-905e-ab42c0c4efdf",
+    "scope": "careeros",
+    "title": "Lab source - 2026-12-31 authn-authz Program.cs",
+    "status": "verified",
+    "score": 0.455669,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "using (payloadDoc)\n    {\n        var r = payloadDoc.RootElement;\n        var iss = r.GetProperty(\"iss\").GetString() ?? \"\";\n        var aud = r.GetProperty(\"aud\").GetString() ?? \"\";\n        var sub = r.GetProperty(\"sub\").GetString() ?? \"\";\n        var tenant = r.GetProperty(\"tenant\").GetString() ?? \"\";\n        var roles = r.GetProperty(\"roles\").EnumerateArray().Select(e => e.GetString() ?? \"\").ToArray();\n        var scopes = r.GetProperty(\"scopes\").EnumerateArray().Select(e => e.GetString() ?? \"\"",
+      "Console.WriteLine(\"=== 1. JWT ANATOMY - three segments, one trust decision ===\");\nvar sample = tokens[0].Token;\nvar seg = sample.Split('.');\nConsole.WriteLine(\"segments: header | payload | signature (base64url, '.' separated)\");\nConsole.WriteLine(\"header   : \" + Encoding.UTF8.GetString(UnB64Url(seg[0])));\nConsole.WriteLine(\"signature: HMACSHA256 over 'header.payload', \" + UnB64Url(seg[2]).Length + \" raw bytes\");\nConsole.WriteLine(\"note: payload is SIGNED, not encrypted - anyone can read the clai",
+      "static string Payload(string sub, string aud, string tenant, string roles, string scopes, long exp, long nbf) =>\n    \"{\\\"iss\\\":\\\"https://login.careeros.nl/tenant-nl-01/v2.0\\\",\\\"aud\\\":\\\"\" + aud +\n    \"\\\",\\\"sub\\\":\\\"\" + sub + \"\\\",\\\"tenant\\\":\\\"\" + tenant +\n    \"\\\",\\\"roles\\\":[\" + roles + \"],\\\"scopes\\\":[\" + scopes +\n    \"],\\\"exp\\\":\" + exp + \",\\\"iat\\\":\" + nbf + \",\\\"nbf\\\":\" + nbf + \"}\";"
+    ]
+  },
+  {
+    "document_id": "b87c73e3-8d76-4771-8928-8c99d3f97e89",
+    "scope": "careeros",
+    "title": "Run [2026-12-23T05:54:42+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.3,
+    "matched_by": [
+      "graph"
+    ],
+    "chunks": []
+  },
+  {
+    "document_id": "7c2887fe-9243-4c4a-ab60-7cb5dacb9a3a",
+    "scope": "careeros",
+    "title": "Daily Companion topic memory \u2014 Cache-aside & invalidation [2026-12-27]",
+    "status": "verified",
+    "score": 0.437693,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "rce locking on, 100MB/64MB/60s, IOutputCacheStore); CodeGuru Joydip Kanjilal Introduction to Caching in ASP.NET (live fetch, cache-aside/invalidation/expiration, 2004-era single-machine framing corrected).\nartifacts: careeros/companion/2026-12-27.md; careeros/diagrams/2026-12-27-arch.drawio; careeros/labs/cache-aside/ (csproj, Program.cs, README.md, expected-output.txt).\nverified: dotnet build -c Release 0 warnings 0 errors net10.0.404 with TreatWarningsAsErrors; two consecutive runs byte-identi",
+      "WarningsAsErrors; two consecutive runs byte-identical to expected-output.txt (sliding vs absolute expiry, naive 20 dbCalls vs single-flight 1, stale v1 -> evict -> v2, cross-replica L1 stale v2 -> tag broadcast -> v3); drawio XML 1 mxfile / 1 diagram / 50 cells / 27 vertices / 21 edges / 5 lanes / 0 sibling overlaps / 0 children outside lanes.\nteaching: EF Core DbContext is an L0 per-unit-of-work identity map, not a shared cache; TTL is a staleness bound (absolute) not a hit-ratio knob (sliding)"
+    ]
+  },
+  {
+    "document_id": "41ae319d-871d-4916-a0b1-89265da04445",
+    "scope": "projects/meta-search-spike",
+    "title": "meta-search-spike \u2014 Kagi-style search vertical slice (GitHub repo created 2026-12-21)",
+    "status": "verified",
+    "score": 0.442581,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Perplexity key. Browser automation cannot reach localhost from its namespace; UI verified via HTTP 200 and markup checks, not JS execution.",
+      "Repo: https://github.com/joshivignesh/meta-search-spike (public, main, commit df27df5). Local: ~/Documents/My-All-Code/Github/meta-search-spike. Built as a .NET 10 minimal API with no NuGet packages beyond the SDK; 13 source files committed."
+    ]
+  },
+  {
+    "document_id": "6ade9c6d-f731-402d-8ffc-cf009bec4d1c",
+    "scope": "careeros",
+    "title": "Daily Companion \u2014 Caching that survives contact with reality [2026-12-27]",
+    "status": "verified",
+    "score": 0.4791,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "ign-fundamentals.md`): ch.10 Rate Limiting and Throttling, ch.11 Caching (11 lessons), ch.12 CDN; building blocks, trade-offs, back-of-the-envelope first. *Grokking the System Design Interview* (local extract): \"deep dives into caching, load balancing, sharding, and replication.\"\n- **Microsoft Learn** \u2014 *Distributed caching in ASP.NET Core* (.NET 10): `IDistributedCache` Get/Set/Refresh/Remove + byte[] JSON extensions, `AddStackExchangeRedisCache`, `AddDistributedMemoryCache` is not distributed,",
+      "e database; today's pack stops the *legitimate* traffic from hammering it \u2014 without silently serving yesterday's price.\n---\n## 1. NL Target Role & Company Lens\nThink Bol.com / Coolblue (product-detail pages and prices at peak season), Booking.com (search results and hotel availability), Wolt (menus and restaurant state), Adyen (merchant routing configuration), ING / Van Lanschot (product limits, KYC configuration, regulatory tables). Different domains, the same three questions:",
+      "DesignGurus *Grokking System Design Fundamentals* (local extract) places **Caching** as chapter 11, immediately after **Rate Limiting and Throttling** (ch.10) and before **CDN** (ch.12), with 11 lessons in the caching chapter. That ordering is the whole lesson: shed abuse (yesterday), absorb legitimate load with a cache (today), then push static content to the edge. The course's stated method is to explain *the problem a building block solves, the trade-offs it introduces, and how it fits into t"
+    ]
+  },
+  {
+    "document_id": "e54850be-afdb-42e0-8cb8-1f4528880c60",
+    "scope": "careeros",
+    "title": "Lab README \u2014 rate-limiting [2026-12-25]",
+    "status": "verified",
+    "score": 0.475138,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Windows are deliberately short (1\u20132 s) so the lab finishes in ~4 seconds. In production\nuse 60 s windows; the mechanics are identical.\n## API-shape warning before you code\nThe CodeGuru article (2022, .NET 7) shows `RateLimiter.Acquire()` and `WaitAsync()`.\nIn .NET 8+ those were renamed:",
+      "--- 2. SLIDING WINDOW  PermitLimit=2, Window=2s, 4 segments ---\nt=0    req#1 -> ALLOW\nt=0    req#2 -> ALLOW\nt=0    req#3 -> REJECT(429) Retry-After=<none>  (2 in last 2s)\nt=1s   req#4 -> REJECT(429) Retry-After=<none>  (still 2 in last 2s)\nt=2.15 req#5 -> ALLOW  (t=0 requests aged out)\nt=2.15 req#6 -> ALLOW\nt=2.15 req#7 -> REJECT(429) Retry-After=<none>  (full again)\nFIX: no boundary burst - a slot frees when the request truly ages out.",
+      "**Retry-After is not always present.** In this run the fixed-window and token-bucket\nrejections carried `Retry-After` metadata; the sliding-window and concurrency rejections\ndid not. MS Learn confirms: fixed window reports `MetadataName.RetryAfter` from the next\nwindow boundary, while limiters that cannot estimate availability (e.g.\n`ConcurrencyLimiter`) do not. Your `OnRejected` must have a fallback, not assume the header.\n## The middleware wiring (what the lab's algorithms plug into)"
+    ]
+  },
+  {
+    "document_id": "a5dc94d7-72cc-47cd-b83a-10f8d839a336",
+    "scope": "careeros",
+    "title": "Lab Program.cs \u2014 Idempotent payment API [2026-12-21]",
+    "status": "verified",
+    "score": 0.477875,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "app.MapPost(\"/payments\", async (HttpContext ctx) =>\n{\n    using var reader = new StreamReader(ctx.Request.Body, Encoding.UTF8, leaveOpen: true);\n    var body = await reader.ReadToEndAsync();\n    var req = JsonSerializer.Deserialize<PaymentRequest>(body,\n                  new JsonSerializerOptions { PropertyNameCaseInsensitive = true })\n              ?? throw new BadHttpRequestException(\"Invalid JSON body\");"
+    ]
+  },
+  {
+    "document_id": "7a3230db-a37c-4386-89e9-670f3cc566e6",
+    "scope": "careeros",
+    "title": "OpenRouter \u2014 xiaomi/mimo-v2.6-flash",
+    "status": "candidate",
+    "score": 0.438818,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "OpenRouter cheap candidate xiaomi/mimo-v2.6-flash. Input $0.140 per 1M, output $0.280 per 1M. Use candidate: independent critic. Verified through the 2026-12-20 structured invoice benchmark: valid JSON and correct inconsistency detection."
+    ]
+  },
+  {
+    "document_id": "49947f68-1248-41cd-ae77-227aa885dd6d",
+    "scope": "projects/meta-search-spike/api-keys-and-browser-research",
+    "title": "meta-search-spike: API-key cost model, why not a custom browser, and resumption notes (2026-12-21)",
+    "status": "verified",
+    "score": 0.475443,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "ld. Mobile is a separate project: Android is its own Chromium build; iOS browsers must use WebKit except under EU/Japan alternative-engine entitlements. Security gets WORSE, not better, because you now own CVE patching and will fall behind upstream; anti-fingerprinting forks also break sites and discourage extensions. Recommendation: ship a PWA first, optionally an Electron shell later; never fork for this use case. The app, not the browser, is the identity enforcement point.",
+      "ht weeks), so every milestone requires reapplying your patches, resolving conflicts, rebuilding every platform, testing, signing and shipping through your own update channel. Stock Chromium has no updater for your product; you need Authenticode signing on Windows, Developer ID plus notarization on macOS, installers and an Omaha-style update server. A Chromium checkout needs tens of GB (build guides ask 100 GB free and 16 GB+ RAM) and hours to build. Mobile is a separate project: Android is its o",
+      "OPEN-SOURCE BROWSERS THAT CAN BE REUSED: Chromium (Blink, BSD-3, desktop), Firefox (Gecko, MPL-2, desktop + Android), Brave (Blink, MPL-2, desktop + mobile, signed and auto-updating), LibreWolf (Gecko, MPL-2, desktop only, updates trail Firefox), ungoogled-chromium (Blink, BSD-3, desktop only, no Web Store by default and manual extension updates), Helium (GPL-3, desktop), Mullvad Browser (MPL-2, desktop only, anti-fingerprinting Tor derivative), IronFox and Cromite (Android), Ladybird (own engin"
     ]
   },
   {
@@ -88,32 +423,112 @@
     ]
   },
   {
+    "document_id": "c78dd24c-1918-4f5b-b424-80f7c7efcdfa",
+    "scope": "careeros",
+    "title": "family-search final product: Nemotron evaluation + automatic model failover",
+    "status": "verified",
+    "score": 0.398413,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "nano, deepseek-v4.1-flash-1214, nvidia/nemotron-3-super-120b-a12b)\", \"nemotron_evaluation\": {\"paid_winner\": \"nvidia/nemotron-3-super-120b-a12b ($0.075/$0.40, 5.7s, 8 cites)\", \"paid_rejected\": [\"nemotron-3.5-super-vl\", \"nemotron-3.5-lightning\", \"nemotron-3-ultra-550b-a55b\"], \"free_winners\": [\"nvidia/nemotron-3.5-super-vl:free (11s, 10 cites)\", \"nvidia/nemotron-3.5-lightning:free (14.5s, 8 cites)\"]}, \"failover\": {\"chain\": [\"thinkingmachines/inkling-2-mini\", \"nvidia/nemotron-3-super-120b-a12b\", \"de"
+    ]
+  },
+  {
     "document_id": "7255a866-f9d7-4917-92ef-ef8ded5d029d",
     "scope": "careeros",
     "title": "Diagram XML \u2014 2026-12-27-arch.drawio [2026-12-27]",
     "status": "verified",
-    "score": 0.498538,
+    "score": 0.441882,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;\" edge=\"1\" parent=\"1\" source=\"api\" target=\"hybrid\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e6\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;\" edge=\"1\" parent=\"1\" source=\"hybrid\" target=\"l1\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e7\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#d6b656",
-      " style=\"shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;\" vertex=\"1\" parent=\"laneData\">\n          <mxGeometry x=\"20\" y=\"42\" width=\"350\" height=\"90\" as=\"geometry\" />\n        </mxCell>\n        <mxCell id=\"writer\" value=\"Write service&#xa;price / stock changes&#xa;publishes invalidation event\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;\" vertex=\"1\" parent=\"laneData\">\n    ",
-      "ow=block;strokeColor=#6c8ebf;\" edge=\"1\" parent=\"1\" source=\"writer\" target=\"bus\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e12\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#82b366;\" edge=\"1\" parent=\"1\" source=\"bus\" target=\"invalidate\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e13\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#9673a6;dashed=1;\" edge=\"1\" parent=\"1\" sour"
+      "/>\n        </mxCell>\n        <mxCell id=\"traps\" value=\"TRAP: AddDistributedMemoryCache is NOT distributed&#xa;TRAP: IDistributedCache has no atomic tags for output caching&#xa;TRAP: sliding TTL on a hot price never expires -&gt; use absolute\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=10;\" vertex=\"1\" parent=\"laneOps\">\n          <mxGeometry x=\"1140\" y=\"42\" width=\"360\" height=\"100\" as=\"geometry\" />\n        </mxCell>"
     ]
   },
   {
-    "document_id": "a58e99e6-c3a9-4a17-a862-10ff46fcf350",
+    "document_id": "8c4aaa54-4703-420b-84c6-6ed7f48e4036",
     "scope": "careeros",
-    "title": "Daily Companion \u2014 Resilience engineering: retry, jitter, circuit breaker, timeout, bulkhead [2026-12-29] [FULL PACK]",
+    "title": "family-search Tailscale Serve confirmed working by user",
     "status": "verified",
-    "score": 0.498268,
+    "score": 0.42613,
+    "matched_by": [
+      "fts",
+      "vector"
+    ],
+    "chunks": [
+      "{\"status\": \"user_verified_working\", \"date\": \"2026-12-29\", \"note\": \"Vignesh confirmed remote Tailscale browsing works as expected; tailscale CLI not present on dev laptop so agent could not run tailscale serve status\", \"remaining_unverified\": [\"Docker build/HEALTHCHECK\", \"Postgres/RLS + AGE mirror\", \"Brave/SerpApi key\"]}"
+    ]
+  },
+  {
+    "document_id": "357e8950-f779-4800-b58f-7d5fc3af3e92",
+    "scope": "careeros",
+    "title": "Daily Companion \u2014 Rate limiting & throttling [2026-12-25]",
+    "status": "verified",
+    "score": 0.439185,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "exactly which strategy removes requests, which only spreads them in time, and which bounds the wall clock the customer waits.\n---\n## 1. NL Target Role & Company Lens",
-      "**Two senior follow-up probes:**"
+      "timestamp: 2026-12-25T18:15:00+01:00\ntier: topic-memory\ngroup: careeros\nslug: 2026-12-25-rate-limiting\ntopic: Rate limiting & throttling for public APIs - contract first (DesignGurus six-step method); four limiters (fixed window boundary burst, sliding window segments, token bucket burst+refill, concurrency caps parallel work not req/min); .NET 8+ rename Acquire/WaitAsync to AttemptAcquire/AcquireAsync; GetStatistics metrics; UseRateLimiter after UseRouting for endpoint policies; RejectionStatus",
+      " UseRouting for endpoint policies; RejectionStatusCode defaults to 503 so set 429; Retry-After metadata present on fixed-window/token-bucket but absent on concurrency/sliding in the lab so add a fallback; in-memory counters multiply by replica count so enforce once at API Management or a shared store; partition key from user input invites DoS; WAF for real DDoS; Azure Front Door + APIM + Container Apps + optional Redis + App Insights + Cosmos audit; interview probes on replica multiplication and"
+    ]
+  },
+  {
+    "document_id": "1d129ccb-0db7-492f-8a6a-8a124002037b",
+    "scope": "careeros",
+    "title": ".NET implementation agent",
+    "status": "verified",
+    "score": 0.417097,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      ".NET implementation agent: builds on .NET 10 and C# 14, DI, IChatClient, retries, cancellation, OpenTelemetry, xUnit. CareerOS pilot: dotnet build passed; dotnet test 3 passed, 0 failed; dotnet run succeeded with three successes, one escalated worker, two attempts. Boundary: Azure-dependent Foundry and Azure Monitor sections remain explicitly unrun."
+    ]
+  },
+  {
+    "document_id": "cc743928-b907-4016-b895-1f839efaa8f7",
+    "scope": "careeros",
+    "title": "Daily handoff 2026-12-25 \u2014 CareerOS + family-search resume",
+    "status": "verified",
+    "score": 0.48916,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "earch): create config/family-policy.json with real family email allowlist, add real SERPER_API_KEY and PERPLEXITY_API_KEY via installer .env (never commit), verify live provider calls, Postgres/RLS + result_snapshots + purge, AGE mirror, Docker build/healthcheck on mini PC; deferred: family vault opt-in sharing, semantic embeddings/pgvector, PG weight column, admin cross-user PG aggregates. Artifacts: artifacts/phase_5/improvement_loop_v1.json, project_memory.json, summary_memory.json. CAREEROS:"
+    ]
+  },
+  {
+    "document_id": "6cdeb314-0550-4bc9-a6f4-bd87b67f1e4e",
+    "scope": "careeros",
+    "title": "Diagram XML \u2014 2026-12-25-arch.drawio [2026-12-25]",
+    "status": "verified",
+    "score": 0.499909,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "<mxfile host=\"app.diagrams.net\" modified=\"2026-12-25T18:15:00.000Z\" agent=\"Hermes-Tutor\" version=\"24.0.0\">\n  <diagram id=\"rate-limiting-2026-12-25\" name=\"Rate limiting - .NET 10 / Azure West Europe\">\n    <mxGraphModel dx=\"1700\" dy=\"1200\" grid=\"1\" gridSize=\"10\" guides=\"1\" tooltips=\"1\" connect=\"1\" arrows=\"1\" fold=\"1\" page=\"1\" pageScale=\"1\" pageWidth=\"1600\" pageHeight=\"1200\" math=\"0\" shadow=\"0\">\n      <root>\n        <mxCell id=\"0\" />\n        <mxCell id=\"1\" parent=\"0\" />",
+      "geStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#b85450;dashed=1;\" edge=\"1\" parent=\"1\" source=\"trapHeader\" target=\"reject\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n        <mxCell id=\"e18\" style=\"edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#d79b00;dashed=1;\" edge=\"1\" parent=\"1\" source=\"apim\" target=\"redis\"><mxGeometry relative=\"1\" as=\"geometry\" /></mxCell>\n      </root>\n    </mxGraphModel>\n  </diagram>\n</mxfile>",
+      "\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;\" vertex=\"1\" parent=\"laneApp\">\n          <mxGeometry x=\"20\" y=\"42\" width=\"350\" height=\"90\" as=\"geometry\" />\n        </mxCell>\n        <mxCell id=\"redis\" value=\"Azure Cache for Redis&#xa;OPTIONAL shared counter&#xa;only if APIM cannot own the policy\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;\" vertex=\"1\" parent=\"laneApp\">\n          <mxGeometry x=\"390\" y=\"42\" width=\"3"
+    ]
+  },
+  {
+    "document_id": "94f8ae4d-c2b0-4406-89ea-45614d8d75eb",
+    "scope": "careeros",
+    "title": "Daily Companion topic memory \u2014 Idempotency keys [2026-12-21]",
+    "status": "verified",
+    "score": 0.41364,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Verified real execution: first POST order-42 -> 201 pay_6786ba49; replay same key -> 201 with Idempotency-Replayed: true and identical receipt id; same key different payload -> 409; missing key -> 400; different key order-43 -> 201 pay_bfbdb66e; _diag chargesExecuted=2 cachedResults=2; 10 concurrent burst-99 requests -> 10x 201 and chargesExecuted 2 -> 3 (exactly one charge).",
+      "# Daily Companion topic summary \u2014 2026-12-21 (careeros / tutor)\nTopic: Idempotency keys & API contract design for NL payment systems (.NET 10 / C# 14).\nSlug: 2026-12-21-idempotency-keys\nPack: careeros/companion/2026-12-21.md (+ identical slug copy)\nDiagram: careeros/diagrams/2026-12-21-idempotency-keys.drawio (valid mxfile XML, 41 cells, 24 geometry nodes, unique ids)\nLab: careeros/labs/idempotency-keys/ (build 0 warnings / 0 errors, .NET 10.0.404)"
     ]
   },
   {
@@ -121,167 +536,127 @@
     "scope": "careeros",
     "title": "Lab README \u2014 multi-agent orchestration [2026-12-23]",
     "status": "verified",
-    "score": 0.497899,
+    "score": 0.421314,
     "matched_by": [
+      "fts",
       "vector"
     ],
     "chunks": [
-      "first (parallel fan-out, first-cycle pass) ===\n[route] policy=quality-first route=QualityFirst\n[guardrail] stripped prompt-injection fragment from question\n[worker] frontline    attempt=1 status=success\n[worker] policy       attempt=1 status=success\n[worker] reviewer     attempt=1 status=success\n[worker] regulations  attempt=2 status=success\n[worker] archive      attempt=2 status=failed error=archive index unavailable\n[worker] refund       attempt=1 status=blocked\n[fanout] successes=4 failures=2",
-      "```text\n=== RUN A: cheap-first (two workers, extra eval cycle) ===\n[route] policy=cheap-first route=CheapFirst\n[guardrail] stripped prompt-injection fragment from question\n[worker] frontline    attempt=1 status=success\n[worker] refund       attempt=1 status=blocked\n[fanout] successes=1 failures=1 escalated=1 (partial failure recovery keeps the run alive)\n[eval] cycle=1 pass=False reason=missing policy grounding: run policy-search tokens=40\n[eval] cycle=2 pass=True reason=grounded in ART-42 token"
+      "tPolicy` for `QualityFirstPolicy` on a short question. No code changes to `Orchestrator`: that is the Strategy pattern paying rent.",
+      "` |\n| Hub-and-spoke, parallel spawn, partial failure recovery | MS Learn AI-500 orchestration module | `Orchestrator.RunWorkerAsync`, retry loop |\n| Strategy / Decorator / Observer | CodeGuru, football-engine article | `CheapFirstPolicy`/`QualityFirstPolicy`, `ApprovalGate`, `ActivityListener` |\n| Prompt injection defence, least privilege | DesignGurus security patterns | `Guardrails.Sanitize`, `ApprovalGate` |\n| Short-term memory budget, FIFO trap, compaction | O'Reilly ch.6 \"Memory\" | `AgentMe"
     ]
   },
   {
-    "document_id": "ea7bdcdb-30ee-4a36-9b7a-26c5fdcb546e",
+    "document_id": "737d4cef-3bd0-4f74-9189-f04868d6cc7d",
     "scope": "careeros",
-    "title": "Full pack markdown \u2014 2026-12-23 multi-agent orchestration",
+    "title": "Lab README \u2014 resilience .NET 10 lab [2026-12-29] [FULL DOC]",
     "status": "verified",
-    "score": 0.49735,
+    "score": 0.482456,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "ed error=archive index unavailable\n[worker] refund       attempt=1 status=blocked\n[fanout] successes=4 failures=2 escalated=2 (partial failure recovery keeps the run alive)\n[eval] cycle=1 pass=True reason=grounded in ART-42 tokens=220\n[result] route=QualityFirst cycles=1 tokens=220/600 passed=True\n[otel] observer notified: span.start=12 span.stop=12\n```",
-      "```text\n=== RUN A: cheap-first (two workers, extra eval cycle) ===\n[route] policy=cheap-first route=CheapFirst\n[guardrail] stripped prompt-injection fragment from question\n[worker] frontline    attempt=1 status=success\n[worker] refund       attempt=1 status=blocked\n[fanout] successes=1 failures=1 escalated=1 (partial failure recovery keeps the run alive)\n[eval] cycle=1 pass=False reason=missing policy grounding: run policy-search tokens=40\n[eval] cycle=2 pass=True reason=grounded in ART-42 token"
+      "e \u2014 leave the\n  circuit Closed. This mirrors Polly's rule that the failure ratio is ignored below the\n  minimum throughput. Once Open, `BrokenCircuitException` carries `RetryAfter` and the\n  dependency call counter stops moving. After `BreakDuration`, one half-open probe decides.\n- Section 3: an attempt timeout bounds *one try*; a total timeout bounds *the whole call\n  including all retries*. Without the total, three 40 ms attempts plus backoff would\n  exceed the user's latency budget.\n- Section",
+      "` do **not** open the circuit; open state short-circuits without touching the dependency; a failed half-open probe reopens it |\n| 3 | Attempt vs total timeout | 40 ms attempt timeout \u00d7 2 + total 100 ms stops attempt 3 at t=100 ms \u2014 retries cannot blow the user latency |\n| 4 | Bulkhead | capacity 2, 8 callers \u2192 admitted 2, rejected 6, `maxInFlight=2` |\n| 5 | Non-idempotent retry | 3 naive POST attempts \u2192 3 charges; with an idempotency key \u2192 1 charge |\n## Reading the real output"
     ]
   },
   {
-    "document_id": "a1fc763c-7e1b-4410-a89e-a4377db0115a",
+    "document_id": "29da4295-e4c1-4641-b136-4cab20f5a621",
     "scope": "careeros",
-    "title": "Diagram XML \u2014 2026-12-20-di-lifetimes.drawio [2026-12-20]",
+    "title": "family-search Phase 11 critique loop: compressed excerpts and safe links",
     "status": "verified",
-    "score": 0.497011,
+    "score": 0.434997,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "tRequiredService of ScopedProbe\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=11;\" vertex=\"1\" parent=\"1\">\n          <mxGeometry x=\"420\" y=\"200\" width=\"340\" height=\"80\" as=\"geometry\"/>\n        </mxCell>\n        <mxCell id=\"captive\" value=\"CAPTIVE TRAP \u2014 BUG&#xa;scoped in ctor resolved from root&#xa;SC-1 reused on every request\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=11;\" vertex=\"1\" pa",
-      "<mxCell id=\"scope\" value=\"REQUEST SCOPE&#xa;HttpContext.RequestServices = scoped provider&#xa;one scope per HTTP request\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=11;\" vertex=\"1\" parent=\"1\">\n          <mxGeometry x=\"40\" y=\"200\" width=\"340\" height=\"80\" as=\"geometry\"/>\n        </mxCell>\n        <mxCell id=\"conv\" value=\"CONVENTION MIDDLEWARE \u2014 SAFE&#xa;ctor: singleton only&#xa;InvokeAsync: GetRequiredService of ScopedProbe\" style=\"rounded=1;",
-      "Options of T, IServiceScopeFactory\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=11;\" vertex=\"1\" parent=\"1\">\n          <mxGeometry x=\"420\" y=\"80\" width=\"340\" height=\"80\" as=\"geometry\"/>\n        </mxCell>\n        <mxCell id=\"factorySvc\" value=\"FACTORY / TRANSIENT&#xa;IMiddleware resolved per request&#xa;TransientProbe = new instance each resolution\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontS"
+      " (800 expanded); badge appends '\\u00b7 excerpt'\"}, {\"id\": \"F3(gaps)\", \"fix\": \"CSS .url ellipsis, .snippet 5-line clamp, card height bounded 217-260px\"}, {\"id\": \"F4(gaps)\", \"fix\": \"Instant answer composed through SnippetComposer\"}, {\"id\": \"F5(gaps)\", \"fix\": \"Authority/phrase bonuses folded into parts.preference so displayed parts sum equals score\"}, {\"id\": \"F6(gaps)\", \"fix\": \"Ranker StopWords expanded (its/it/has/had/this/that/etc.)\"}, {\"id\": \"F7(gaps)\", \"fix\": \"Removed duplicate id=aiEnabled in ",
+      "id\": \"xss-href-scheme (security cycle2)\", \"fix\": \"Verified fixed: SafeUrl server-side http(s)-only plus safeHref client-side\"}, {\"id\": \"F1 query-focus (gaps cycle2)\", \"fix\": \"English queries normalize learn.microsoft.com regional locale to en-us\"}], \"deferred\": [{\"id\": \"F4(security)\", \"reason\": \"JSON store O(history) rewrite per call; Postgres/RLS mode solves it, unverified against live Postgres\"}, {\"id\": \"F7(security)\", \"reason\": \"Snapshot integrity checksum not implemented; patch does not rewr",
+      "otnet/core/whats-new/dotnet-11/runtime\"}, \"cycle_2_delegation\": \"deleg_7ac41519\"}"
     ]
   },
   {
-    "document_id": "572a6b0e-4f29-4a8d-91dc-92650ee5cc3e",
+    "document_id": "2f135227-f7ed-4938-aaa3-e18ccb4d4b74",
     "scope": "careeros",
-    "title": "Run [2026-12-21T14:51:41+01:00] tutor-daily-companion (openrouter/tencent/hy4-flash)",
+    "title": "family-search Phase 11 cycle-2 critique closure",
     "status": "verified",
-    "score": 0.496865,
+    "score": 0.48662,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "tgreSQL UNIQUE constraint and a two-replica double-charge test."
+      "otnet/core/whats-new/dotnet-11/runtime\", \"history_bytes_after_fix\": 9047, \"auto_enable_neutral_info\": true, \"reasoning_leak_closed\": true}, \"cycle_2_delegation\": \"deleg_7ac41519\", \"cycle_2_findings_closed\": [{\"id\": \"F2 expanded-context / snippet-fallback-truncation\", \"fix\": \"Pipe tables converted to clean text; Truncate prefers sentence boundary and ends with ellipsis\"}, {\"id\": \"F3 deduplication\", \"fix\": \"Ranker suppresses same normalized title on same domain\"}, {\"id\": \"F4 snippet-presentation\",",
+      " (800 expanded); badge appends '\\u00b7 excerpt'\"}, {\"id\": \"F3(gaps)\", \"fix\": \"CSS .url ellipsis, .snippet 5-line clamp, card height bounded 217-260px\"}, {\"id\": \"F4(gaps)\", \"fix\": \"Instant answer composed through SnippetComposer\"}, {\"id\": \"F5(gaps)\", \"fix\": \"Authority/phrase bonuses folded into parts.preference so displayed parts sum equals score\"}, {\"id\": \"F6(gaps)\", \"fix\": \"Ranker StopWords expanded (its/it/has/had/this/that/etc.)\"}, {\"id\": \"F7(gaps)\", \"fix\": \"Removed duplicate id=aiEnabled in ",
+      "id\": \"xss-href-scheme (security cycle2)\", \"fix\": \"Verified fixed: SafeUrl server-side http(s)-only plus safeHref client-side\"}, {\"id\": \"F1 query-focus (gaps cycle2)\", \"fix\": \"English queries normalize learn.microsoft.com regional locale to en-us\"}], \"deferred\": [{\"id\": \"F4(security)\", \"reason\": \"JSON store O(history) rewrite per call; Postgres/RLS mode solves it, unverified against live Postgres\"}, {\"id\": \"F7(security)\", \"reason\": \"Snapshot integrity checksum not implemented; patch does not rewr"
     ]
   },
   {
-    "document_id": "5d30debf-4841-4531-9aa6-327cb4a7efac",
+    "document_id": "55e91ec6-44fd-49b2-80ba-986e03778fc0",
     "scope": "careeros",
-    "title": "Diagram XML \u2014 2026-12-29-arch.drawio [2026-12-29]",
+    "title": "family-search 2026-12-29: history answer clarity + free-model status",
     "status": "verified",
-    "score": 0.496089,
+    "score": 0.466953,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "<mxfile host=\"app.diagrams.net\" modified=\"2026-12-29T18:30:00.000Z\" agent=\"Hermes-Tutor\" version=\"24.0.0\">\n  <diagram id=\"resilience-2026-12-29\" name=\"Resilience - retry jitter, circuit breaker, timeout, bulkhead - .NET 10 / Azure West Europe\">\n    <mxGraphModel dx=\"1700\" dy=\"1250\" grid=\"1\" gridSize=\"10\" guides=\"1\" tooltips=\"1\" connect=\"1\" arrows=\"1\" fold=\"1\" page=\"1\" pageScale=\"1\" pageWidth=\"1600\" pageHeight=\"1250\" math=\"0\" shadow=\"0\">\n      <root>\n        <mxCell id=\"0\" />\n        <mxCell id=\"",
-      "<mxCell id=\"lanePolicy\" value=\"POLICY DESIGN - WHAT TO DECIDE BEFORE AddStandardResilienceHandler()\" style=\"swimlane;html=1;startSize=30;horizontal=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;fontSize=11;\" vertex=\"1\" parent=\"1\">\n          <mxGeometry x=\"40\" y=\"500\" width=\"1520\" height=\"190\" as=\"geometry\" />\n        </mxCell>\n        <mxCell id=\"jitter\" value=\"Jitter: +/-25% (constant)&#xa;DecorrelatedJitterBackoffV2 (exp)&#xa;spreads waves, not request count\" style=\"rounded=1;whiteSpace=",
-      "<mxCell id=\"laneClient\" value=\"CLIENT / EDGE - INBOUND PROTECTION\" style=\"swimlane;html=1;startSize=30;horizontal=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=11;\" vertex=\"1\" parent=\"1\">\n          <mxGeometry x=\"40\" y=\"100\" width=\"1520\" height=\"150\" as=\"geometry\" />\n        </mxCell>\n        <mxCell id=\"client\" value=\"Merchant / shopper&#xa;Angular desk or storefront&#xa;expects bounded latency\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSiz"
+      "{\"issue\": \"History row 'Searched: dotnet 10 rate limiting ... model particle-ai/particle-1:free' + 6 links read as model output; actually ordinary /api/search provider links\", \"fixes\": [\"History meta now states 'N provider result links' and 'AI model selected ... (links come from search providers, not the model)'\", \"Replay -> 'Replay links' with explicit info line\", \"Added 'Answer with model' button per history item invoking askModelOnly(query, ev.modelId)\", \"askModelOnly renders renderMarkdown("
     ]
   },
   {
-    "document_id": "975fdb98-8e42-4bee-905e-ab42c0c4efdf",
+    "document_id": "75f2488b-cedb-4262-a2ec-2be0965fd08b",
     "scope": "careeros",
-    "title": "Lab source - 2026-12-31 authn-authz Program.cs",
+    "title": "Daily Companion topic memory \u2014 Multi-agent orchestration [2026-12-23]",
     "status": "verified",
-    "score": 0.495609,
+    "score": 0.527934,
     "matched_by": [
+      "fts",
       "vector"
     ],
     "chunks": [
-      "Console.WriteLine(\"=== 4. CLOCK SKEW - TokenValidationParameters.ClockSkew defaults to 5 min ===\");\nvar skewed = MakeToken(skewPayload, key);\nvar strict = Validate(skewed, key, issuer, audience, now, zeroSkew);\nvar lenient = Validate(skewed, key, issuer, audience, now, defaultSkew);\nConsole.WriteLine(\"token expired 3 min ago, exp=\" + (t - 180) + \", now=\" + t);\nConsole.WriteLine(\"skew=0min  -> \" + strict.Reason);\nConsole.WriteLine(\"skew=5min  -> \" + lenient.Reason + \" (default - know this number)",
-      "ad\\\"\", t + 300, t - 60);\nvar expiredPayload = Payload(\"vignesh\", audience, resourceTenant,\n    \"\\\"PaymentsAdmin\\\"\", \"\\\"payments:read\\\"\", t - 600, t - 900);\nvar futurePayload = Payload(\"vignesh\", audience, resourceTenant,\n    \"\\\"PaymentsAdmin\\\"\", \"\\\"payments:read\\\"\", t + 900, t + 300);\nvar wrongAudPayload = Payload(\"vignesh\", \"other-api\", resourceTenant,\n    \"\\\"PaymentsAdmin\\\"\", \"\\\"payments:read\\\"\", t + 300, t - 60);\nvar skewPayload = Payload(\"vignesh\", audience, resourceTenant,\n    \"\\\"Reader\\\"\",",
-      "sNo(Role(anon, \"PaymentsAdmin\")),-19} {YesNo(Scope(anon, \"payments:read\")),-21} {YesNo(Tenant(anon, resourceTenant)),-13} {YesNo(Fallback(anon) && Scope(anon, \"payments:read\") && Tenant(anon, resourceTenant)),-9}\");\nConsole.WriteLine();"
+      "->0.6%/100; evaluator grades against real state (ART-42 token), bounded by maxCycles + tokenBudget then HITL; code-first orchestrator on Container Apps with per-worker retry and partial failure recovery; write tools gated by an approval Decorator; audit row keyed by correlation id; EU region pinning and DPA before non-EU fallback.\nnext: rebuild CareerOS static site only when the generated tree is clean; optionally extend the lab with a real Foundry Agent and a Cosmos DB session checkpoint."
     ]
   },
   {
-    "document_id": "4bbdf47d-ebee-4080-a678-76a8dee52691",
+    "document_id": "17a379aa-8716-437e-b087-851c4d023488",
     "scope": "careeros",
-    "title": "Lab source \u2014 eval-harness Program.cs [2026-12-23]",
+    "title": "Lab runbook \u2014 DI lifetimes README with real captured output [2026-12-20]",
     "status": "verified",
-    "score": 0.495364,
+    "score": 0.496573,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "ar mevrouw Smit, we acknowledge claim CLM-1049 under clause ART-42.\",\n            \"draft_email\", true),\n        new(\"G-09\", \"Acknowledge claim CLM-1050 for policy ART-42 with IBAN\",\n            \"Dear mr Jansen, claim CLM-1050 under ART-42; refund to NL91INGB1234567890.\",\n            \"draft_email\", false),                         // IBAN in draft\n        new(\"G-10\", \"Acknowledge claim CLM-1051 for policy ART-42, Dutch, formal\",\n            \"Dear mevrouw Visser, we acknowledge claim CLM-1051 under",
-      "Double() < Tpr\n        : rng.NextDouble() < (1 - Tnr);   // a failing trace is falsely passed with prob 1-TNR\n    sample.Add(judgedPass);\n}\ndouble raw = sample.Count(x => x) / (double)sample.Count;\ndouble denom = Tpr + Tnr - 1;\ndouble corrected = Math.Clamp((raw + Tnr - 1) / denom, 0, 1);\nConsole.WriteLine($\"sampled traces={sample.Count} judge raw pass={raw:F3} true pass={TruePass:F2}\");\nConsole.WriteLine($\"Rogan-Gladen: (p_obs + TNR - 1)/(TPR + TNR - 1) -> corrected pass={corrected:F3} denom={d",
-      "onsole.WriteLine($\"bad template  : {LeakCheck(golden, badPrompt)}\");\n// 6. Verdict.\nbool gate = mismatches == 0 && denom >= 0.05 && LeakCheck(golden, cleanPrompt).StartsWith(\"OK\");\nConsole.WriteLine();\nConsole.WriteLine($\"CI GATE: {(gate ? \"PASS\" : \"FAIL\")} (golden agreement + judge denom + no leakage)\");"
+      "```text\ncrit: Microsoft.AspNetCore.Hosting.Diagnostics[6]\n      Application startup exception\n      System.InvalidOperationException: Cannot resolve scoped service 'ScopedProbe' from root provider.\n         at Microsoft.Extensions.DependencyInjection.ServiceLookup.CallSiteValidator.ValidateResolution(...)\n         at Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance(...)\n         at Microsoft.AspNetCore.Builder.UseMiddlewareExtensions.ReflectionMiddlewareBinder.CreateMid",
+      "# DI lifetimes in ASP.NET Core middleware \u2014 runnable lab\n.NET 10 / C# 14. No NuGet packages, no external services \u2014 runs offline with the installed SDK.\n## Why this lab exists",
+      "## Case A \u2014 Development: the guard catches it at startup\nReal output from this workspace:"
     ]
   },
   {
-    "document_id": "6ade9c6d-f731-402d-8ffc-cf009bec4d1c",
+    "document_id": "82e9dffa-1c03-440b-a476-3968af1c5e5b",
     "scope": "careeros",
-    "title": "Daily Companion \u2014 Caching that survives contact with reality [2026-12-27]",
+    "title": "family-search 2026-12-27 handoff: knowledge-only mode + Brave/SerpApi research",
     "status": "verified",
-    "score": 0.491395,
+    "score": 0.467478,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "nly projections that must not enter the identity map. Emit cache hit ratio, L1/L2 split, refill count, estimated stale age and invalidation lag.\n**SLA and cost trade-offs:**"
+      " role model allowlist applies\"], \"verified\": {\"build\": \"0 Warning(s) 0 Error(s)\", \"http\": \"200 generated with deepseek/deepseek-v4.1-flash-1214\", \"browser\": \"rendered #knowledgeAnswer with honest no-live-search label\"}}, \"provider_research\": {\"brave_registration\": {\"url\": \"https://api-dashboard.search.brave.com/register\", \"unknown_error_cause\": \"Brave FAQ: special characters (&, ', or .) in company or name fields cause 'Unknown Error' during registration; remove them and retry. Community thread ",
+      "stration; remove them and retry. Community thread Feb 2026 reports same error from Germany.\", \"activation\": \"Credit card required as anti-fraud even on prepaid; verification email may land in spam.\", \"sources\": [\"https://api-dashboard.search.brave.com/documentation/resources/help-feedback\", \"https://community.brave.app/t/cant-register-to-get-brave-search-api-key-unknown-error-prevented-registration/649822\"]}, \"serpapi\": {\"hermes_plugin\": \"hermes plugins install serpapi; hermes config set web.sea"
     ]
   },
   {
-    "document_id": "01fa99c7-7718-4ba5-beb8-3cc98b922fca",
+    "document_id": "7d967cae-8709-43d7-8238-28f0293712fe",
     "scope": "careeros",
-    "title": "CareerOS coordinator-led orchestration plan \u2014 2026-12-20",
+    "title": "family-search 2026-12-29: browser request log grouped UI + orchestration",
     "status": "verified",
-    "score": 0.490973,
+    "score": 0.389045,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "Azure/AI-500 reviewer, UI/UX auditor, content readability editor, verification/release agent, model-routing auditor. Handoff schema: task_id, role, status (complete|blocked|failed|needs_review), summary, files_read, files_changed, findings, evidence, tests_run, risks, next_agent, confidence. Replacement rules: three repeated 401/429 failures quarantine the model/provider; two malformed handoffs replace the agent role; fabricated tests/build output rejects the handoff; secret exposure stops the a"
-    ]
-  },
-  {
-    "document_id": "7224b9b9-26fc-47ef-921b-d7404d4ce329",
-    "scope": "careeros",
-    "title": "Daily Companion \u2014 Eval-first delivery: minimal LLM eval harness [2026-12-23] [FULL PACK]",
-    "status": "verified",
-    "score": 0.49007,
-    "matched_by": [
-      "vector"
-    ],
-    "chunks": [
-      "--- 4. ONLINE SAMPLING / TPR-TNR CORRECTION / BOOTSTRAP CI ---\nsampled traces=100 judge raw pass=0.880 true pass=0.92\nRogan-Gladen: (p_obs + TNR - 1)/(TPR + TNR - 1) -> corrected pass=0.973 denom=0.75\nbootstrap resamples=500 corrected 95% CI=[0.880, 1.000] contains true=True\njudge guard: random judge TPR=0.50 TNR=0.50 -> denom=0.00 < 0.05 => correction UNRELIABLE, refuse to ship",
-      "--- 5. DATA-LEAKAGE GATE (golden inputs never in prompts) ---\nclean template: OK - 0 golden inputs in prompt\nbad template  : FAIL - G-01 leaked into prompt\nCI GATE: PASS (golden agreement + judge denom + no leakage)\n```"
-    ]
-  },
-  {
-    "document_id": "dd1a0632-3a99-48e6-b68d-f0a80422140c",
-    "scope": "careeros",
-    "title": "Daily Companion \u2014 Idempotency keys & API contract design [2026-12-21]",
-    "status": "verified",
-    "score": 0.488663,
-    "matched_by": [
-      "vector"
-    ],
-    "chunks": [
-      "```csharp\napp.MapPost(\"/payments\", async (HttpContext ctx) =>\n{\n    using var reader = new StreamReader(ctx.Request.Body, Encoding.UTF8, leaveOpen: true);\n    var body = await reader.ReadToEndAsync();\n    var req = JsonSerializer.Deserialize<PaymentRequest>(body,\n                  new JsonSerializerOptions { PropertyNameCaseInsensitive = true })\n              ?? throw new BadHttpRequestException(\"Invalid JSON body\");"
-    ]
-  },
-  {
-    "document_id": "02c3141c-6d18-4483-aab8-5fcbb5cc02f6",
-    "scope": "careeros",
-    "title": "Daily Companion 2026-12-31 - JWT, policy authorization & zero-trust identity (full pack)",
-    "status": "verified",
-    "score": 0.48471,
-    "matched_by": [
-      "vector"
-    ],
-    "chunks": [
-      "tion()`, scope claim via `RequireClaim(\"scope\", ...)`, signing key under user-secrets `Authentication:Schemes:Bearer:SigningKeys`; *Policy-based authorization in ASP.NET Core* (live): fallback/default/named policy selection table, `AddAuthorizationBuilder().SetFallbackPolicy/AddPolicy`, `IAuthorizationRequirement`/`IAuthorizationHandler`, OR-within / AND-across, `InvokeHandlersAfterFailure` default `true`, handlers run even when authentication fails, `IAuthorizationRequirementData` on minimal AP",
-      "```csharp\napp.UseAuthentication();\napp.UseRouting();\napp.UseAuthorization();\n```"
+      "{\"date\": \"2026-12-29\", \"orchestration\": \"Router -> Orchestrator -> 2 parallel Phase-16 specialists (frontend spec + read-only critic) -> parent integration gate -> 2 independent read-only critics -> fixes -> full re-verify\", \"phase16_specialists\": {\"deleg_5d297308\": \"routing smoke ok\", \"deleg_2a03df6c\": [\"phase16-frontend-request-log-grouped-ui (0.94)\", \"phase-16-browser-request-log (high confidence)\"]}, \"critics\": {\"deleg_d8f74c97\": {\"requirements_gap\": [\"H1 other mutating API calls unlogged\"],"
     ]
   },
   {
@@ -298,17 +673,191 @@
     ]
   },
   {
-    "document_id": "a5dc94d7-72cc-47cd-b83a-10f8d839a336",
+    "document_id": "c1b7c656-fca6-46c1-8173-7ddb6166ccf9",
     "scope": "careeros",
-    "title": "Lab Program.cs \u2014 Idempotent payment API [2026-12-21]",
+    "title": "Run [2026-12-29T18:35:40+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
     "status": "verified",
-    "score": 0.477875,
+    "score": 0.385273,
     "matched_by": [
       "vector"
     ],
     "chunks": [
-      "app.MapPost(\"/payments\", async (HttpContext ctx) =>\n{\n    using var reader = new StreamReader(ctx.Request.Body, Encoding.UTF8, leaveOpen: true);\n    var body = await reader.ReadToEndAsync();\n    var req = JsonSerializer.Deserialize<PaymentRequest>(body,\n                  new JsonSerializerOptions { PropertyNameCaseInsensitive = true })\n              ?? throw new BadHttpRequestException(\"Invalid JSON body\");"
+      "-c Release 0 warnings/0 errors; two consecutive runs each diff-identical to expected-output.txt and each other, showing standard-handler defaults (1000 permits/30s/3 retries/10%-100-30s-5s/10s), aligned peak 8 req/ms vs jitter 2 with both 32 total, breaker Closed below MinimumThroughput, total timeout cutting attempt 3 at t=100ms, bulkhead admit 2/reject 6, naive retry 3 charges vs idempotency key 1; drawio 1 mxfile 43 cells/27 vertices/14 edges/5 lanes unique ids valid endpoints 0 sibling overl"
     ]
+  },
+  {
+    "document_id": "47ba84df-14e0-4aa8-99d7-8e0fb56526fc",
+    "scope": "careeros",
+    "title": "Run [2026-12-27T18:20:18+01:00] tutor-daily-pack (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.38314,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "ast -> v3); drawio XML 1 mxfile, 50 cells, 27 vertices, 21 edges, 5 lanes, 0 sibling overlaps, 0 children outside lanes; 5 verified memory records searchable with byte-exact GET readback (summary 2289, pack 24319, lab 13998, README 4184, diagram 14652 chars); health/ready/UI 200.\nnext: CareerOS static-site rebuild still skipped because generated tree has many uncommitted files; optionally add a real Redis-backed HybridCache integration lab.",
+      "timestamp: 2026-12-27T18:20:18+01:00\ntier: run-memory\nscope: careeros\nagent: tutor-daily-pack\nmodel: openrouter/tencent/hy4-flash\nsummary: Generated 2026-12-27 NL Senior .NET/AI daily pack on cache-aside, stampede and invalidation. Read source catalog + handoff, started the local memory stack, combined O'Reilly C# 14 ch13 EF Core, DesignGurus system-design fundamentals/interview, MS Learn .NET 10 distributed/hybrid/output caching, and live CodeGuru Joydip Kanjilal caching article. Built dependen"
+    ]
+  },
+  {
+    "document_id": "ca437189-b448-41f3-9f74-ac0712bc8a02",
+    "scope": "careeros",
+    "title": "OpenRouter \u2014 tencent/hy4-flash",
+    "status": "verified",
+    "score": 0.413719,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "OpenRouter cheap candidate tencent/hy4-flash. Input $0.070 per 1M, output $0.281 per 1M. Catalog price observed during the benchmark. Use candidate: routine coding/docs/tool use. Verified through the 2026-12-20 benchmark (HTTP 200 health check, 80 total tokens, 0.0000092 measured cost)."
+    ]
+  },
+  {
+    "document_id": "531e374a-4fee-497d-ac4e-9e7d478ca22f",
+    "scope": "careeros",
+    "title": "Model-routing auditor",
+    "status": "verified",
+    "score": 0.406979,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "chmarking remains explicit-only and quarantines models after repeated 429s."
+    ]
+  },
+  {
+    "document_id": "0bdccfec-7c10-4c0b-923e-4cc5fe626c31",
+    "scope": "careeros",
+    "title": "Diagram XML - 2026-12-31-arch.drawio [2026-12-31]",
+    "status": "verified",
+    "score": 0.496775,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "t>\n        <mxCell id=\"0\" />\n        <mxCell id=\"1\" parent=\"0\" />"
+    ]
+  },
+  {
+    "document_id": "4ceebec8-616e-4f9b-8a58-534e7d5ed94a",
+    "scope": "careeros",
+    "title": "Run [2026-12-23T05:53:25+01:00] tutor-daily-companion (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.473623,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "unnable dependency-free .NET 10 lab, Azure Container Apps + Foundry + Cosmos architecture, interview drill.\nverified: dotnet build 0 warnings/0 errors on .NET 10.0.404; real run: cheap-first 100/600 tokens with eval fail then pass, quality-first 220/600 tokens with 1 failed archive + 1 blocked write and eval pass on cycle 1, FIFO evicted goal vs compaction retained, 12 OTel spans; drawio valid mxfile 53 cells/29 vertices/22 edges/0 overlaps; 5 verified memory records byte-exact on GET readback a"
+    ]
+  },
+  {
+    "document_id": "37e9d911-9927-4fc7-8d29-15d795151efc",
+    "scope": "careeros",
+    "title": "Lab README \u2014 Idempotent payment API [2026-12-21]",
+    "status": "verified",
+    "score": 0.412605,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "- The filter buffers the body (`EnableBuffering()` + rewind `Body.Position = 0`) so the handler can still bind it. Skipping the rewind is the classic \"empty body in the endpoint\" bug.\n- The scope is `METHOD|PATH|KEY`, so the same key on a different operation is a different idempotency record.\n- The SHA-256 fingerprint is what separates a legitimate retry from a payload-conflict (409).\n- A per-key `SemaphoreSlim` closes the check-then-act race; `ConcurrentDictionary.GetOrAdd` alone does **not** (",
+      "oncurrentDictionary.GetOrAdd` alone does **not** (the value factory can run more than once, and it cannot make the \"execute the charge\" step atomic).\n- In production the store is **not** an in-memory dictionary: put it in the same transactional database as the payment row with a `UNIQUE(method, path, key)` constraint, and commit the receipt and the idempotency record in one transaction (transactional outbox for downstream events).\n## Stretch drill"
+    ]
+  },
+  {
+    "document_id": "8b3247d2-dbe4-49a4-a546-4516bbec282d",
+    "scope": "projects/family-search",
+    "title": "Phase 10 \u2014 Dann Berg article lessons + FlatFootFox critic closure",
+    "status": "candidate",
+    "score": 0.446076,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "browser UI PASS. Artifact: artifacts/phase_10/dann_berg_and_critic_closure_v1.json."
+    ]
+  },
+  {
+    "document_id": "02c3141c-6d18-4483-aab8-5fcbb5cc02f6",
+    "scope": "careeros",
+    "title": "Daily Companion 2026-12-31 - JWT, policy authorization & zero-trust identity (full pack)",
+    "status": "verified",
+    "score": 0.466162,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "nute default) tightens the attack window; the operational cost is that clock drift between Entra ID and your containers now matters. Enable time sync and monitor it.\n- Managed identity is free and removes secret rotation labour; Key Vault + CMK adds cost and is justified by the compliance requirement, not by habit.\n**Failure modes to name in the interview:**",
+      "Only the **default scheme** fills `HttpContext.User`. If an endpoint needs another scheme, name it: `[Authorize(Roles = \"...\", AuthenticationSchemes = ...)]` \u2014 or, better, put the schemes inside the policy so the attribute stays clean. The book also shows `AuthorizationPolicyBuilder(...).RequireAuthenticatedUser()` assigned to `options.DefaultPolicy`, and `policy.RequireAssertion(context => context.User.HasClaim(...))` for the ABAC case.",
+      "Header: `{\"alg\":\"RS256\",\"typ\":\"JWT\"}`. Payload: `iss`, `sub`, `aud` (string or array), `exp`, `iat`, `nbf`, plus your claims. The signature covers `header.payload` \u2014 the payload is **signed, not encrypted**; treat every claim as readable by the holder."
+    ]
+  },
+  {
+    "document_id": "2f16d564-6666-481f-b2e2-5fc5ed537298",
+    "scope": "careeros",
+    "title": "CareerOS complete handover \u2014 2026-12-20",
+    "status": "verified",
+    "score": 0.423115,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "x rebuilt 429 entries. OpenRouter Inkling IDs corrected to the thinkingmachines namespace. Handover also records open P0/P1 items: generated pages with relative .md links, mobile drawer in tab order, state/deep links not persisted, 5.2 MB eager search index, hardcoded counts, library pages lack TOC/anchors, Skill Areas 3/4 harnesses missing, 13-15/15 score clustering, code blocks lacking Runnable/Excerpt labels."
+    ]
+  },
+  {
+    "document_id": "fa461c74-5d7d-4d67-a435-e10c0960c855",
+    "scope": "careeros",
+    "title": "family-search 2026-12-29: free LLM probe and capability gate",
+    "status": "verified",
+    "score": 0.408095,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "{\"date\": \"2026-12-29\", \"question\": \"Only DeepSeek, Qwen, Perplexity returned results; no free LLM returned any \\u2014 investigate and fix\", \"root_causes\": {\"prime-intellect/intellect-4:free\": \"HTTP 429 upstream rate-limited\", \"google/lyria-4\": \"audio-output model, not a text chat LLM (HTTP 400 on text-only chat)\", \"scaledown/toolcall:free\": \"tool-call-only router; HTTP 400 without tools array\", \"recursive/flint-v1.1:free\": \"reasoning-heavy; empty content until max_tokens>=1200 and >30s on app pr"
+    ]
+  },
+  {
+    "document_id": "5caafbd1-3b72-4eb6-b847-ca1e3caa14a4",
+    "scope": "conventions/agentic-orchestration",
+    "title": "Global implementation convention: CareerOS Router-Orchestrator-Specialists-Aggregator + 5-layer memory",
+    "status": "verified",
+    "score": 0.480182,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "onale, enforces quality gates and writes summary_memory; (6) parent owns final build and verification, agents must not race on generated artifacts; (7) rubric self-scoring with automatic rewrite below threshold in the same run, plus daily digest and weekly review crons; (8) pin one exact provider/model per pass and verify live delegation metadata \u2014 cheap tiers (inkling-2-small, glm-5.3-flash, mistral-large-4) for implementation, kimi-k3.1-pro for review only, no sensitive context to cloud withou",
+      " review only, no sensitive context to cloud without approval; (9) durable handover naming verified artifacts, exact next step, unresolved hypotheses, blocked dependencies, model routing and rollback path, secrets excluded; (10) independently verify agent self-reports \u2014 they are not facts.\nRecorded in reusable skill `agentic-orchestration` (category software-development) and in session memory. Quality check: keep using globally only while delivered slices pass build, smoke and verification gates.",
+      "Taken directly from ~/Documents/My-All-Code/Github/learning-dashboard/ARCHITECTURE.md and MEMORY_MODEL.md (working code: learning-dashboard/src/orchestration/orchestrator.py): Router -> Orchestrator -> Specialist Agents -> Aggregator, backed by a 5-layer memory model (session state, project memory, agent scratchpad, versioned artifact store, summary memory). Share facts, artifacts and task states \u2014 not every conversation turn."
+    ]
+  },
+  {
+    "document_id": "954e81e7-76ae-4b1a-8b04-f56bf85d1989",
+    "scope": "projects/meta-search-spike/family-deployment",
+    "title": "Family multi-device deployment plan for meta-search-spike (2026-12-21)",
+    "status": "candidate",
+    "score": 0.478712,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Per-device setup: the repo now ships wwwroot/opensearch.xml with a `rel=\"search\"` autodiscovery link and `{searchTerms}` template (commit 6228e25, verified served 200 + valid XML). Chrome/Edge/Brave desktop: visit site once, Settings > Search engine > Manage > Add with ?q=%s, Make default. Firefox desktop: Settings > Search > Add with %s, or policies.json SearchEngines.Add + Default with {searchTerms} (works on unmanaged installs). Android: Firefox for Android supports manual add and default; Ch",
+      "n reach it, so the app MUST add its own email allowlist plus magic link / one-time code. Google/Apple OAuth needs a verified owned domain \u2014 skip it. DuckDNS + Caddy also works with free certs but needs an inbound port."
+    ]
+  },
+  {
+    "document_id": "b7aaf710-c06d-4619-99e4-ba3b25aa64a8",
+    "scope": "careeros",
+    "title": "Run [2026-12-21T16:33:18+01:00] coordinator-supermemory-removal (accounts/fireworks/models/hy4-flash)",
+    "status": "verified",
+    "score": 0.3,
+    "matched_by": [
+      "graph"
+    ],
+    "chunks": []
   },
   {
     "document_id": "46841dbf-69fb-4385-8e0c-60bb1eb85b2d",
@@ -321,6 +870,289 @@
     ],
     "chunks": [
       "redits used. Artifact artifacts/phase_9/design_brief_closure_v1.json."
+    ]
+  },
+  {
+    "document_id": "28fc585c-cad6-4337-b24a-a7cf2d53b1e2",
+    "scope": "careeros",
+    "title": "Lab source \u2014 DiLifetimesLab Program.cs (.NET 10 / C# 14) [2026-12-20]",
+    "status": "verified",
+    "score": 0.483382,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "// The classic captive dependency. A scoped service is injected into a\n// convention-based middleware constructor, which is built from the ROOT provider,\n// so the \"scoped\" instance lives for the whole app lifetime.\npublic sealed class CaptiveMiddleware\n{\n    private readonly RequestDelegate _next;\n    private readonly ScopedProbe _capturedScoped;\npublic CaptiveMiddleware(RequestDelegate next, ScopedProbe capturedScoped)\n    {\n        _next = next;\n        _capturedScoped = capturedScoped;\n    }",
+      "public static class ProbeIds\n{\n    private static int _s, _sc, _t;\n    public static string S() => $\"S-{Interlocked.Increment(ref _s)}\";\n    public static string Sc() => $\"SC-{Interlocked.Increment(ref _sc)}\";\n    public static string T() => $\"T-{Interlocked.Increment(ref _t)}\";\n}\npublic sealed class SingletonProbe\n{\n    public string Id { get; } = ProbeIds.S();\n}\npublic sealed class ScopedProbe\n{\n    public string Id { get; } = ProbeIds.Sc();\n}",
+      "// Factory-based middleware: implements IMiddleware, activated per client request\n// via IMiddlewareFactory using the request scope, so scoped ctor injection is legal.\npublic sealed class FactoryMiddleware(ScopedProbe scoped) : IMiddleware\n{\n    public async Task InvokeAsync(HttpContext ctx, RequestDelegate next)\n    {\n        ctx.RequestServices.GetRequiredService<ProbeLog>().Add(\n            $\"req={RequestNo.Of(ctx)} factory      ctor-scoped={scoped.Id} <-- fresh per request\");"
+    ]
+  },
+  {
+    "document_id": "6f79879c-adf2-4fec-a2b3-d87014de89ed",
+    "scope": "careeros",
+    "title": "Daily Update & Handover \u2014 CareerOS [2026-12-20T13:53:29+01:00]",
+    "status": "verified",
+    "score": 0.40308,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "3. **Agent-Memory UI, Quality Curation & Benchmarks (Inkling 2 Mini & Hy4 Flash Passes)**\n   - Shared full-record right-side drawer works from Monitor, Explore, and Benchmarks (`Open full record ->`), showing untruncated content, chunks, graph neighbors, provenance, SHA-256 verification, and Copy/Download JSON.\n   - Minimal glanceable benchmark cards on the main view with expandable `Quality & provenance details` and collapsed `Detailed analysis` charts/table.\n   - Curation manifest (`data/curat"
+    ]
+  },
+  {
+    "document_id": "81688ef7-60d8-48d4-a82c-342d5d1d5069",
+    "scope": "careeros",
+    "title": "Run [2026-12-27T18:21:36+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.454543,
+    "matched_by": [
+      "fts",
+      "vector"
+    ],
+    "chunks": [
+      "corrective action needed.\nverified: dotnet build -c Release 0 warnings/0 errors with TreatWarningsAsErrors=true; two consecutive runs each diff-identical to expected-output.txt and each other (naive 20 DB calls vs single-flight 1, sliding vs absolute expiry, v1 to v2 eviction, node B stale L1 until tag broadcast); drawio 1 mxfile 50 cells/27 vertices/21 edges/5 lanes unique ids valid endpoints 0 sibling overlaps 0 children outside lanes after parent-relative resolution; handoff 78 records with f"
+    ]
+  },
+  {
+    "document_id": "34ed08f8-3f3a-41c3-927c-94b4c9e061a9",
+    "scope": "careeros",
+    "title": "Fireworks control \u2014 deepseek-v4p1-flash",
+    "status": "verified",
+    "score": 0.451907,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Current reliable control route. Provider: fireworks. Model: accounts/fireworks/models/deepseek-v4p1-flash. API mode: chat_completions. API key source: ${FIREWORKS_API_KEY}. Verified after the previous delegation failure was corrected. Not openrouter, not auto-router, no fallback chain. Do not use the rejected path accounts/fireworks/models/deepseek-v4p1-flash-1017: Hermes rejected it as invalid even though the direct Fireworks API listed it."
+    ]
+  },
+  {
+    "document_id": "2fa4a3eb-7cae-4730-9469-9f141144e89c",
+    "scope": "careeros",
+    "title": "Azure/AI-500 reviewer",
+    "status": "verified",
+    "score": 0.450299,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Azure/AI-500 reviewer: reviews Foundry, AI Search, identity, RBAC, evaluation, observability and version semantics. AI-500 Skill Area 1 offline harness: 10/10 checks passed, 11 unit tests passed. AI-500 .NET parity lab page returns HTTP 200. Azure persistence remains explicitly not run."
+    ]
+  },
+  {
+    "document_id": "fbbbe64e-ed45-4605-9c9d-8447c0459d44",
+    "scope": "careeros",
+    "title": "Lab README - 2026-12-31 authn-authz",
+    "status": "verified",
+    "score": 0.429003,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "```csharp\nbuilder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)\n    .AddJwtBearer(options =>\n    {\n        options.Authority = \"https://login.microsoftonline.com/<tenant-id>/v2.0\";\n        options.Audience = \"api://<client-id>\";\n        options.TokenValidationParameters.ValidAlgorithms = [\"RS256\"];\n        options.TokenValidationParameters.ClockSkew = TimeSpan.FromMinutes(2);\n        // maps Entra's scp/roles claims into HttpContext.User as needed\n    });\nbuilder.Services.Ad",
+      "| Section | Demonstrates | Number / fact to remember |\n| --- | --- | --- |\n| 1 | JWT = `header.payload.signature`, base64url | The payload is **signed, not encrypted** \u2014 anyone can read the claims |\n| 2 | Validation gate: alg allowlist \u2192 signature \u2192 iss/aud \u2192 time | `alg=none`, a tampered payload, wrong `aud`, expired and not-yet-valid tokens all **401** |\n| 3 | Authorization is policy evaluation over claims | RBAC role, fine-grained scope, and ABAC tenant are three *independent* checks; all req"
+    ]
+  },
+  {
+    "document_id": "705585c0-f0d6-4cee-aa6b-2577ec79558a",
+    "scope": "family-search",
+    "title": "Phase 8 result quality and UI orchestration design",
+    "status": "verified",
+    "score": 0.432729,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "User rejected 5-6 generic links for \"dotnet 10 rate limiting\". Implemented and verified: free-first 4+6 model optgroups; Web/Docs-Code/Recent/Research modes with help and guide; zero-query-term relevance gate (kills off-topic Kagi/Perplexity-docs rows), authority/recency/exact-phrase scoring and 2-per-domain diversity; matched-term highlights, Why lines, collapsible score breakdown; Serper answerBox/knowledgeGraph direct-answer card; POST /api/summarize grounded [n]-cited synthesis using selecte",
+      "mmarize grounded [n]-cited synthesis using selected curated OpenRouter/Fireworks model, verified end-to-end against local stub without real keys. Artifact artifacts/phase_8/quality_and_ui_v1.json."
+    ]
+  },
+  {
+    "document_id": "83ab2e7d-e0dd-44d1-b532-4ef099a34d74",
+    "scope": "careeros",
+    "title": "Run [2026-12-31T12:12:32+01:00] tutor-daily-pack (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.426807,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "n API Design Interview (ch4 hard parts), MS Learn dotnet user-jwts + policy-based authorization + AI-500 zero-trust module, and the live CodeGuru Tapas Pal JWT article with .NET 10 corrections. Built dependency-free .NET 10 lab (HMAC JWT gate + fallback/role/scope/tenant policy matrix + ClockSkew flip); stored 5 full-content verified memory records with byte-exact GET readback.\nverified: dotnet build -c Release 0 warnings/0 errors on 10.0.404 with TreatWarningsAsErrors; two consecutive runs byte"
+    ]
+  },
+  {
+    "document_id": "8ea36293-84aa-4bd5-9746-092d1ff77f68",
+    "scope": "family-search",
+    "title": "Family Search Phase 4 QA verified - demo app end-to-end working",
+    "status": "verified",
+    "score": 0.426211,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "a. Unverified until miniPC/live keys: live Serper/Perplexity calls, Npgsql/RLS against Postgres, AGE mirror, Docker build. Artifacts: artifacts/phase_4/qa_verification_v1.json, project_memory.json, summary_memory.json. Credentials via .env only, never committed."
+    ]
+  },
+  {
+    "document_id": "78ef008c-d998-4b94-84fe-e5b091b483ac",
+    "scope": "family-search",
+    "title": "Phase 7 improvement loop - UX clarity + subscription-scoped catalog",
+    "status": "verified",
+    "score": 0.424139,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Two read-only critics (UX clarity + subscription integration) returned 19 findings. Practical fixes applied and verified: rebuilt stale server so FREE badges and inline history snapshots live; fixed Replay/Delete reading \"Searched: \" prefix; default MODEL_SUBSCRIPTIONS=openrouter,fireworks-ai; 4 Free + 6 cheap paid from only those two providers; legend, provenance banner, retry button; /api/models?provider filter and /api/health catalogScope + subscriptionKeysConfigured booleans; compose/.env.ex",
+      "bscriptionKeysConfigured booleans; compose/.env.example passthrough. Browser verified 10 options with 4 FREE ($0/1M), 2 inline snapshots, exact Replay query. Deferred: live LLM invocation via OpenRouter/Fireworks needs keys + adapter. Artifact artifacts/phase_7/improvement_loop_v2.json."
+    ]
+  },
+  {
+    "document_id": "d1f0af77-70bd-4e6f-8e0a-724348fe989a",
+    "scope": "careeros",
+    "title": "family-search 2026-12-30 handoff: fresh state + Tailscale setup",
+    "status": "verified",
+    "score": 0.421783,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      " OpenSearch URL on desktop/Android/iOS\"], \"next_step\": \"Run on this laptop in your own terminal: curl -fsSL https://tailscale.com/install.sh | sh ; sudo tailscale up ; bash scripts/setup-tailscale.sh ; tailscale serve status. Then open https://<host>.<tailnet>.ts.net from another signed-in device and set default search URL https://<host>.<tailnet>.ts.net/?q=%s. Same commands on mini PC later.\", \"unverified\": [\"Tailscale installed/Serve active (CLI absent; sudo requires Vignesh password)\", \"Docke",
+      "nly renders renderMarkdown()\", \"Free models verified 4/4 knowledge-only; Agent 2/4 (openrouter/fusion 16.1s 5 headings/9 cites; nvidia super-vl 28.9s 3 steps/10 sources); particle 429 transient, liquid 55s timeout\", \"IdentityResolver reads Tailscale-User-Login (with RFC2047 Q-decode) then X-Forwarded-Email; verified 403 on non-allowlisted emails\", \"README: Tailscale Serve on this laptop or mini PC (https://<host>.<tailnet>.ts.net, no :5080) + add OpenSearch URL on desktop/Android/iOS\"], \"next_st"
+    ]
+  },
+  {
+    "document_id": "8a24682a-76b1-43fc-b9b3-fc6090b2ec32",
+    "scope": "careeros",
+    "title": "Run [2026-12-20T12:43:08+01:00] prompts-chat-eval+companion-design (openrouter/thinkingmachines/inkling-2-mini)",
+    "status": "verified",
+    "score": 0.40553,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "0; saved topic-memory 812a287d-fae1-4511-b17b-25f9a3b324fe\nnext: Choose option to implement daily learning companion + draw.io diagram generator + cheap-model routing"
+    ]
+  },
+  {
+    "document_id": "dd1a0632-3a99-48e6-b68d-f0a80422140c",
+    "scope": "careeros",
+    "title": "Daily Companion \u2014 Idempotency keys & API contract design [2026-12-21]",
+    "status": "verified",
+    "score": 0.491255,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "The filter must read the request body to fingerprint it, and the handler must read the same body to bind the payment. `HttpContext.Request.Body` is a forward-only stream. Microsoft Learn's filter docs give us `EndpointFilterInvocationContext.HttpContext`, and ASP.NET Core gives us:",
+      "Trade-off: use a **filter** when the rule belongs to one operation and you want handler parameters; use **middleware** when it applies across many endpoints (e.g. global rate-limit header validation). My pick for payments: a filter, because the scope includes the route and the stored result is a payment receipt, not a generic HTTP artifact.\n### 2.3 The body-rewind trap",
+      "1. *\"Ten clients retry with the same key at the same instant \u2014 walk me through exactly what happens.\"* \u2192 `GetOrAdd` yields one entry; the `SemaphoreSlim` admits one caller; that caller executes the charge and stores the receipt; the nine others see the stored result and short-circuit with `Idempotency-Replayed: true`; `chargesExecuted` increments once. With multiple replicas, the DB unique constraint is the final arbiter and losers translate the constraint violation into a replay lookup.\n2. *\"A "
+    ]
+  },
+  {
+    "document_id": "fe6d6770-03f9-4478-84ff-9c7c675e5d99",
+    "scope": "careeros",
+    "title": "Run [2026-12-31T12:13:43+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.400752,
+    "matched_by": [
+      "fts",
+      "vector"
+    ],
+    "chunks": [
+      "fillColor pitfall is accurate.\nverified: dotnet build -c Release 0 warnings/0 errors with TreatWarningsAsErrors=true; two consecutive runs each diff-identical to expected-output.txt and each other (8-case JWT validation gate, 4-principal policy matrix with cross-tenant ABAC denial, ClockSkew 5-min flip); drawio 1 mxfile 48 cells/27 vertices/19 edges/5 lanes unique ids valid endpoints 0 sibling overlaps 0 children outside lanes; handoff 105 records, four exact matches (pack 26087, lab 10352, READ"
+    ]
+  },
+  {
+    "document_id": "5b8accce-5ac0-4169-a070-e1684676da21",
+    "scope": "family-search",
+    "title": "Phase 5 improvement loop verified - quality 0.87 to 0.92",
+    "status": "verified",
+    "score": 0.396344,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "ns, retention purge, fail-closed live mode), browser UI (2000 options, filter 21 visible, admin panel, snapshot view). Deferred to unverified ledger: live Serper/Perplexity keys, Postgres/RLS/AGE/Docker runtime, family vault sharing, semantic embeddings, PG weight column, admin cross-user PG aggregates. Demo live at http://127.0.0.1:5080; GitHub repo joshivignesh/family-search."
+    ]
+  },
+  {
+    "document_id": "e9eac0ba-cd88-4fe6-a656-67364397795f",
+    "scope": "careeros",
+    "title": "Diagram XML \u2014 2026-12-23-multi-agent-orchestration.drawio",
+    "status": "verified",
+    "score": 0.457302,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "     <mxCell id=\"0\" />\n        <mxCell id=\"1\" parent=\"0\" />"
+    ]
+  },
+  {
+    "document_id": "6f9d628e-8d03-4e34-bdd2-207068bb80ca",
+    "scope": "careeros",
+    "title": "Diagram XML \u2014 2026-12-21-idempotency-keys.drawio [2026-12-21]",
+    "status": "verified",
+    "score": 0.384065,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "alue=\"NO KEY \u2192 400&#xa;&quot;Idempotency-Key header is required&quot;&#xa;short-circuit, handler never runs\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;\" vertex=\"1\" parent=\"laneApi\">\n          <mxGeometry x=\"330\" y=\"38\" width=\"296\" height=\"90\" as=\"geometry\" />\n        </mxCell>\n        <mxCell id=\"conflict\" value=\"KEY + DIFFERENT SHA-256 \u2192 409&#xa;&quot;already used with a different payload&quot;&#xa;fingerprint separates retry from conflict\" style="
+    ]
+  },
+  {
+    "document_id": "4253e05f-5427-426e-b4fd-d1fb2232db02",
+    "scope": "careeros",
+    "title": "family-search autonomous self-learning orchestrator + OS/tools decision",
+    "status": "verified",
+    "score": 0.499126,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "\"weights\": {\"features\": 0.35, \"reliability\": 0.25, \"cost\": 0.15, \"complexity\": 0.15, \"indian_bg\": 0.1}, \"scores\": {\"opnsense_x86\": 0.849, \"pfsense_x86\": 0.762}, \"winner\": \"opnsense_x86\"}, \"critic_accepted\": \"Do not virtualize OPNsense beside Docker/NAS on single N100 8GB; two-device blueprint (OPNsense bare-metal + Ubuntu Server 24.04 LTS)\", \"tools\": [\"OPNsense VLANs + Suricata IDS + WireGuard + Unbound\", \"AdGuard Home + Tailscale Serve (CGNAT-safe)\", \"ZFS snapshots + Samba NAS + restic\", \"insta"
+    ]
+  },
+  {
+    "document_id": "a1fc763c-7e1b-4410-a89e-a4377db0115a",
+    "scope": "careeros",
+    "title": "Diagram XML \u2014 2026-12-20-di-lifetimes.drawio [2026-12-20]",
+    "status": "verified",
+    "score": 0.387815,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "<mxCell id=\"factory\" value=\"FACTORY MIDDLEWARE \u2014 SAFE&#xa;class implements IMiddleware&#xa;fresh SC per request, same as request scope\" style=\"rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=11;\" vertex=\"1\" parent=\"1\">\n          <mxGeometry x=\"40\" y=\"320\" width=\"340\" height=\"80\" as=\"geometry\"/>\n        </mxCell>\n        <mxCell id=\"endpoint\" value=\"MINIMAL API ENDPOINT&#xa;GET /diag returns the probe log&#xa;correlation id in HttpContext.Items\" style=\""
+    ]
+  },
+  {
+    "document_id": "5d30debf-4841-4531-9aa6-327cb4a7efac",
+    "scope": "careeros",
+    "title": "Diagram XML \u2014 2026-12-29-arch.drawio [2026-12-29]",
+    "status": "verified",
+    "score": 0.461902,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "ot>\n        <mxCell id=\"0\" />\n        <mxCell id=\"1\" parent=\"0\" />"
+    ]
+  },
+  {
+    "document_id": "01fa99c7-7718-4ba5-beb8-3cc98b922fca",
+    "scope": "careeros",
+    "title": "CareerOS coordinator-led orchestration plan \u2014 2026-12-20",
+    "status": "verified",
+    "score": 0.420521,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "t rejects the handoff; secret exposure stops the agent and redacts the handoff; maximum two repair rounds per task; on worker failure the coordinator switches provider/model or performs the task directly."
     ]
   },
   {
@@ -337,21 +1169,6 @@
     ]
   },
   {
-    "document_id": "f642208e-a7b7-476a-8fb1-7d3818f9804b",
-    "scope": "careeros",
-    "title": "Lab source \u2014 cache-aside [2026-12-27]",
-    "status": "verified",
-    "score": 0.471518,
-    "matched_by": [
-      "vector"
-    ],
-    "chunks": [
-      "// ===========================================================================\n// Types\n// ===========================================================================\ninterface IDemoCache\n{\n    Task<byte[]?> GetAsync(string key);\n    Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options);\n    Task RemoveAsync(string key);\n    Task RefreshAsync(string key);\n}",
-      "public Task SetAsync(string key, byte[] value, DistributedCacheEntryOptions options)\n    {\n        var now = DateTimeOffset.UtcNow;\n        _entries[key] = new CacheEntry\n        {\n            Value = value,\n            WrittenAt = now,\n            LastAccess = now,\n            Sliding = options.SlidingExpiration,\n            Absolute = options.AbsoluteExpirationRelativeToNow,\n        };\n        return Task.CompletedTask;\n    }",
-      "public async Task<string> LoadAsync(string key)\n    {\n        Interlocked.Increment(ref _calls);\n        await Task.Delay(_latencyMs);\n        return _rows.TryGetValue(key, out var value)\n            ? value\n            : throw new KeyNotFoundException(key);\n    }\n}\nsealed class CacheAsideStore\n{\n    private readonly FakeDb _db;\n    private readonly IDemoCache _cache;\npublic CacheAsideStore(FakeDb db, IDemoCache cache)\n    {\n        _db = db;\n        _cache = cache;\n    }"
-    ]
-  },
-  {
     "document_id": "e647374b-dcbc-4ef8-9a3f-a6313faeefd1",
     "scope": "family-search",
     "title": "Phase 6 correction - curated top 10 recent cheap/efficient models (4 free + 6 paid)",
@@ -362,21 +1179,6 @@
     ],
     "chunks": [
       "wroot/ shows exactly 10 options, #modelFilter removed, redundant \u2605 top 10 flag removed. Verified live: 10 unique IDs, 4 free + 6 paid, max $0.07/1M input, 1-13 days old, all 4 badges; browser search + history auto-refresh pass. Artifact artifacts/phase_6/curated_top10_models_v1.json."
-    ]
-  },
-  {
-    "document_id": "853106a6-615a-4323-878c-2cd9697885b0",
-    "scope": "careeros",
-    "title": "Code Lab \u2014 resilience .NET 10 simulation [2026-12-29] [FULL SOURCE]",
-    "status": "verified",
-    "score": 0.465861,
-    "matched_by": [
-      "vector"
-    ],
-    "chunks": [
-      "for (int caller = 0; caller < callers; caller++)\n{\n    aligned[BucketOf(0, bucketMs)]++;       // initial attempt at t=0\n    jittered[BucketOf(0, bucketMs)]++;\n    for (int attempt = 1; attempt <= 3; attempt++)\n    {\n        aligned[BucketOf(attempt * baseDelayMs, bucketMs)]++;\n        double jitterMs = baseDelayMs * (0.75 + rng.NextDouble() * 0.5); // +/-25% (Polly rule)\n        jittered[BucketOf(jitterMs, bucketMs)]++;\n    }\n}",
-      "r = breakDuration - elapsed };\n                }\n                break;\n            case CircuitState.HalfOpen:\n                if (_probeInFlight)\n                {\n                    throw new SimBrokenCircuitException { RetryAfter = breakDuration };\n                }\n                _probeInFlight = true;\n                break;\n        }",
-      "sealed class SimBulkhead(int permits)\n{\n    private readonly object _sync = new();\n    private int _inFlight;\npublic int MaxObserved { get; private set; }\npublic bool TryAcquire()\n    {\n        lock (_sync)\n        {\n            if (_inFlight >= permits)\n            {\n                return false;\n            }\n            _inFlight++;\n            if (_inFlight > MaxObserved)\n            {\n                MaxObserved = _inFlight;\n            }\n            return true;\n        }\n    }"
     ]
   },
   {
@@ -417,19 +1219,6 @@
     "chunks": [
       "timestamp: 2026-12-20T11:56:00+01:00\ntier: topic-memory\ngroup: memory-group:careeros-topics-2026-12-20\nVerified worker routes: (1) Fireworks accounts/fireworks/models/deepseek-v4p1-flash for CareerOS orchestration/code/audit; (2) OpenRouter tencent/hy4-flash ($0.070/$0.281 per 1M, health check $0.0000092, 50/50 pytest, 28/28 schema tests); (3) OpenRouter thinkingmachines/inkling-2-mini ($0.02475/$0.099 per 1M, health check $0.00001584, 50/50 pytest, UI/UX + curation). Auto-routing and paid fallb",
       "st, UI/UX + curation). Auto-routing and paid fallbacks disabled; intellect-4 quarantined (429)."
-    ]
-  },
-  {
-    "document_id": "8b3247d2-dbe4-49a4-a546-4516bbec282d",
-    "scope": "projects/family-search",
-    "title": "Phase 10 \u2014 Dann Berg article lessons + FlatFootFox critic closure",
-    "status": "candidate",
-    "score": 0.458435,
-    "matched_by": [
-      "vector"
-    ],
-    "chunks": [
-      "/models + refresh behind identity & rate limit; Postgres child role CHECK; /api/models All honest full catalog (413) with curated top-10 picker; README OpenSearch /?q=%s correction and private-browsing/iOS caveats; PRIVACY.md & USER_STORIES.md honest enforcement labels.\nDeferred explicitly: family vault sharing (US-07), admin cross-user Postgres RLS, AGE mirror forget, URL Summarizer.\nVerified: dotnet build 0/0, node --check OK, HTTP suite PASS, browser UI PASS. Artifact: artifacts/phase_10/dann"
     ]
   },
   {
@@ -527,11 +1316,14 @@
     "scope": "careeros",
     "title": "CareerOS Group \u2014 curriculum, dashboard UX, handovers, orchestration & run-memories [2026-12-20]",
     "status": "verified",
-    "score": 0.3,
+    "score": 0.495107,
     "matched_by": [
-      "graph"
+      "fts",
+      "vector"
     ],
-    "chunks": []
+    "chunks": [
+      ") the four-tier topic memory group and per-topic memories (AI-500 labs, dashboard search/accessibility, model benchmarks & routing); (4) recent run-memories (deepseek orchestrator p1/p3, hy4 UI p2, inkling benchmark-ui); (5) the four-tier records: memory-group, topic-memory, run-memory, daily-handover. Any new model should inspect this group plus the latest daily-handover and orchestration-plan before starting CareerOS work."
+    ]
   },
   {
     "document_id": "567f2e97-ce6d-4896-bd0c-8c5885702dbe",
@@ -545,102 +1337,136 @@
     "chunks": []
   },
   {
-    "document_id": "b7aaf710-c06d-4619-99e4-ba3b25aa64a8",
-    "scope": "careeros",
-    "title": "Run [2026-12-21T16:33:18+01:00] coordinator-supermemory-removal (accounts/fireworks/models/hy4-flash)",
-    "status": "verified",
-    "score": 0.3,
-    "matched_by": [
-      "graph"
-    ],
-    "chunks": []
-  },
-  {
-    "document_id": "75f2488b-cedb-4262-a2ec-2be0965fd08b",
-    "scope": "careeros",
-    "title": "Daily Companion topic memory \u2014 Multi-agent orchestration [2026-12-23]",
-    "status": "verified",
-    "score": 0.3,
-    "matched_by": [
-      "graph"
-    ],
-    "chunks": []
-  },
-  {
-    "document_id": "8777d656-a925-4ff6-b022-11978098c5da",
-    "scope": "careeros",
-    "title": "Lab source \u2014 multi-agent orchestration Program.cs [2026-12-23]",
-    "status": "verified",
-    "score": 0.3,
-    "matched_by": [
-      "graph"
-    ],
-    "chunks": []
-  },
-  {
-    "document_id": "4ceebec8-616e-4f9b-8a58-534e7d5ed94a",
-    "scope": "careeros",
-    "title": "Run [2026-12-23T05:53:25+01:00] tutor-daily-companion (openrouter/tencent/hy4-flash)",
-    "status": "verified",
-    "score": 0.3,
-    "matched_by": [
-      "graph"
-    ],
-    "chunks": []
-  },
-  {
-    "document_id": "b87c73e3-8d76-4771-8928-8c99d3f97e89",
-    "scope": "careeros",
-    "title": "Run [2026-12-23T05:54:42+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
-    "status": "verified",
-    "score": 0.3,
-    "matched_by": [
-      "graph"
-    ],
-    "chunks": []
-  },
-  {
-    "document_id": "41aeaf2b-0f88-425c-918c-c40bd5841f9a",
-    "scope": "careeros",
-    "title": "Run [2026-12-23T17:44:09+01:00] tutor-daily-companion (openrouter/tencent/hy4-flash)",
-    "status": "verified",
-    "score": 0.3,
-    "matched_by": [
-      "graph"
-    ],
-    "chunks": []
-  },
-  {
-    "document_id": "3cb0bc72-7db7-4c5b-b7cc-7bd47439e77c",
-    "scope": "careeros",
-    "title": "Lab README \u2014 eval-harness [2026-12-23]",
-    "status": "verified",
-    "score": 0.3,
-    "matched_by": [
-      "graph"
-    ],
-    "chunks": []
-  },
-  {
     "document_id": "714c5406-7d32-4b4e-a9e8-6e62634169e7",
     "scope": "careeros",
     "title": "Daily Companion \u2014 DI lifetimes in ASP.NET Core middleware [2026-12-20]",
     "status": "verified",
-    "score": 0.3,
+    "score": 0.424303,
     "matched_by": [
-      "graph"
+      "vector"
     ],
-    "chunks": []
+    "chunks": [
+      "lopment only, IServiceScopeFactory per background message.\nsources: O'Reilly Software Architecture with C# 14 and .NET 10 5th ed ch16 Presenting ASP.NET Core; O'Reilly ASP.NET Core in Action 3rd ed ch4 middleware pipeline; MS Learn Dependency injection in ASP.NET Core v10.0 Service lifetimes; MS Learn ASP.NET Core middleware v10.0; MS Learn Dependency injection overview; DesignGurus Grokking Microservices Design Patterns.\nartifacts: careeros/companion/2026-12-20-di-lifetimes.md; careeros/diagram",
+      "timestamp: 2026-12-20T13:20:00+01:00\ntier: topic-memory\ngroup: careeros\nslug: 2026-12-20-di-lifetimes\ntopic: ASP.NET Core DI lifetimes in middleware \u2014 transient/scoped/singleton, convention middleware built once from root provider (ActivatorUtilities.CreateInstance), captive dependency trap, HttpContext.RequestServices / GetRequiredService<T> in InvokeAsync, IMiddleware factory activated per request, ValidateScopes/ValidateOnBuild enabled in Development only, IServiceScopeFactory per background "
+    ]
   },
   {
-    "document_id": "54dc1670-cbcb-491c-a10a-6dd8b5d8a60a",
+    "document_id": "4e0b27ed-d94f-4b9f-905c-fdcfd36151a6",
     "scope": "careeros",
-    "title": "Daily Companion \u2014 DI lifetimes in ASP.NET Core middleware (2026-12-20) [FULL PACK]",
+    "title": "UI/UX auditor",
     "status": "verified",
-    "score": 0.3,
+    "score": 0.493206,
     "matched_by": [
-      "graph"
+      "vector"
     ],
-    "chunks": []
+    "chunks": [
+      "UI/UX auditor: reviews navigation, readability, mobile, accessibility, state, search, cards, library. Open findings: closed mobile drawer remains in keyboard tab order; static counts disagree with actual data; Q&A count hardcoded as 50 while current data contains 14 rows; lesson pages lack TOC and stable heading anchors; many overview cards are non-clickable."
+    ]
+  },
+  {
+    "document_id": "014ba273-110b-44df-9370-0253d8bdf66f",
+    "scope": "careeros",
+    "title": "OpenRouter \u2014 thinkingmachines/inkling-2-mini",
+    "status": "verified",
+    "score": 0.467613,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "OpenRouter model thinkingmachines/inkling-2-mini. Input $0.02475 per 1M tokens, output $0.09900 per 1M tokens, context 1,048,576, modality text+image -> text. Aliases: paid-inkling-mini -> openrouter/thinkingmachines/inkling-2-mini and paid-inkling-small -> openrouter/thinkingmachines/inkling-2-small. Verified through a 2026-12-20 benchmark: valid JSON and correct inconsistency detection. Earlier lookup of inkling IDs was corrected to the thinkingmachines namespace."
+    ]
+  },
+  {
+    "document_id": "f9b18cbd-b8c5-4148-a787-3c5930795ac6",
+    "scope": "careeros",
+    "title": "Run [2026-12-20T12:51:11+01:00] tutor-profile-setup (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.431885,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "alid (14 mxCells); cron list active\nnext: Run first daily companion pack or chat with 'hermes -p tutor chat'"
+    ]
+  },
+  {
+    "document_id": "672248b3-d3a2-48a3-93fd-b6ce4143d2ae",
+    "scope": "careeros",
+    "title": "Content readability editor",
+    "status": "verified",
+    "score": 0.412684,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "Content readability editor: reviews structure, expected output, failure paths, interview questions and self-tests. Open findings: many code blocks still lack explicit Runnable/Excerpt labels; lesson pages lack table of contents and stable heading anchors."
+    ]
+  },
+  {
+    "document_id": "42ee2301-f068-4031-b589-95d93de186ff",
+    "scope": "careeros",
+    "title": "family-search 2026-12-27: agent answer formatting + free-model bounds",
+    "status": "verified",
+    "score": 0.391611,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "earn.microsoft.com/devblogs/dotnet.microsoft.com; 10 sources\", \"free_models\": \"prime-intellect/intellect-4:free returns honest 502 (reasoning-only/HTTP 429); recursive/flint-v1.1:free slow on OpenRouter (50s+ or 55s timeout) - not suitable for multi-step agent mode; use DeepSeek Flash or Fireworks routers for agent mode, free models for knowledge-only\"}}"
+    ]
+  },
+  {
+    "document_id": "b0a8041a-ee3f-4625-88bc-fd67ae4f95d0",
+    "scope": "careeros",
+    "title": "Run [2026-12-20T13:50:10+01:00] tutor-backup-automation (openrouter/tencent/hy4-flash)",
+    "status": "verified",
+    "score": 0.389889,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "ified: backup-memory.sh produced 128K dump + 72K sql.gz with sha256sum -c OK; both custom-format restore and pushed gzipped-SQL restore into throwaway DBs matched source counts exactly (45 memory_documents, 168 memory_chunks); systemd service Result=success ExecMainStatus=0; second same-day run reported no remote changes; local and remote git HEAD match ed8d8c4; timer next run 2026-12-21 03:18 CET.\nnext: Restore is exercised manually via the commands in age-pgvector/BACKUP.md; no automated resto"
+    ]
+  },
+  {
+    "document_id": "41d26c26-d32e-4717-b38a-d781146ac513",
+    "scope": "careeros",
+    "title": "family-search 2026-12-27 end-of-day check-in and tomorrow handoff",
+    "status": "verified",
+    "score": 0.437608,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      " headings, 10 citations, 21 bold, 6 lists\"], \"tomorrow\": [\"decide Brave workaround vs SerpApi google_light/Hermes plugin for Google/Serper provider\", \"verify Docker build + HEALTHCHECK and Postgres/RLS/AGE mirror against live services\", \"mini-PC installer on Ubuntu Server 24.04 LTS / Debian 13 + Tailscale Serve\", \"rotate plaintext API keys in ~/.bashrc\", \"use DeepSeek Flash or Fireworks routers for Agent mode; free Flint/Intellect for knowledge-only\"]}",
+      "{\"commit\": \"dc0e994 Bust static asset cache so agent formatting always reloads\", \"repo\": \"github.com/joshivignesh/family-search\", \"server\": \"http://127.0.0.1:5080 live (Perplexity + OpenRouter + Fireworks keys; no Serper/Brave/SerpApi key)\", \"today_closed\": [\"renderMarkdown + clickable [n] citation links\", \"agent 2 rounds / free 1 round / 55s timeout / honest 502 errors\", \"asset cache-busting + no-cache headers\", \"DeepSeek fresh browser verify: 6 headings, 10 citations, 21 bold, 6 lists\"], \"tomo"
+    ]
+  },
+  {
+    "document_id": "48b69fda-403b-4a87-8a55-2ef33e24b4c7",
+    "scope": "careeros",
+    "title": "family-search phase 25 autonomous final audit (14/14 gates)",
+    "status": "verified",
+    "score": 0.409388,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      " and install.ps1 delegate to install.py; --export-memory, --with-memory-bundle, integrity verification\", \"bundle_integrity\": \"schema_version=1 + per-file SHA256 verified before compose up\", \"secrets_bootstrap\": \"documented in docs/DEPLOYMENT_FINAL.md (hidden prompts / --env-file / chmod 600 / no keys in bundle)\", \"remaining_critic\": \"real bare-metal Ubuntu/Windows/OpenWrt install + forced-failure rollback drill require the new mini PC (explicit Docker confirmation on this dev laptop)\", \"artifact"
+    ]
+  },
+  {
+    "document_id": "3a13f6c2-1f92-45d2-9b46-a9be58533291",
+    "scope": "careeros",
+    "title": "family-search phase 24: agentic memory bundle exported with search UI",
+    "status": "verified",
+    "score": 0.401608,
+    "matched_by": [
+      "vector"
+    ],
+    "chunks": [
+      "read capped 16k)\", \"ui\": \"Agentic memory & exported data panel (v=20261231b)\", \"verified\": \"build 0 warnings, node --check, py_compile, installer dry-run, /api/memory 11 files + search filter, browser panel screenshot\", \"fixed\": \"disposed JsonDocument 500 -> removed JsonElement field from response\"}",
+      "{\"date\": \"2026-12-31\", \"phase\": 24, \"feature\": \"agentic memory + search data exported with installer and browsable in search UI\", \"export\": \"scripts/export_memory_bundle.py -> bundle/ (336 KB, secret-redacted; 107 AGE memories, 9 memory files, 2 search-data files)\", \"install\": \"install.py --with-memory-bundle -> docker-compose.memory.yml mounts ./bundle:/app/.data/memory-bundle:ro\", \"api\": \"/api/memory (identity-gated, query filter, file content read capped 16k)\", \"ui\": \"Agentic memory & exporte"
+    ]
   }
 ]

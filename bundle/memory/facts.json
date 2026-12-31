@@ -69,5 +69,37 @@
   "family_search_final_product": "docs/FINAL_PRODUCT.md + install.py + automatic failover (inkling/nemotron/deepseek/qwen/free nemotron), 4 free + 6 cheap paid; history cleared",
   "family_search_os_decision": "Ubuntu Server 24.04 LTS host (0.941) + OPNsense x86 bare-metal separate router (0.849 > pfSense 0.762); Suricata IDS not IPS on N100; Tailscale Serve for Indian broadband/CGNAT",
   "family_search_memory_bundle": "scripts/export_memory_bundle.py -> bundle/ (107 AGE memories + project/summary/lessons/handover + search data); install.py --with-memory-bundle; /api/memory + UI panel",
-  "family_search_autonomous_audit": "phase25: 14/14 gates pass, installer parity (py/sh/ps1), SHA256 bundle integrity, secrets bootstrap documented; real hardware install pending new mini PC"
+  "family_search_autonomous_audit": "phase25: 14/14 gates pass, installer parity (py/sh/ps1), SHA256 bundle integrity, secrets bootstrap documented; real hardware install pending new mini PC",
+  "family_search_pre_restart_state": {
+    "date": "2026-12-31",
+    "reason": "user running system update + machine restart",
+    "heads": {
+      "/home/vignesh/Documents/My-All-Code/Github/family-search": "31a61a0 Record pending Docker rehearsal approval in audit",
+      "/home/vignesh/Documents/My-All-Code/Github/learning-dashboard": "8d39378 Record autonomous final audit handoff"
+    },
+    "live_dev_server": {
+      "health": true,
+      "mode": "live",
+      "memory_age": 109,
+      "memory_files": 11
+    },
+    "dev_server": "proc_f0b611967848 on 127.0.0.1:5080 (started from .env via python wrapper; dies on reboot)",
+    "docker_state": "UNTOUCHED \u2014 isolated rehearsal pending explicit confirmation; only careeros-age-pgvector was running",
+    "backups": [
+      "~/.hermes/backups/2026-12-31/docker-rehearsal/",
+      "~/.hermes/backups/2026-12-29/family-search/history.json.bak"
+    ],
+    "final_product": {
+      "docs": [
+        "docs/FINAL_PRODUCT.md",
+        "docs/OS_AND_TOOLS_DECISION.md",
+        "docs/DEPLOYMENT_FINAL.md"
+      ],
+      "installer": "bash install.sh --with-nas --with-tailscale --with-memory-bundle",
+      "bundle": "bundle/ (schema_version 1, SHA256, 109 AGE memories, 11 files, secret-free)",
+      "orchestrator": "orchestrator/autonomous_run.py + self_learning_swarm.py + lessons.json",
+      "audit": "artifacts/phase_25/autonomous_final_audit.json (14/14 gates)"
+    },
+    "next_step_after_restart": "verify /api/health + /api/memory, then approve isolated Docker rehearsal commands in audit if desired; real mini PC install pending hardware"
+  }
 }

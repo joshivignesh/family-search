@@ -1,3 +1,8 @@
+### 2026-12-31 pre-restart state (system update + reboot)
+- Repos clean: family-search `31a61a0`, learning-dashboard `8d39378`. Dev app on `127.0.0.1:5080` (proc_f0b611967848) dies on reboot; restart via `python3 install.py` wrapper or dotnet Release dll with `.env`.
+- Docker untouched (snapshot `~/.hermes/backups/2026-12-31/docker-rehearsal/`); isolated rehearsal awaiting explicit confirmation, commands in `artifacts/phase_25/autonomous_final_audit.json`.
+- Bundle `bundle/` = 109 AGE memories + 11 files, SHA256-verified, secret-free. Next after reboot: verify `/api/health` + `/api/memory`; real mini PC install pending hardware.
+
 ### 2026-12-31 phase 25 — autonomous final audit (no interruptions)
 - Unified `install.sh` and `install.ps1` to delegate to `install.py`; added `--export-memory`, SHA256 bundle integrity (`schema_version: 1`), installer parity gate.
 - Built `orchestrator/autonomous_run.py` (autonomous gates + Ollama critic + self-learning lesson). 14/14 gates pass, 4/4 API pass, secret-free bundle; artifact `artifacts/phase_25/autonomous_final_audit.json`.

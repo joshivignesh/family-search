@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "exported_at": "2026-12-31T13:43:33",
+  "exported_at": "2026-12-31T14:48:27",
   "product": "family-search",
   "contains": {
     "search_ui": true,
     "search_data": true,
     "agentic_memory": true
   },
-  "age_memories": 109,
+  "age_memories": 110,
   "memory_files": [
     "DEPLOYMENT_FINAL.md",
     "FINAL_PRODUCT.md",
@@ -26,11 +26,11 @@
   "sha256": {
     "memory/DEPLOYMENT_FINAL.md": "44784724133ab12c3a97b38af6d84f8c78fd3da93dae62f4a0f736789bba7d5a",
     "memory/FINAL_PRODUCT.md": "a84464e722f83ebc6b9c1cf6f463042558a47fc90c7457c864dc96a5096291ce",
-    "memory/HANDOVER.md": "a515ce110dd68036fcfe21d01ded00632ce3fb0fa0b765c4d41c7b6f25e8acfd",
+    "memory/HANDOVER.md": "3b9fa096d96fd1eef2b0a7df2fdf693db6a6b1f0cec95642383edc48087cfcee",
     "memory/OS_AND_TOOLS_DECISION.md": "2ada122726b62fc8e67fb3a7221cfdf494e71f3225e9ccc33f1c2d458c1cc76b",
-    "memory/age_memories.json": "f1cc9d163efb7ab73aed4f5451c2170cfc6f64ab47295ef7c0dea83a763b29d5",
-    "memory/facts.json": "eeb2a5f9c503e87ed734f561c59b8f2081587685fe399b6fee69cd6c2869e0e1",
-    "memory/lessons.json": "64412c83d360362857aaf0630cb1d3a104f4c85e974b488ef0b5433466bd1dd3",
+    "memory/age_memories.json": "d5038f65a9b1cba8c4fa9795f602bb32833f156edc8b05fc9e7d655c371269f8",
+    "memory/facts.json": "fdbeeb0fa17f9b6aba23d71865c43bd333c31c58dc9445ecd024411a616dc043",
+    "memory/lessons.json": "379e35a29c4e8d1401bcae4c7dd3bc3313387d14a4834c9ca68f46cec8ef1325",
     "memory/project_memory.json": "52aca759f151bbd9b8806a24d3d483f996761f6095b5589c262ce5611aa761c9",
     "memory/summary_memory.json": "e496f7b1d8d8f60ef8defcaadbe6aeb61e15632b9ba8b0bc35bec71a12eb2b44",
     "search-data/catalog-cache.json": "8942e82ccf2b179976b5000907e41b86f75875fa50a64922f71ac3405e822e70",

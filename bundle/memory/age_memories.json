@@ -17,9 +17,8 @@
     "scope": "careeros",
     "title": "family-search 2026-12-30: unified installer + Ollama swarm final product",
     "status": "verified",
-    "score": 0.499501,
+    "score": 0.47269,
     "matched_by": [
-      "fts",
       "vector"
     ],
     "chunks": [
@@ -106,7 +105,7 @@
     "scope": "careeros",
     "title": "Run [2026-12-23T17:46:39+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
     "status": "verified",
-    "score": 0.491146,
+    "score": 0.474305,
     "matched_by": [
       "vector"
     ],
@@ -327,7 +326,7 @@
     "scope": "projects/meta-search-spike",
     "title": "meta-search-spike \u2014 Kagi-style search vertical slice (GitHub repo created 2026-12-21)",
     "status": "verified",
-    "score": 0.442581,
+    "score": 0.436251,
     "matched_by": [
       "vector"
     ],
@@ -384,7 +383,7 @@
     "scope": "careeros",
     "title": "OpenRouter \u2014 xiaomi/mimo-v2.6-flash",
     "status": "candidate",
-    "score": 0.438818,
+    "score": 0.411188,
     "matched_by": [
       "vector"
     ],
@@ -481,7 +480,7 @@
     "scope": "careeros",
     "title": ".NET implementation agent",
     "status": "verified",
-    "score": 0.417097,
+    "score": 0.435299,
     "matched_by": [
       "vector"
     ],
@@ -522,7 +521,7 @@
     "scope": "careeros",
     "title": "Daily Companion topic memory \u2014 Idempotency keys [2026-12-21]",
     "status": "verified",
-    "score": 0.41364,
+    "score": 0.424378,
     "matched_by": [
       "vector"
     ],
@@ -677,7 +676,7 @@
     "scope": "careeros",
     "title": "Run [2026-12-29T18:35:40+01:00] tutor-cron-review (openrouter/tencent/hy4-flash)",
     "status": "verified",
-    "score": 0.385273,
+    "score": 0.425908,
     "matched_by": [
       "vector"
     ],
@@ -690,7 +689,7 @@
     "scope": "careeros",
     "title": "Run [2026-12-27T18:20:18+01:00] tutor-daily-pack (openrouter/tencent/hy4-flash)",
     "status": "verified",
-    "score": 0.38314,
+    "score": 0.42067,
     "matched_by": [
       "vector"
     ],
@@ -1467,6 +1466,21 @@
     "chunks": [
       "read capped 16k)\", \"ui\": \"Agentic memory & exported data panel (v=20261231b)\", \"verified\": \"build 0 warnings, node --check, py_compile, installer dry-run, /api/memory 11 files + search filter, browser panel screenshot\", \"fixed\": \"disposed JsonDocument 500 -> removed JsonElement field from response\"}",
       "{\"date\": \"2026-12-31\", \"phase\": 24, \"feature\": \"agentic memory + search data exported with installer and browsable in search UI\", \"export\": \"scripts/export_memory_bundle.py -> bundle/ (336 KB, secret-redacted; 107 AGE memories, 9 memory files, 2 search-data files)\", \"install\": \"install.py --with-memory-bundle -> docker-compose.memory.yml mounts ./bundle:/app/.data/memory-bundle:ro\", \"api\": \"/api/memory (identity-gated, query filter, file content read capped 16k)\", \"ui\": \"Agentic memory & exporte"
+    ]
+  },
+  {
+    "document_id": "a432c51d-0d62-4ca3-97a4-96644dc9ab3b",
+    "scope": "careeros",
+    "title": "family-search state before system update and restart",
+    "status": "verified",
+    "score": 0.417395,
+    "matched_by": [
+      "fts",
+      "vector"
+    ],
+    "chunks": [
+      "{\"date\": \"2026-12-31\", \"reason\": \"user running system update + machine restart\", \"heads\": {\"/home/vignesh/Documents/My-All-Code/Github/family-search\": \"31a61a0 Record pending Docker rehearsal approval in audit\", \"/home/vignesh/Documents/My-All-Code/Github/learning-dashboard\": \"8d39378 Record autonomous final audit handoff\"}, \"live_dev_server\": {\"health\": true, \"mode\": \"live\", \"memory_age\": 109, \"memory_files\": 11}, \"dev_server\": \"proc_f0b611967848 on 127.0.0.1:5080 (started from .env via python ",
+      "er\": \"bash install.sh --with-nas --with-tailscale --with-memory-bundle\", \"bundle\": \"bundle/ (schema_version 1, SHA256, 109 AGE memories, 11 files, secret-free)\", \"orchestrator\": \"orchestrator/autonomous_run.py + self_learning_swarm.py + lessons.json\", \"audit\": \"artifacts/phase_25/autonomous_final_audit.json (14/14 gates)\"}, \"next_step_after_restart\": \"verify /api/health + /api/memory, then approve isolated Docker rehearsal commands in audit if desired; real mini PC install pending hardware\"}"
     ]
   }
 ]

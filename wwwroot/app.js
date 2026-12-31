@@ -1030,6 +1030,35 @@ async function loadAdmin() {
   }
 }
 
+async function loadMemory(selectedFile) {
+  const body = $('memoryBody');
+  if (!body) return;
+  const q = ($('memQ')?.value || '').trim();
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (selectedFile) params.set('file', selectedFile);
+  try {
+    const data = await api('/api/memory' + (params.size ? '?' + params.toString() : ''));
+    if (data.installed === false) {
+      body.innerHTML = '<div class="empty">' + esc(data.message || 'Memory bundle not installed.') + '</div>';
+      return;
+    }
+    const entries = data.entries || [];
+    let html = '<div class="hint">Export ' + esc(data.exportedAt) + ' · ' + (data.ageMemories || 0) +
+      ' AGE memories · ' + entries.length + ' files (search UI + agentic memory)</div>';
+    if (!entries.length) html += '<div class="empty">No matching files.</div>';
+    for (const e of entries) {
+      const open = !!e.content;
+      html += '<details class="history-item"' + (open ? ' open' : '') + '><summary><strong>' + esc(e.name) +
+        '</strong> <span class="hint">[' + esc(e.group) + ' · ' + (e.bytes || 0) + ' chars]</span></summary>' +
+        (open ? '<pre class="memory-content">' + esc(e.content) + '</pre>' : '') + '</details>';
+    }
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = '<div class="empty">Memory bundle unavailable: ' + esc(friendlyError(e)) + '</div>';
+  }
+}
+
 function init() {
   const initialQ = new URLSearchParams(location.search).get('q');
   if (initialQ) $('q').value = initialQ;
@@ -1067,6 +1096,15 @@ function init() {
   $('refreshPrefs').addEventListener('click', loadPrefs);
   $('refreshHistory').addEventListener('click', loadHistory);
   $('historyFilters').addEventListener('submit', e => { e.preventDefault(); loadHistory(); });
+  $('refreshMemory').addEventListener('click', () => loadMemory());
+  $('memoryFilters').addEventListener('submit', e => { e.preventDefault(); loadMemory(); });
+  $('memoryBody').addEventListener('click', ev => {
+    const s = ev.target.closest('details summary');
+    if (!s) return;
+    const name = s.querySelector('strong')?.textContent;
+    const det = s.parentElement;
+    if (name && !det.querySelector('pre')) loadMemory(name);
+  });
   $('refreshAdmin').addEventListener('click', loadAdmin);
   renderRequestLog();
   const clearLog = $('clearRequestLog');
@@ -1099,6 +1137,7 @@ function init() {
     await loadPrefs();
     await loadHistory();
     await loadAdmin();
+    await loadMemory();
     if (initialQ) search({ query: initialQ });
   })();
 }

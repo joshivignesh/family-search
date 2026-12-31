@@ -602,6 +602,51 @@ app.MapPost("/api/rerank", async Task<IResult> (
     return Results.Json(new { results = rBestHits ?? ev.Results, status = rBestStatus, message = rBestMsg, provider = rBestProvider, modelId = modelForRerank, attempts = rMax }, statusCode: 400);
 });
 
+app.MapGet("/api/memory", async Task<IResult> (
+    [FromQuery] string? q,
+    [FromQuery] string? file,
+    [FromServices] AppConfig cfg,
+    [FromServices] PolicyHolder holder,
+    HttpContext ctx,
+    CancellationToken ct) =>
+{
+    var identity = ResolveIdentity(ctx, holder.Policy, cfg.Mode == "demo", cfg.AdminEmails, allowLocalAdmin);
+    if (identity is null) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    var bundleDir = Path.Combine(cfg.DataDir, "memory-bundle");
+    var manifestPath = Path.Combine(bundleDir, "manifest.json");
+    if (!System.IO.File.Exists(manifestPath))
+        return Results.Ok(new { installed = false, message = "Memory bundle not installed. Run install.py --with-memory-bundle.", entries = Array.Empty<object>() });
+    using var doc = System.Text.Json.JsonDocument.Parse(await System.IO.File.ReadAllTextAsync(manifestPath, ct));
+    var manifest = doc.RootElement;
+    var entries = new List<object>();
+    foreach (var sub in new[] { "memory", "search-data" })
+    {
+        var dir = Path.Combine(bundleDir, sub);
+        if (!Directory.Exists(dir)) continue;
+        foreach (var fp in Directory.GetFiles(dir).OrderBy(x => x))
+        {
+            var name = Path.GetFileName(fp);
+            var text = await System.IO.File.ReadAllTextAsync(fp, ct);
+            if (!string.IsNullOrWhiteSpace(q) && !text.Contains(q, StringComparison.OrdinalIgnoreCase) && !name.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
+            var includeContent = !string.IsNullOrWhiteSpace(file) && file == name;
+            entries.Add(new
+            {
+                group = sub,
+                name,
+                bytes = text.Length,
+                content = includeContent ? text.Length > 16000 ? text[..16000] : text : ""
+            });
+        }
+    }
+    return Results.Ok(new
+    {
+        installed = true,
+        exportedAt = manifest.TryGetProperty("exported_at", out var ea) ? ea.GetString() : "",
+        ageMemories = manifest.TryGetProperty("age_memories", out var am) ? am.GetInt32() : 0,
+        entries
+    });
+});
+
 app.MapGet("/api/history", async Task<IResult> (
     [FromQuery] string? userId,   // ignored on purpose: always caller-scoped
     [FromQuery] string? from,

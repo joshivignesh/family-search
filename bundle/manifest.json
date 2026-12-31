@@ -1,0 +1,27 @@
+{
+  "exported_at": "2026-12-31T13:02:12",
+  "product": "family-search",
+  "contains": {
+    "search_ui": true,
+    "search_data": true,
+    "agentic_memory": true
+  },
+  "age_memories": 107,
+  "memory_files": [
+    "DEPLOYMENT_FINAL.md",
+    "FINAL_PRODUCT.md",
+    "HANDOVER.md",
+    "OS_AND_TOOLS_DECISION.md",
+    "age_memories.json",
+    "facts.json",
+    "lessons.json",
+    "project_memory.json",
+    "summary_memory.json"
+  ],
+  "search_data_files": [
+    "catalog-cache.json",
+    "model-probes.json"
+  ],
+  "secret_redaction": "applied; no .env or API keys included",
+  "install_flag": "--with-memory-bundle"
+}

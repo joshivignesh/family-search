@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": 23,
+  "phase": 24,
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -235,6 +235,19 @@
       "resolved_blockers": [],
       "next_phase_dependencies": [
         "mini_pc_hardware_procurement"
+      ],
+      "quality_score": 0.96
+    },
+    {
+      "run_id": "phase24_20261231",
+      "phase_name": "24_agentic_memory_bundle",
+      "key_findings": [
+        "secret-free portable memory+data bundle",
+        "installer --with-memory-bundle + /api/memory + UI panel"
+      ],
+      "resolved_blockers": [],
+      "next_phase_dependencies": [
+        "re-export bundle when memories grow"
       ],
       "quality_score": 0.96
     }

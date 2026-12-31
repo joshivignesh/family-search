@@ -1,0 +1,71 @@
+{
+  "project": {
+    "value": "CareerOS multi-agent rollout with AI-500 offline harnesses, evidence-first content, and local-only memory",
+    "updated_at": "2026-12-20T08:19:13+00:00"
+  },
+  "next_step": "Inspect tailscale serve status on the host running Serve and capture the exact https://<host>.<tailnet>.ts.net URL | Verify per-device identity from a second tailnet device (Tailscale-User-Login -> allowlisted role in /api/identity) and child/member segregation | Confirm OpenSearch/default search engine URL https://<host>.<tailnet>.ts.net/?q=%s on desktop, Android Chrome, and iOS Safari bookmark | Replicate same setup-tailscale.sh steps on the mini PC when acquired (Ubuntu Server 24.04 LTS / Debian 13 + Docker Compose)",
+  "routing": {
+    "value": "Main coordinator OpenAI Codex; reliable workers Fireworks deepseek-v4p1-flash; OpenRouter auto-routing disabled",
+    "updated_at": "2026-12-20T08:19:13+00:00"
+  },
+  "jd_repo_identity": {
+    "value": "The JD-based daily code-checkin repo is /home/vignesh/Documents/My-All-Code/Github/document-intelligence-automation (.NET 10 solution). Latest slice: invoice field extraction and validation, commit faef916, 15 tests passing.",
+    "updated_at": "2026-12-21T15:24:05+00:00"
+  },
+  "portfolio_publish_state": {
+    "value": "joshivignesh.github.io source main + generated gh-pages published 2026-12-21; five project cards including document-intelligence-automation. external_sources must be [] for offline builds; skill portfolio-jekyll-publish documents the workflow.",
+    "updated_at": "2026-12-21T15:24:05+00:00"
+  },
+  "di_latest_slice": {
+    "value": "document-intelligence-automation main at e2c0fcb Add review workflow with audit events; 22 tests pass; next slice: Python model service contract and .NET HTTP client with timeout/retry.",
+    "updated_at": "2026-12-23T18:28:06+00:00"
+  },
+  "portfolio_evidence_update": {
+    "value": "2026-12-23 portfolio evidence pass: source main b379e0f 'Strengthen portfolio evidence and remove starter pages'; gh-pages 8dc32cf 'Publish evidence-focused portfolio pages'; Pages status built; /, /cv/, /decisions/, /projects/ and all five project pages return 200; 24 GitHub proof links all 200; starter plugins/news/books/old project 04 now 404; CV stub replaced with capability/evidence table; factual engineering-decisions page added; about.md at-a-glance + recently-shipped; project 04 swapped to public meta-search-spike because All-Learning-App-Project repo is private/404; document-intelligence card updated to 22 tests and accurate Azure adapter seam wording.",
+    "updated_at": "2026-12-23T19:03:54+00:00"
+  },
+  "portfolio_cv_employment": {
+    "value": "2026-12-23 CV update: public /cv/ now includes employment history from uploaded Vignesh_Joshi_CV.pdf (roles 09/2025-02/2026 BNYN Softech, 07/2024-08/2025 Everi Holdings, 10/2022-05/2024 PwC, earlier roles), education B.E. Electronics SCSVMV 1999-2003, certifications, and a one-line Current Netherlands/Arcadis end-client entry pending exact detail. DOB, phone and personal email deliberately omitted. Source main d074542 'Add employment history to CV'; gh-pages 9a10e7c 'Publish CV with employment history'; Pages built and live CV verified. Tomorrow 09:00 CET reminder job 14611c5a311a retargeted to request Arcadis employer/role/start date/stack and client-name publicity consent.",
+    "updated_at": "2026-12-23T19:06:52+00:00"
+  },
+  "github_profile_improvement": {
+    "value": "Portfolio source 64a282b / live 5f9e0b4; empty mailto removed, footer internal links, shipped order sorted; DI README 4a4ba28 with verified review curl and seams table; profile README repo made public with concise evidence-led README after approval; Pages built; Arcadis role details still pending.",
+    "updated_at": "2026-12-25T17:43:11+00:00"
+  },
+  "portfolio_cv_arcadis": {
+    "value": "Current role published on /cv/ and profile README: Arcadis, Amsterdam; .NET and React implementation; document uploader via Microsoft Graph / SharePoint API. Title and start date not supplied. Portfolio source 5be54eb, live 0bed4b0, Pages built.",
+    "updated_at": "2026-12-25T18:10:59+00:00"
+  },
+  "di_model_service_slice": {
+    "value": "DI model-service slice commit 99e84ff: POST /documents/model-analysis, Python contract, bounded timeout/retry for 429/5xx/timeouts, deterministic local fallback; 28 tests pass; smoke 200 with local-rule-fallback. Portfolio source fe8886f, live 0bd3c79, CV has 4 inferred Arcadis bullets pending user review.",
+    "updated_at": "2026-12-25T18:53:16+00:00"
+  },
+  "global_orchestration_2026_12_25": {
+    "value": "Standing approach for all implementations: skill agentic-orchestration (CareerOS Router\u2192Orchestrator\u2192Specialists\u2192Aggregator + 5-layer memory) with mandatory post-QA improvement loop (references/improvement-loop.md, phase 5_improvement_loop, max 2 cycles: 2 read-only critics \u2192 aggregator triage \u2192 disjoint implementers \u2192 parent central fixes \u2192 full re-verify \u2192 artifacts/phase_N/improvement_loop_vN.json). User confirmed keeping this approach and adding API keys later.",
+    "updated_at": "2026-12-25T20:00:00+01:00"
+  },
+  "family_search_state_2026_12_25": {
+    "value": "Repo /home/vignesh/Documents/My-All-Code/Github/family-search (public github.com/joshivignesh/family-search, commit c3a7c07). Phase 5 verified quality 0.87\u21920.92. Demo live http://127.0.0.1:5080 (zero keys, DEMO FIXTURES). Implemented: allowlist/fail-closed identity + child role, Serper+Perplexity(fast/web) fusion, CURATED TOP 10 ONLY: 4 free recent + 6 cheap efficient recent, 4 badges (Best value/Cheapest/Newest/Most efficient), no filter, no Premium/expensive models, admin aggregates, 180d/90d retention purge + DELETE history, stored result snapshots + View results, dynamic OpenSearch, 429 rate limit, loopback-only compose + non-root Docker + installer. Next: add keys + config/family-policy.json, verify live Serper/Perplexity, Postgres/RLS, AGE mirror, Docker build on mini PC; deferred: family vault sharing, embeddings/pgvector, PG weight column, admin cross-user PG aggregates. Artifact: artifacts/phase_5/improvement_loop_v1.json. Phase 6 correction (artifacts/phase_6/curated_top10_models_v1.json) verified: 10 unique IDs, max $0.07/1M input, 1-13 days old. Phase 7 UX loop (artifacts/phase_7/improvement_loop_v2.json): catalog scoped to openrouter+fireworks-ai by default, 4 FREE-badged models, inline history snapshots, Replay bug fixed, /api/models?provider filter, Retry button; modelId still informational (no live LLM call until keys+adapter). Phase 8 (artifacts/phase_8/quality_and_ui_v1.json): free-first model optgroups, 4 intent modes, relevance gate + authority/recency/diversity scoring, matched highlights + Why lines, Serper answerBox direct-answer card, POST /api/summarize grounded cited synthesis via selected OpenRouter/Fireworks model (verified with local stub, no real keys). Phase 9 (artifacts/phase_9/design_brief_closure_v1.json): snippet provenance badges, Serper relatedSearches/peopleAlsoAsk Explore further, opt-in POST /api/rerank pointwise LLM 0-10 scoring of top 8 with reasons; 3-stub live-shape pipeline PASS without real keys.",
+    "updated_at": "2026-12-25T20:00:00+01:00"
+  },
+  "careeros_resume_2026_12_25": {
+    "value": "AGE scope careeros has 2026-12-25 daily companion pack \"Rate limiting & throttling\" (topic-memory, lab README + Program.cs, 2026-12-25-arch.drawio, run-memories). Dashboard rebuild (532 pages, 533 search entries, vendored pdf.js) remains UNCOMMITTED in learning-dashboard; portfolio source fe8886f / live 0bd3c79; DI commit 99e84ff (28 tests); CV has 4 inferred Arcadis bullets pending review. HANDOVER.md body is stale (2026-12-10) with a 2026-12-25 update section prepended.",
+    "updated_at": "2026-12-25T20:00:00+01:00"
+  },
+  "family_search_repo": "/home/vignesh/Documents/My-All-Code/Github/family-search",
+  "family_search_latest_commit": "53a32e5 (+ pending knowledge-only mode)",
+  "family_search_server": "http://127.0.0.1:5080 live; Perplexity+OpenRouter+Fireworks keys set, Serper/SerpApi/Brave absent",
+  "family_search_memory_ids": "29da4295-e4c1-4641-b136-4cab20f5a621, 2f135227-f7ed-4938-aaa3-e18ccb4d4b74, 82e9dffa-1c03-440b-a476-3968af1c5e5b",
+  "brave_signup_unknown_error": "Remove special chars (&, ', .) from name/company fields; credit card required to activate",
+  "serpapi_option": "Hermes plugin fixes web_extract; direct google_light API for family-search at $25/1k (free 250/mo)",
+  "family_search_agent_mode": "POST /api/agent + #agentBtn; model calls web_search via Perplexity/Serper up to 3 rounds",
+  "family_search_free_models_note": "Flint 1.1 / intellect-4:free slow or reasoning-only in multi-step agent mode; DeepSeek Flash best for agent, free for knowledge-only",
+  "family_search_fresh_start": "2026-12-30: history + browser request log cleared; backup ~/.hermes/backups/2026-12-29/family-search/history.json.bak",
+  "family_search_tailscale": "IdentityResolver reads Tailscale-User-Login; CLI not installed on laptop, sudo password needed; run install/up/setup-tailscale.sh then verify from second device",
+  "family_search_tailscale_verified": "2026-12-29: user confirmed Tailscale Serve access working as expected from other device; CLI absent on dev laptop",
+  "family_search_tailscale_tomorrow": "Verify tailscale serve status + exact DNS URL, per-device identity/roles, browser OpenSearch URL on desktop/Android/iOS, then replicate on mini PC",
+  "family_search_unified_installer": "install.py (Python stdlib) Linux/Windows/OpenWrt edge + docker-compose.nas.yml + docs/DEPLOYMENT_FINAL.md; Ollama swarm artifact artifacts/phase_20/ollama_swarm_spec.json",
+  "indian_ip_honesty": "No tunnel-free Indian IP; use India Tailscale exit node / India VPS proxy; --egress-check verifies observed country",
+  "family_search_final_product": "docs/FINAL_PRODUCT.md + install.py + automatic failover (inkling/nemotron/deepseek/qwen/free nemotron), 4 free + 6 cheap paid; history cleared",
+  "family_search_os_decision": "Ubuntu Server 24.04 LTS host (0.941) + OPNsense x86 bare-metal separate router (0.849 > pfSense 0.762); Suricata IDS not IPS on N100; Tailscale Serve for Indian broadband/CGNAT"
+}

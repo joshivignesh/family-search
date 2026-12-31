@@ -1,0 +1,6 @@
+# Mounts the exported agentic memory + search-data bundle into the app's /app/.data/memory-bundle
+# Enabled by: python3 install.py --with-memory-bundle
+services:
+  app:
+    volumes:
+      - ./bundle:/app/.data/memory-bundle:ro

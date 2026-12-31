@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="Family Search">
 <title>Family Search — Meta-Search Workspace</title>
-<link rel="stylesheet" href="/style.css?v=20261231a">
+<link rel="stylesheet" href="/style.css?v=20261231b">
 </head>
 <body>
 <main class="container">
@@ -139,6 +139,19 @@
     </section>
   </div>
 
+  <section class="panel" id="memoryPanel" aria-labelledby="memoryHeading">
+    <div class="panel-head">
+      <h2 id="memoryHeading">Agentic memory &amp; exported data</h2>
+      <button id="refreshMemory" type="button" class="ghost">Refresh</button>
+    </div>
+    <div class="rl-note">Installed with <code>install.py --with-memory-bundle</code>: exported agentic memory (AGE + project/summary + lessons + handover) and search app data travel with the search UI to the new mini PC. Secret-free.</div>
+    <form id="memoryFilters" class="filters" autocomplete="off">
+      <input id="memQ" type="search" placeholder="Search memory files…" aria-label="Filter exported memory">
+      <button type="submit" class="primary small">Filter</button>
+    </form>
+    <div id="memoryBody" class="empty">Loading memory bundle…</div>
+  </section>
+
   <section class="panel request-log-panel" id="requestLogPanel" aria-labelledby="requestLogHeading">
     <div class="panel-head">
       <h2 id="requestLogHeading">Browser request log</h2>
@@ -157,6 +170,6 @@
     <span>Family Search · search providers: Serper / Perplexity · model catalog: models.dev + ollama.com, scoped to your subscriptions</span>
   </footer>
 </main>
-<script src="/app.js?v=20261231a" defer></script>
+<script src="/app.js?v=20261231b" defer></script>
 </body>
 </html>

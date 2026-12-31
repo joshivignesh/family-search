@@ -245,6 +245,12 @@ def host_plan(ex: Executor, caps: Caps, args):
     compose_files = ["-f", "docker-compose.yml"]
     if args.with_nas:
         compose_files += ["-f", "docker-compose.nas.yml"]
+    if args.with_memory_bundle:
+        manifest = ROOT / "bundle" / "manifest.json"
+        if not manifest.exists():
+            raise SystemExit("ERROR: --with-memory-bundle requires bundle/manifest.json. "
+                             "Run: python3 scripts/export_memory_bundle.py")
+        compose_files += ["-f", "docker-compose.memory.yml"]
     compose = ["docker", "compose", *compose_files]
 
     # Verify loopback-only binding; refuse to proceed if the compose file exposes 0.0.0.0.
@@ -318,6 +324,7 @@ def main():
     p.add_argument("--mode", choices=["auto", "host", "edge"], default="auto")
     p.add_argument("--with-nas", action="store_true", help="Include NAS overlay (docker-compose.nas.yml)")
     p.add_argument("--with-tailscale", action="store_true", help="Configure Tailscale Serve")
+    p.add_argument("--with-memory-bundle", action="store_true", help="Install exported agentic memory + search data bundle (docker-compose.memory.yml)")
     p.add_argument("--edge-host-ip", help="LAN IP of the host running Family Search (required for OpenWrt edge)")
     p.add_argument("--env-file", help="Use a prepared .env file (never printed)")
     p.add_argument("--non-interactive", action="store_true", help="Do not prompt; require existing .env")

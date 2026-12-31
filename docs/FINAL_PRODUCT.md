@@ -31,7 +31,8 @@ Verified: selecting failing `liquid/lfm-3-1.7b:free` for Agent automatically ans
 
 ## Installer & deployment
 One entrypoint `python3 install.py` (Python 3 stdlib) for Linux, Windows, and OpenWrt edge:
-`--check`, `--dry-run`, `--with-nas`, `--with-tailscale`, `--edge-host-ip`, `--egress-check`, `--rollback`.
+`--check`, `--dry-run`, `--with-nas`, `--with-tailscale`, `--with-memory-bundle`, `--edge-host-ip`, `--egress-check`, `--rollback`.
+- **Agentic memory + data export:** `python3 scripts/export_memory_bundle.py` exports 107 AGE memories, project/summary memory, lessons, handover/docs and search app data (catalog cache, model probes) into `bundle/` (336 KB, secret-redacted, no `.env`). `install.py --with-memory-bundle` enables `docker-compose.memory.yml` mounting `./bundle:/app/.data/memory-bundle:ro`. The search UI shows **Agentic memory & exported data** (`/api/memory`, searchable, identity-gated) so both the search feature/data and agentic memory travel together to the new mini PC.
 - App stack: Docker Compose (.NET 10 loopback `127.0.0.1:5080` + pgvector Postgres), optional `docker-compose.nas.yml` (Samba + AdGuard Home bound to LAN IP only).
 - OpenWrt edge: Tailscale + DNS only, no Docker/.NET on router.
 - Tailscale Serve URL: `https://<host>.<tailnet>.ts.net` (no `:5080`), injects `Tailscale-User-Login` identity; add `https://<host>.<tailnet>.ts.net/?q=%s` as default search engine on desktop/Android or bookmark on iOS.

@@ -67,5 +67,7 @@
   "family_search_unified_installer": "install.py (Python stdlib) Linux/Windows/OpenWrt edge + docker-compose.nas.yml + docs/DEPLOYMENT_FINAL.md; Ollama swarm artifact artifacts/phase_20/ollama_swarm_spec.json",
   "indian_ip_honesty": "No tunnel-free Indian IP; use India Tailscale exit node / India VPS proxy; --egress-check verifies observed country",
   "family_search_final_product": "docs/FINAL_PRODUCT.md + install.py + automatic failover (inkling/nemotron/deepseek/qwen/free nemotron), 4 free + 6 cheap paid; history cleared",
-  "family_search_os_decision": "Ubuntu Server 24.04 LTS host (0.941) + OPNsense x86 bare-metal separate router (0.849 > pfSense 0.762); Suricata IDS not IPS on N100; Tailscale Serve for Indian broadband/CGNAT"
+  "family_search_os_decision": "Ubuntu Server 24.04 LTS host (0.941) + OPNsense x86 bare-metal separate router (0.849 > pfSense 0.762); Suricata IDS not IPS on N100; Tailscale Serve for Indian broadband/CGNAT",
+  "family_search_memory_bundle": "scripts/export_memory_bundle.py -> bundle/ (107 AGE memories + project/summary/lessons/handover + search data); install.py --with-memory-bundle; /api/memory + UI panel",
+  "family_search_autonomous_audit": "phase25: 14/14 gates pass, installer parity (py/sh/ps1), SHA256 bundle integrity, secrets bootstrap documented; real hardware install pending new mini PC"
 }

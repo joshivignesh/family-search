@@ -83,8 +83,18 @@ Both are tunnels/relays (Tailscale is WireGuard-based); "instead of VPN" is not 
 
 ```bash
 python3 install.py --check
-python3 install.py --dry-run --with-nas --with-tailscale
+python3 install.py --dry-run --with-nas --with-tailscale --with-memory-bundle
 curl -fsS http://127.0.0.1:5080/api/health
 python3 install.py --rollback
 tailscale serve reset       # disable remote serving
 ```
+
+## Secrets bootstrap and flaky Indian broadband
+
+- **Keys never go in the bundle or repo.** On the new mini PC choose one path:
+  1. Interactive: `bash install.sh --with-nas --with-tailscale --with-memory-bundle` (hidden prompts, writes `.env` with `0600`).
+  2. Prepared file: copy `.env.example` to a secret store (e.g. age/sops-encrypted or USB), fill keys, then `bash install.sh --env-file /secure/path/family.env --non-interactive --with-memory-bundle`. `--env-file` values are never printed.
+  3. Windows: `.\install.ps1 --with-nas --with-memory-bundle`.
+- **Tailscale join:** `tailscale up` then `bash scripts/setup-tailscale.sh` (or `--with-tailscale`). No inbound ports or Tailscale auth keys are stored in `bundle/`.
+- **Broadband drop / power cut resilience:** `docker compose pull` is resumable; if an install fails mid-way, `python3 install.py --rollback` reverts journaled actions, then re-run the same command. Enable BIOS power-on-after-loss and a UPS; keep `bundle/` (SHA256-verified, 336 KB) on the host as the durable memory/search-data snapshot. `history.events: 0` on a fresh install is expected — the exported agentic memory lives in `bundle/memory/` and is browsable in the UI under **Agentic memory & exported data**.
+- **Bundle integrity:** `bundle/manifest.json` has `schema_version: 1` and per-file SHA256; `install.py --with-memory-bundle` verifies every hash before starting the stack.

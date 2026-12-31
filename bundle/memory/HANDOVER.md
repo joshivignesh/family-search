@@ -1,3 +1,12 @@
+### 2026-12-31 phase 25 — autonomous final audit (no interruptions)
+- Unified `install.sh` and `install.ps1` to delegate to `install.py`; added `--export-memory`, SHA256 bundle integrity (`schema_version: 1`), installer parity gate.
+- Built `orchestrator/autonomous_run.py` (autonomous gates + Ollama critic + self-learning lesson). 14/14 gates pass, 4/4 API pass, secret-free bundle; artifact `artifacts/phase_25/autonomous_final_audit.json`.
+- Documented secrets bootstrap + flaky broadband resilience in `docs/DEPLOYMENT_FINAL.md`. Remaining: real bare-metal mini PC install / forced-failure rollback drill (requires explicit Docker confirmation here).
+
+### 2026-12-31 phase 24 — agentic memory + search data exported with installer
+- `scripts/export_memory_bundle.py` -> `bundle/` (336 KB, secret-redacted): 107 AGE memories + project/summary memory + lessons + handover/docs + search app data (catalog cache, model probes).
+- `install.py --with-memory-bundle` adds `docker-compose.memory.yml` (`./bundle:/app/.data/memory-bundle:ro`); search UI shows **Agentic memory & exported data** (`/api/memory`, searchable/identity-gated). Verified API (11 files, OPNsense query filter) and browser panel.
+
 ### 2026-12-31 autonomous self-learning orchestrator + OS/tools decision
 - Built `orchestrator/self_learning_swarm.py` (Ollama cloud swarm + deterministic scorecard + critic + `orchestrator/lessons.json` self-learning). Run output `artifacts/phase_23/autonomous_os_plan.json`, decision doc `docs/OS_AND_TOOLS_DECISION.md`.
 - Winners: host Ubuntu Server 24.04 LTS (0.941 vs Debian 0.934); firewall OPNsense x86 (0.849 vs pfSense 0.762) on separate bare-metal box (critic rejected virtualizing OPNsense beside Docker/NAS on N100 8GB); Suricata IDS only, WireGuard, Unbound + AdGuard, Tailscale Serve for CGNAT, ZFS/Samba NAS.

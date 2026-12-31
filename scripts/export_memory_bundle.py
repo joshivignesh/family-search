@@ -6,6 +6,7 @@ so a fresh mini PC receives both the search feature/data and the agentic memory.
 """
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -26,7 +27,7 @@ def age_search(query: str, limit: int = 50):
     body = json.dumps({"query": query, "limit": limit}).encode()
     req = urllib.request.Request(AGE + "/memories/search", data=body,
                                  headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=15) as r:
+    with urllib.request.urlopen(req, timeout=8) as r:
         return json.loads(r.read().decode()).get("hits", [])
 
 
@@ -73,13 +74,21 @@ def main():
         if src.is_file() and not src.name.startswith("."):
             shutil.copy2(src, search / src.name)
 
+    hashes = {}
+    for fp in sorted(list(mem.glob("*")) + list(search.glob("*"))):
+        rel = fp.relative_to(out).as_posix()
+        hashes[rel] = hashlib.sha256(fp.read_bytes()).hexdigest()
+
     manifest = {
+        "schema_version": 1,
         "exported_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "product": "family-search",
         "contains": {"search_ui": True, "search_data": True, "agentic_memory": True},
         "age_memories": len(hits),
         "memory_files": sorted(x.name for x in mem.iterdir()),
         "search_data_files": sorted(x.name for x in search.iterdir()),
+        "sha256": hashes,
+        "privacy_note": "Secret-redacted; contains family search preferences and agentic memory PII — keep on private Tailscale host only.",
         "secret_redaction": "applied; no .env or API keys included",
         "install_flag": "--with-memory-bundle",
     }

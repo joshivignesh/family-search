@@ -231,6 +231,17 @@ def write_env(text: str, ex: Executor):
     ex.step("Write .env (chmod 600, secrets never echoed)", apply)
 
 
+def verify_memory_bundle(manifest: Path) -> None:
+    import hashlib
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    if data.get("schema_version") != 1:
+        raise SystemExit("ERROR: unsupported memory bundle schema_version")
+    for rel, digest in (data.get("sha256") or {}).items():
+        fp = manifest.parent / rel
+        if not fp.exists() or hashlib.sha256(fp.read_bytes()).hexdigest() != digest:
+            raise SystemExit(f"ERROR: memory bundle integrity failed for {rel}")
+
+
 def host_plan(ex: Executor, caps: Caps, args):
     if args.env_file:
         text = Path(args.env_file).read_text(encoding="utf-8")
@@ -245,11 +256,13 @@ def host_plan(ex: Executor, caps: Caps, args):
     compose_files = ["-f", "docker-compose.yml"]
     if args.with_nas:
         compose_files += ["-f", "docker-compose.nas.yml"]
+    if args.with_memory_bundle or args.export_memory:
+        run(["python3", "scripts/export_memory_bundle.py"], cwd=ROOT)
     if args.with_memory_bundle:
         manifest = ROOT / "bundle" / "manifest.json"
         if not manifest.exists():
-            raise SystemExit("ERROR: --with-memory-bundle requires bundle/manifest.json. "
-                             "Run: python3 scripts/export_memory_bundle.py")
+            raise SystemExit("ERROR: --with-memory-bundle requires bundle/manifest.json.")
+        verify_memory_bundle(manifest)
         compose_files += ["-f", "docker-compose.memory.yml"]
     compose = ["docker", "compose", *compose_files]
 
@@ -325,6 +338,7 @@ def main():
     p.add_argument("--with-nas", action="store_true", help="Include NAS overlay (docker-compose.nas.yml)")
     p.add_argument("--with-tailscale", action="store_true", help="Configure Tailscale Serve")
     p.add_argument("--with-memory-bundle", action="store_true", help="Install exported agentic memory + search data bundle (docker-compose.memory.yml)")
+    p.add_argument("--export-memory", action="store_true", help="Re-export agentic memory + search data bundle before installing")
     p.add_argument("--edge-host-ip", help="LAN IP of the host running Family Search (required for OpenWrt edge)")
     p.add_argument("--env-file", help="Use a prepared .env file (never printed)")
     p.add_argument("--non-interactive", action="store_true", help="Do not prompt; require existing .env")

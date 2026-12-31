@@ -1,12 +1,13 @@
 {
-  "exported_at": "2026-12-31T13:02:12",
+  "schema_version": 1,
+  "exported_at": "2026-12-31T13:36:22",
   "product": "family-search",
   "contains": {
     "search_ui": true,
     "search_data": true,
     "agentic_memory": true
   },
-  "age_memories": 107,
+  "age_memories": 50,
   "memory_files": [
     "DEPLOYMENT_FINAL.md",
     "FINAL_PRODUCT.md",
@@ -22,6 +23,20 @@
     "catalog-cache.json",
     "model-probes.json"
   ],
+  "sha256": {
+    "memory/DEPLOYMENT_FINAL.md": "44784724133ab12c3a97b38af6d84f8c78fd3da93dae62f4a0f736789bba7d5a",
+    "memory/FINAL_PRODUCT.md": "a84464e722f83ebc6b9c1cf6f463042558a47fc90c7457c864dc96a5096291ce",
+    "memory/HANDOVER.md": "a515ce110dd68036fcfe21d01ded00632ce3fb0fa0b765c4d41c7b6f25e8acfd",
+    "memory/OS_AND_TOOLS_DECISION.md": "2ada122726b62fc8e67fb3a7221cfdf494e71f3225e9ccc33f1c2d458c1cc76b",
+    "memory/age_memories.json": "fe29a107a7702b94b9b2062126d56761e6c931529ebf17a69f38cbd366d58775",
+    "memory/facts.json": "eeb2a5f9c503e87ed734f561c59b8f2081587685fe399b6fee69cd6c2869e0e1",
+    "memory/lessons.json": "1d058658e0b7e7e5d20b8e4442fe2db4a63c788395fcdf4294e7c6bd3741ff68",
+    "memory/project_memory.json": "52aca759f151bbd9b8806a24d3d483f996761f6095b5589c262ce5611aa761c9",
+    "memory/summary_memory.json": "e496f7b1d8d8f60ef8defcaadbe6aeb61e15632b9ba8b0bc35bec71a12eb2b44",
+    "search-data/catalog-cache.json": "8942e82ccf2b179976b5000907e41b86f75875fa50a64922f71ac3405e822e70",
+    "search-data/model-probes.json": "5b46643c6ca7718c86f6ffe70649cd3e79456010ac91a6d60b568a3f537372f1"
+  },
+  "privacy_note": "Secret-redacted; contains family search preferences and agentic memory PII \u2014 keep on private Tailscale host only.",
   "secret_redaction": "applied; no .env or API keys included",
   "install_flag": "--with-memory-bundle"
 }

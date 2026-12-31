@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": 24,
+  "phase": 25,
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -250,6 +250,20 @@
         "re-export bundle when memories grow"
       ],
       "quality_score": 0.96
+    },
+    {
+      "run_id": "phase25_20261231",
+      "phase_name": "25_autonomous_final_audit",
+      "key_findings": [
+        "14/14 autonomous verification gates",
+        "installer parity + SHA256 bundle integrity",
+        "secrets bootstrap + broadband resilience"
+      ],
+      "resolved_blockers": [],
+      "next_phase_dependencies": [
+        "mini_pc_hardware_bare_metal_rehearsal"
+      ],
+      "quality_score": 0.97
     }
   ],
   "verified_artifacts": [

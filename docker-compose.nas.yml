@@ -1,0 +1,38 @@
+# Optional NAS + DNS filtering overlay for Family Search.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.nas.yml up -d
+# SECURITY: SMB/FTP must never be exposed to WAN. Keep these on the private LAN/VLAN only.
+# For production NAS storage use a dedicated TrueNAS/OMV host with ZFS snapshots + offsite backup.
+services:
+  nas-files:
+    image: dperson/samba:latest
+    container_name: family-search-nas-files
+    restart: unless-stopped
+    environment:
+      USERID: "${NAS_USER:-family;familysearch}"
+      SHARE: "family;/srv/family;yes;no;no;family"
+    volumes:
+      - nas-family-data:/srv/family
+    # Bind to LAN IP only; set NAS_LAN_IP in .env (e.g. 192.168.20.20). Never 0.0.0.0 on WAN.
+    ports:
+      - "${NAS_LAN_IP:-127.0.0.1}:445:445"
+    networks:
+      - family-search
+
+  adguard-dns:
+    image: adguard/adguardhome:latest
+    container_name: family-search-adguard
+    restart: unless-stopped
+    volumes:
+      - adguard-conf:/opt/adguardhome/conf
+      - adguard-work:/opt/adguardhome/work
+    # DNS on LAN IP only; configure upstream to OPNsense Unbound (127.0.0.1:5335 on firewall).
+    ports:
+      - "${NAS_LAN_IP:-127.0.0.1}:53:53/udp"
+      - "${NAS_LAN_IP:-127.0.0.1}:3000:3000/tcp"
+    networks:
+      - family-search
+
+volumes:
+  nas-family-data:
+  adguard-conf:
+  adguard-work:

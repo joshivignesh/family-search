@@ -2,6 +2,8 @@
 
 Single-folder, one-click-installable Kagi-style family search app with a private per-user Search Memory Ledger.
 
+**Unified installer (Linux / Windows / OpenWrt edge):** `python3 install.py` — Python 3 stdlib only. Run `python3 install.py --check`, `--dry-run`, then `python3 install.py` (add `--with-nas --with-tailscale`). Rollback: `python3 install.py --rollback`. Full NAS + OPNsense/pfSense firewall/DNS + Indian-IP honesty architecture: [docs/DEPLOYMENT_FINAL.md](docs/DEPLOYMENT_FINAL.md). Legacy `install.sh` / `install.ps1` remain available.
+
 ## Quick start — Linux (always-on mini PC)
 
 ```bash

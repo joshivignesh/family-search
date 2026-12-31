@@ -1,6 +1,6 @@
 {
   "project": "family-search",
-  "phase": 19,
+  "phase": 20,
   "runs": [
     {
       "run_id": "phase_b_20261221",
@@ -192,6 +192,22 @@
         "tailscale_identity_and_browser_verification"
       ],
       "quality_score": null
+    },
+    {
+      "run_id": "phase20_20261230",
+      "phase_name": "20_unified_installer_ollama_swarm",
+      "key_findings": [
+        "Ollama cloud swarm (deepseek-v4.1-flash/kimi-k3/glm-5.3/kimi-k2.7-code) produced installer+NAS/firewall+India-IP spec",
+        "install.py unified Linux/Windows/OpenWrt edge with journaled rollback",
+        "NAS overlay + DEPLOYMENT_FINAL.md",
+        "security critic closure: 0600 atomic env, functional undo, loopback guard"
+      ],
+      "resolved_blockers": [],
+      "next_phase_dependencies": [
+        "real_windows_openwrt_install_verification",
+        "tailscale_identity_and_browser_verification"
+      ],
+      "quality_score": 0.93
     }
   ],
   "verified_artifacts": [

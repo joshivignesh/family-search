@@ -156,5 +156,12 @@
     "bundle_has_search_ui_and_memory": true
   },
   "critic": "**1. HIGH \u2014 Secrets bootstrap is undefined.** Redaction is correct for the bundle, but nothing documents how `.env`/API keys get onto the new host: no SOPS/age/vault flow, no required-env checklist, no file-permission/ownership gate. Installer passes its checks on a host where secrets presumably already exist; first-run on a blank PC is unproven.\n\n**2. HIGH \u2014 Failover is prose, not proof.** Only `host_dry_run` / `edge_dry_run` gates exist; `rollback_noop` tests the *no-op* path, never rollback after a partially-created install (data dirs written, services half-registered). The OPNsense/dual-WAN angle is a decision memo, not a tested broadband-outage fallback (PPPoE reset, DNS failure, CGNAT).\n\n**3. MEDIUM \u2014 Offline behavior unspecified.** `catalog-cache.json`/`model-probes.json` have no documented TTL or staleness policy; degraded mode when upstream endpoints are unreachable is untested. No evidence images are digest-pinned/pre-pulled for slow/flaky links, and no gate for autostart-after-hard-power-cut (restart policies) \u2014 critical for an always-on box.\n\n**4. MEDIUM \u2014 Memory import semantics unstated.** `bundle_integrity` ran here, but no gate shows the installer *verifies sha256 fail-closed before activating*. Merge-vs-overwrite of an existing memory dir is undefined; `schema_version: 1` has no migration path; the Tailscale-only PII note is advisory \u2014 no test that services bind to the tailnet IP, not 0.0.0.0.\n\n**5. MEDIUM \u2014 No idempotent re-run or uninstall.** Dry-run \u2260 re-run on a dirty host. No uninstall/reset path is evidenced.",
-  "self_learning_lessons": 6
+  "self_learning_lessons": 6,
+  "hardware_rehearsal_status": {
+    "state": "awaiting_explicit_docker_confirmation",
+    "guardrail": "~/.hermes/GUARDRAILS.md \u00a74 \u2014 exact commands shown, confirmation timed out, no Docker daemon mutation performed",
+    "backup": "~/.hermes/backups/2026-12-31/docker-rehearsal/ (docker-ps-a.txt, docker-images.txt, docker-info.txt)",
+    "planned_commands": "docker build -t family-search-rehearsal:phase25 . ; docker run -d --name family-search-rehearsal --rm -p 127.0.0.1:5099:5080 -e MODE=demo -e ALLOW_LOCAL_ADMIN=true -v \"$PWD/bundle:/app/.data/memory-bundle:ro\" family-search-rehearsal:phase25 ; curl -fsS http://127.0.0.1:5099/api/health ; curl -fsS http://127.0.0.1:5099/api/memory ; docker stop family-search-rehearsal",
+    "untouched": "careeros-age-pgvector and all existing containers/images"
+  }
 }

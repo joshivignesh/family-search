@@ -21,3 +21,4 @@ src/.data/
 
 # Docker
 *.log
+__pycache__/

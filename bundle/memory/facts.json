@@ -101,5 +101,6 @@
       "audit": "artifacts/phase_25/autonomous_final_audit.json (14/14 gates)"
     },
     "next_step_after_restart": "verify /api/health + /api/memory, then approve isolated Docker rehearsal commands in audit if desired; real mini PC install pending hardware"
-  }
+  },
+  "family_search_ui_plan": "docs/UI_PLAN.md (phase 26): Search+Insights+Power+System, progressive disclosure, honest badges; implementation queued"
 }

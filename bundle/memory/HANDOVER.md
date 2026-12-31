@@ -1,3 +1,7 @@
+### 2026-12-31 phase 26 — orchestrated high-level UI plan
+- Ran `orchestrator/ui_plan_swarm.py` (3 Ollama specialists + critic + aggregator) -> `docs/UI_PLAN.md`, `artifacts/phase_26/ui_plan_v1.json`.
+- Layout: Search (default) + Insights, Power drawer (history/local request log/domain rules), System drawer (agentic memory first, admin aggregates, OS/OpenSearch). Progressive disclosure + honesty badges (actual answering model, failover/no-charge, same-answer chip, unavailable provider lock). Implementation queued as phase 27.
+
 ### 2026-12-31 pre-restart state (system update + reboot)
 - Repos clean: family-search `31a61a0`, learning-dashboard `8d39378`. Dev app on `127.0.0.1:5080` (proc_f0b611967848) dies on reboot; restart via `python3 install.py` wrapper or dotnet Release dll with `.env`.
 - Docker untouched (snapshot `~/.hermes/backups/2026-12-31/docker-rehearsal/`); isolated rehearsal awaiting explicit confirmation, commands in `artifacts/phase_25/autonomous_final_audit.json`.
